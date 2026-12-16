@@ -24,7 +24,8 @@ void vertex() {
 vec2 ripple(vec2 position_xz, vec2 direction, float scale, float speed) {
 	vec2 across = vec2(-direction.y, direction.x);
 	float phase = dot(position_xz, direction) * scale - sim_time * speed
-		+ 1.25 * sin(dot(position_xz, across) * scale * 0.21 + sim_time * 0.81);
+		+ 1.25 * sin(dot(position_xz, across) * scale * 0.24 + sim_time * 0.81)
+		+ 0.71 * sin(dot(position_xz, direction + across * 0.37) * scale * 0.31 - sim_time * 0.47);
 	float resolved = 1.0 - smoothstep(0.65, 2.8, fwidth(phase));
 	return direction * cos(phase) * resolved;
 }
@@ -40,27 +41,29 @@ void fragment() {
 	float distance_to_eye = length(eye);
 	vec3 direction_to_eye = eye / max(distance_to_eye, 0.001);
 	float ripple_fade = 1.0 - smoothstep(25.0, 110.0, distance_to_eye);
+	float gust = mix(0.64, 1.32, cloud_noise(water_world.xz * 0.16 - vec2(0.09, 0.04) * sim_time));
 	vec2 detail = ripple(water_world.xz, vec2(0.80, 0.60), 5.1, 5.5)
-		+ ripple(water_world.xz, vec2(0.33, 0.944), 8.1, 6.4) * 0.57;
+		+ ripple(water_world.xz, vec2(0.14, 0.99), 8.1, 6.4) * 0.66;
 	if (quality > 0) {
 		detail += ripple(water_world.xz, vec2(-0.67, 0.74), 13.5, 7.8) * 0.42;
 	}
 	if (quality > 1) {
 		detail += ripple(water_world.xz, vec2(0.97, -0.24), 21.5, 9.2) * 0.26;
 	}
-	float roughness = mix(0.035, 0.18, wind);
+	float roughness = mix(0.035, 0.20, wind) * gust;
 	vec2 gradient = wave_gradient
-		+ detail * ripple_fade * mix(0.010, 0.105, wind);
+		+ detail * gust * ripple_fade * mix(0.010, 0.095, wind);
 	vec3 normal = normalize(vec3(-gradient.x, 1.0, -gradient.y));
 	vec3 reflected = reflect(-direction_to_eye, normal);
 	reflected.y = abs(reflected.y);
-	vec3 sky_reflection = mix(ocean_sky(reflected, true) * 0.84, horizon_color() * 0.87, roughness * 1.8);
+	vec3 sky_reflection = mix(ocean_sky(reflected, true) * 0.77, horizon_color() * 0.73, roughness * 1.6);
 	float facing = max(dot(normal, direction_to_eye), 0.0);
 	float fresnel = 0.0204 + 0.9796 * pow(1.0 - facing, 5.0);
 
-	vec3 depth_color = vec3(0.012, 0.095, 0.178);
-	vec3 shallow_color = vec3(0.022, 0.29, 0.33);
-	vec3 transmitted = mix(depth_color, shallow_color, 0.18 + facing * 0.24);
+	float loft = smoothstep(-0.65, 0.64, water_world.y - sea_level);
+	vec3 depth_color = mix(vec3(0.006, 0.032, 0.072), vec3(0.012, 0.082, 0.125), loft);
+	vec3 shallow_color = vec3(0.02, 0.224, 0.246);
+	vec3 transmitted = mix(depth_color, shallow_color, 0.06 + facing * 0.19);
 	// At long range, use body colour instead of sampling mostly sky and far geometry.
 	if (distance_to_eye < 145.0) {
 		float surface_depth = -VERTEX.z;
@@ -86,10 +89,19 @@ void fragment() {
 
 	vec3 water = mix(transmitted, sky_reflection, fresnel);
 	// Broad, cloud-filtered glint aligned with the sky's brighter region.
-	vec3 light_direction = normalize(vec3(-0.46, 0.54, -0.70));
+	vec3 light_direction = afternoon_light_direction();
 	float glint = pow(max(dot(normal, normalize(direction_to_eye + light_direction)), 0.0),
 		mix(520.0, 75.0, wind));
-	water += vec3(0.16, 0.17, 0.16) * glint * (1.0 - cloud_coverage * 0.55);
-	float haze = 1.0 - exp(-distance_to_eye * 0.0023);
+	water += vec3(0.20, 0.156, 0.106) * glint * gust * (1.0 - cloud_coverage * 0.61);
+	float wind_breaking = smoothstep(0.64, 0.96, wind);
+	float crest_shape = smoothstep(0.24, 0.58, water_world.y - sea_level)
+		* smoothstep(0.082, 0.204, length(wave_gradient));
+	if (quality > 0 && wind_breaking > 0.0 && distance_to_eye < 150.0) {
+		float patch = smoothstep(0.65, 0.85,
+			cloud_noise(water_world.xz * 0.43 - vec2(0.20, 0.025) * sim_time));
+		water = mix(water, vec3(0.62, 0.68, 0.69), patch * crest_shape * wind_breaking
+			* (1.0 - smoothstep(54.0, 150.0, distance_to_eye)) * 0.43);
+	}
+	float haze = 1.0 - exp(-distance_to_eye * 0.00195);
 	ALBEDO = mix(water, horizon_color(), haze);
 }

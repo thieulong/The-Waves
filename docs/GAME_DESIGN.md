@@ -185,3 +185,7 @@ The initial release will focus on first-person observation from the three predef
 ## Installation and storage
 
 Keep the development toolchain local and removable. Manage source, original assets, generated rendering data, dependency storage and exports as distinct parts of the 10 GB active project budget. Keep launch accessible from Finder throughout development.
+
+## Late-afternoon visual reference
+
+The default The Waves atmosphere evokes a windy coastal afternoon around 5:30 PM. Use an overcast grey-blue sky, dark cloud undersides, a soft low directional light and restrained warm highlights. The water should stay clean and translucent in shallow areas, with blue-green crests, deeper blue troughs and sparse wind-driven whitecaps.

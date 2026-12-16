@@ -18,25 +18,33 @@ float cloud_noise(vec2 point) {
 	);
 }
 
+vec3 afternoon_light_direction() {
+	return normalize(vec3(-0.63, 0.19, -0.75));
+}
+
 vec3 horizon_color() {
-	return mix(vec3(0.43, 0.56, 0.67), vec3(0.56, 0.65, 0.70), cloud_coverage);
+	return mix(vec3(0.24, 0.36, 0.45), vec3(0.30, 0.34, 0.39), cloud_coverage);
 }
 
 vec3 ocean_sky(vec3 direction, bool soft_reflection) {
 	float altitude = max(direction.y, 0.0);
-	vec2 position_xz = direction.xz * 2.0 / (altitude + 0.16);
-	vec2 lower = position_xz + vec2(0.029, -0.013) * cloud_time;
-	vec2 upper = position_xz * 1.8 + vec2(0.013, 0.019) * cloud_time;
-	float density = cloud_noise(lower) * 0.53 + cloud_noise(lower * 2.12) * 0.25;
+	vec2 position_xz = direction.xz * 1.5 / (altitude + 0.25);
+	vec2 low = position_xz + vec2(0.030, -0.013) * cloud_time;
+	vec2 high = position_xz * 1.56 + vec2(0.015, 0.019) * cloud_time;
+	float larger = cloud_noise(low * vec2(1.18, 0.75));
+	float density = larger * 0.64 + cloud_noise(low * 2.28 + larger) * 0.23;
 	if (soft_reflection) {
-		density += 0.11;
+		density += 0.065;
 	} else {
-		density += cloud_noise(upper * 2.5) * 0.15 + cloud_noise(upper * 5.0) * 0.07;
+		density += cloud_noise(high * 3.4) * 0.09 + cloud_noise(high * 6.3) * 0.04;
 	}
-	float coverage = smoothstep(0.68 - cloud_coverage * 0.50, 0.83 - cloud_coverage * 0.36, density);
-	vec3 blue = vec3(0.26, 0.39, 0.51);
-	vec3 gray = mix(vec3(0.32, 0.37, 0.43), vec3(0.71, 0.75, 0.77), density);
-	float daylight = pow(max(dot(direction, normalize(vec3(-0.46, 0.54, -0.70))), 0.0), 8.0);
-	vec3 zenith = mix(blue, gray, coverage) + daylight * vec3(0.20, 0.17, 0.12);
-	return mix(horizon_color(), zenith, smoothstep(0.0, 0.24, altitude));
+	float deck = smoothstep(0.67 - cloud_coverage * 0.68, 0.82 - cloud_coverage * 0.42, density);
+	float thick = smoothstep(0.39, 0.83, density);
+	float daylight = pow(max(dot(direction, afternoon_light_direction()), 0.0), 11.0);
+	vec3 blue = vec3(0.185, 0.273, 0.364);
+	vec3 underside = mix(vec3(0.34, 0.37, 0.405), vec3(0.108, 0.141, 0.185), thick);
+	vec3 clouds = underside + daylight * (1.0 - thick * 0.76) * vec3(0.28, 0.212, 0.137);
+	vec3 zenith = mix(blue + daylight * vec3(0.15, 0.108, 0.066), clouds, deck);
+	vec3 horizon = horizon_color() + daylight * vec3(0.07, 0.050, 0.032);
+	return mix(horizon, zenith, smoothstep(0.0, 0.27, altitude));
 }

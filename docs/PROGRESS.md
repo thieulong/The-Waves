@@ -18,3 +18,7 @@ Paul verified physical launch and movement in M00. The maintenance checkpoint is
 ## M01 · Ocean Laboratory
 
 The ocean lab is the default. It includes moving directional swells, wind-driven ripples, depth-dependent transmission and refraction, a moving cloudy sky, and two protected observation decks. Panel, clock, state sampling and shader regression checks passed. Rendered screenshots and a motion clip are stored locally. See [the M01 ocean report](reports/M01_OCEAN_REPORT.md). Aesthetic review is pending and M02 requires authorisation.
+
+## M01.1 · Ocean and atmosphere refinement
+
+M01 received technical acceptance and Paul confirmed that movement, scale and first-person handling were satisfactory. The visual refinement deepened ocean colour, varied the ripple field and established a cloudy late-afternoon light. Metal regressions, desktop interaction and matched captures are documented in the [refinement report](reports/M01_1_VISUAL_REFINEMENT_REPORT.md).

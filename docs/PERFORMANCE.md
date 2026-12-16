@@ -55,3 +55,7 @@ Peak process RSS was 324,796,416 bytes (309.8 MiB) with V-Sync and 322,764,800 b
 ```
 
 The working checkout including the local engine and visual evidence was about 134 MiB after capture cleanup, and about 264 MiB including the retained external M00 app and registered external artifacts. M01 contains no standalone export. See the [ocean report](reports/M01_OCEAN_REPORT.md) for the footprint breakdown.
+
+## M01.1 · Matched 1080p refinement run
+
+The same V-Sync-on harness, hardware, viewpoints and quality tiers reported 75.5–75.6 FPS across all eight cases. Medium and High used a measured 1920 × 1080 framebuffer. Frame p95 was 13.96–14.93 ms and GPU medians were 3.43–5.31 ms. M01 baseline reported 75.2–75.7 FPS under the same setup. Peak RSS remained 309.8 MiB, with macOS peak memory footprint about 879 MiB. Log `reports-local/m01_1/performance-vsync.txt`.

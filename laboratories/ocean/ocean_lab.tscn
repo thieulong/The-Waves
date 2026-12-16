@@ -23,9 +23,9 @@ resource_local_to_scene = true
 background_mode = 2
 sky = SubResource("Sky")
 ambient_light_source = 2
-ambient_light_color = Color(0.78, 0.86, 0.94, 1)
+ambient_light_color = Color(0.73, 0.80, 0.91, 1)
 ambient_light_sky_contribution = 0.0
-ambient_light_energy = 0.62
+ambient_light_energy = 0.52
 
 [sub_resource type="ShaderMaterial" id="Water"]
 resource_local_to_scene = true
@@ -118,9 +118,9 @@ script = ExtResource("2")
 environment = SubResource("Environment")
 
 [node name="CloudFilteredLight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-42, -25, 0)
-light_color = Color(0.91, 0.94, 1, 1)
-light_energy = 0.55
+rotation_degrees = Vector3(-11, 40, 0)
+light_color = Color(1, 0.90, 0.77, 1)
+light_energy = 0.45
 light_angular_distance = 14.0
 shadow_enabled = true
 directional_shadow_max_distance = 35.0

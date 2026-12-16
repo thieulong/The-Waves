@@ -31,3 +31,7 @@ Close Godot before applying a clean or uninstall. Save any local evidence worth 
 ## M01 evidence
 
 `reports-local/m01/` contains locally generated screenshots, performance logs and an H.264 preview. Recreate the captures with the commands in the M01 report. Capture and benchmarking use the pinned Godot runtime. Video encoding used the Mac’s pre-existing FFmpeg 9.0.2 on PATH, an optional shared tool outside the project installation. No new tools were installed for M01.
+
+## M01.1 maintenance
+
+Paul approved removal of the redundant M00 bundle. The original path and owner were inspected, both copies passed strict signature verification and matched executable SHA-256 `c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b`. No process was using the external binary, and the launcher and test runner resolved the local copy. Removed exactly `/Applications/Godot.app` (129,784 KiB) and verified setup and live launch afterward. The historical path remains listed above for provenance. Project-specific Application Support data and shared tools were preserved.

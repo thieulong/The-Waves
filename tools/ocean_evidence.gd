@@ -18,7 +18,12 @@ func run() -> void:
 		quit(1)
 		return
 	var user_args: PackedStringArray = OS.get_cmdline_user_args()
-	var output_dir: String = ProjectSettings.globalize_path(OUTPUT)
+	var output := OUTPUT
+	if user_args.has("--before"):
+		output = "res://reports-local/m01_1/before"
+	elif user_args.has("--after"):
+		output = "res://reports-local/m01_1/after"
+	var output_dir: String = ProjectSettings.globalize_path(output)
 	if DirAccess.make_dir_recursive_absolute(output_dir) != OK:
 		printerr("Could not create " + output_dir)
 		quit(1)
@@ -71,6 +76,11 @@ func capture_views(output_dir: String) -> void:
 	await save_frame(output_dir.path_join("05-high-wind.png"))
 	lab.toggle_panel()
 	await save_frame(output_dir.path_join("06-controls.png"))
+	lab.toggle_panel()
+	lab.set_view(1)
+	observer.rotation.y = deg_to_rad(31.0)
+	observer.camera.rotation.x = deg_to_rad(8.0)
+	await save_frame(output_dir.path_join("07-sky.png"))
 
 
 func save_frame(path: String) -> void:
