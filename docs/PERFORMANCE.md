@@ -110,3 +110,24 @@ Maximum RSS was 338,722,816 bytes (323.0 MiB). The separate macOS peak memory fo
 ```
 
 The raw log is `reports-local/m03/performance-vsync.txt`.
+
+## M04 · Living Coastal City at 1080p
+
+High preset, Forward+ / Metal 4.0, Apple M3 Pro with 36 GB unified memory. The drawable framebuffer and internal 3D resolution both measured 1920 × 1080. Each view warmed for 1.2 s and measured at least 3 s. The V-Sync run used the active 120 Hz display mode. The uncapped run reported V-Sync mode 0.
+
+| View / event phase | V-Sync FPS | V-Sync frame p50 / p95 (ms) | V-Sync GPU p50 (ms) | Uncapped FPS | Uncapped frame p50 / p95 (ms) | Uncapped GPU p50 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Interior | 120.5 | 8.21 / 9.78 | 6.09 | 137.5 | 7.09 / 9.80 | 5.83 |
+| Front residential | 120.2 | 8.46 / 9.91 | 6.70 | 134.6 | 7.21 / 9.28 | 6.47 |
+| Right highway | 120.4 | 8.34 / 9.47 | 7.51 | 126.7 | 7.94 / 9.38 | 7.39 |
+| Left ocean and skyline | 120.4 | 8.29 / 9.66 | 5.64 | 147.0 | 6.27 / 10.43 | 5.21 |
+| Distant crest | 119.7 | 8.34 / 10.20 | 5.56 | 146.3 | 6.35 / 9.78 | 5.23 |
+| Close crest | 119.3 | 8.28 / 10.62 | 5.71 | 137.5 | 7.01 / 10.72 | 5.49 |
+| Peak glass | 120.3 | 8.30 / 10.09 | 5.83 | 132.8 | 7.49 / 10.35 | 5.60 |
+| Sustained surge | 120.3 | 8.25 / 9.98 | 5.75 | 145.8 | 6.41 / 9.71 | 5.45 |
+| Recession | 119.7 | 8.36 / 10.20 | 5.84 | 143.5 | 6.58 / 9.82 | 5.55 |
+| Empty highway | 120.4 | 8.28 / 9.65 | 7.49 | 126.1 | 8.01 / 9.58 | 7.39 |
+
+Peak RSS was 353.2 MiB with V-Sync and 352.9 MiB uncapped. macOS reported peak memory footprints of 820.1 and 822.1 MiB respectively. The highway views had the highest GPU medians. The uncapped and GPU measurements show the tested views clear the 60 FPS target. Timings are aggregated by viewport and do not isolate individual shaders. The M03.1 run used a 75 Hz mode and 325.7 MiB peak RSS. Avoid using the change in display-limited FPS as a before-and-after speedup.
+
+Low sets the internal 3D scale to 70% and reduces water and glass quality. Medium and High render the full framebuffer. High adds FXAA, higher water/interaction quality and city SSAO. The raw logs are `reports-local/m04/performance-vsync.txt` and `performance-uncapped.txt`.

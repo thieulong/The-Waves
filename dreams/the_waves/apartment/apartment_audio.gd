@@ -2,27 +2,33 @@ extends Node
 
 const WIND := preload("res://dreams/the_waves/assets/apartment_audio/window_wind.wav")
 const RUSH := preload("res://dreams/the_waves/assets/apartment_audio/water_rush.wav")
+const ROAD := preload("res://dreams/the_waves/assets/apartment_audio/road_murmur.wav")
 const IMPACT := preload("res://dreams/the_waves/assets/apartment_audio/soft_impact.wav")
 
 var state: OceanState
 var glass: Node3D
+var coast: Node3D
 var wind_player: AudioStreamPlayer
 var rush_player: AudioStreamPlayer
 var impact_player: AudioStreamPlayer
+var road_player: AudioStreamPlayer
 var can_impact: bool = true
 var audible: bool = false
 
 
-func configure(ocean_state: OceanState, glass_interaction: Node3D) -> void:
+func configure(ocean_state: OceanState, glass_interaction: Node3D, city_blockout: Node3D) -> void:
 	state = ocean_state
 	glass = glass_interaction
+	coast = city_blockout
 	wind_player = make_player(WIND, -30.0, true)
 	rush_player = make_player(RUSH, -60.0, true)
 	impact_player = make_player(IMPACT, -21.0, false)
+	road_player = make_player(ROAD, -41.0, true)
 	audible = DisplayServer.get_name() != "headless"
 	if audible:
 		wind_player.play()
 		rush_player.play()
+		road_player.play()
 	state.event_changed.connect(reset_impact)
 
 
@@ -59,10 +65,13 @@ func _process(delta: float) -> void:
 	var strength: float = maxf(proximity * 0.32, glass.exterior_coverage)
 	var target: float = lerpf(-57.0, -22.0, strength) if not state.paused else -58.0
 	rush_player.volume_db = lerpf(rush_player.volume_db, target, 1.0 - exp(-delta * 2.8))
+	var population: float = float(coast.visible_vehicle_count) / maxf(1.0, coast.vehicle_origins.size())
+	var road_target: float = -80.0 if state.paused else lerpf(-80.0, -39.0, population)
+	road_player.volume_db = lerpf(road_player.volume_db, road_target, 1.0 - exp(-delta * 2.0))
 
 
 func stop_all() -> void:
-	for player: AudioStreamPlayer in [wind_player, rush_player, impact_player]:
+	for player: AudioStreamPlayer in [wind_player, rush_player, impact_player, road_player]:
 		if is_instance_valid(player):
 			player.stop()
 

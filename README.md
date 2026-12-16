@@ -1,6 +1,6 @@
 # Dream-Simulator
 
-The Waves is a first-person dream about watching an enormous wave from a protected place. The Apartment, a level-11 coastal studio, is now the default experience.
+The Waves is a first-person dream about watching an enormous wave from a protected place. The Apartment is the default experience, set in a level-11 studio above a fictional city inspired by Singapore and Hong Kong.
 
 ## Launch on macOS
 
@@ -24,7 +24,7 @@ A fresh Apple Silicon checkout needs `./tools/setup.sh` once to install the veri
 | H | Show or hide the status HUD |
 | Command-Q | Quit |
 
-From the spawn beside the bed, the front windows face the residential blocks. The highway runs between the host building and the opposite towers and continues inland to the right. Turn left for the harbour, bridge and incoming wave. The default crest reaches the reference point roughly 80 simulation seconds after triggering. Use the Tsunami tab's **8×** setting to preview the approach and **1×** for the glass impact. **Reset event** keeps your parameters. **R** restores The Apartment's settings.
+From the spawn beside the bed, the front windows face the residential blocks. The highway runs between the host building and the opposite towers and continues inland to the right. Turn left for the layered harbour skyline, bridge and incoming wave. The western river runs through the older shophouse district into the harbour. The default crest reaches the reference point roughly 80 simulation seconds after triggering. Use the Tsunami tab's **8×** setting to preview the approach and **1×** for the glass impact. **Reset event** keeps your parameters. **R** restores The Apartment's settings.
 
 ## Development laboratories
 
@@ -38,4 +38,4 @@ The near-water and elevated platforms are development viewpoints for the shared 
 
 The positional Godot scene launch remains available, including `res://laboratories/ocean/ocean_lab.tscn` and `res://laboratories/foundation/foundation.tscn`. Use `./tools/test_apartment.sh --graphical` for The Apartment. The separate `test_tsunami.sh`, `test_ocean.sh` and `test_foundation.sh` runners retain their graphical and headless suites.
 
-[M03 apartment report](docs/reports/M03_APARTMENT_REPORT.md) · [Shared world layout](docs/WORLD_LAYOUT.md) · [Game design](docs/GAME_DESIGN.md) · [Dependency register](docs/DEPENDENCIES.md)
+[M04 city report](docs/reports/M04_CITY_REPORT.md) · [M03.1 apartment refinement](docs/reports/M03_1_APARTMENT_REFINEMENT_REPORT.md) · [Shared world layout](docs/WORLD_LAYOUT.md) · [Game design](docs/GAME_DESIGN.md) · [Dependency register](docs/DEPENDENCIES.md)

@@ -39,3 +39,7 @@ Paul approved removal of the redundant M00 bundle. The original path and owner w
 ## M03
 
 The apartment uses the existing project-local Godot 4.8 and lifecycle setup. Meshes and materials are generated or described by the project. Three small project-authored PCM sound assets are imported by Godot. No new tool, external asset pack or global installation was needed. `reports-local/m03/` holds renders, video and measurement logs. The temporary viewport frames are removed after video encoding.
+
+## M04
+
+The two ambientCG colour maps and local road ambience are tracked game assets. Their origins, licenses and imported sizes are in [ASSETS.md](ASSETS.md). The downloaded archives were removed after extraction. The existing project-local engine imports the assets. The optional shared FFmpeg and FFprobe generate and verify the local video. Godot captures stills and benchmark logs into `reports-local/m04/`. The temporary PNG sequence is disposable after encoding, and the normal clean and uninstall previews cover the report directory. No global installation was needed.

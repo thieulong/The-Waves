@@ -65,9 +65,7 @@ Default environmental conditions:
 - Cinematic, slightly desaturated colour grading.
 - No heavy rain by default.
 
-The water must remain clean, blue and partially translucent, even during the tsunami.
-
-Use deep blue and turquoise tones, white foam, air bubbles, realistic reflections, light absorption and refraction.
+The water is dark blue-grey, with slate troughs and locally translucent blue water against the glass. Use white impact foam, irregular bubbles, sky reflections, depth-dependent absorption and refraction.
 
 Do not use muddy brown floodwater, excessive debris or floating rubbish as default effects.
 
@@ -77,7 +75,7 @@ Physical motion should be convincing, although the wave's appearance and the sur
 
 ### Dream 01 — The Apartment
 
-A small studio apartment located on level six of a residential building.
+A small studio apartment on level 11, with its carpet 33 m above normal sea level.
 
 Interior:
 
@@ -87,19 +85,19 @@ Interior:
 - Dark charcoal-grey carpet.
 - A bed positioned near the centre of the room, with its headboard against the only solid wall.
 - A slightly messy, lived-in interior.
-- Miscellaneous objects and belongings scattered across the floor.
+- A television opposite the bed and scattered clothes, shoes, books, charging cable and other everyday belongings.
 
 When standing near the bed and facing away from the solid wall:
 
-- Front windows overlook nearby residential apartments.
-- Right windows overlook a medium-sized highway with three traffic lanes in each direction.
-- Left windows overlook part of the city, a distant bridge and the ocean.
+- Front windows look across the six-lane highway towards modern white residential towers of varied heights.
+- Right windows look inland along the highway between the host building and the opposite apartments.
+- Left windows look over nearby rooftops, vegetation, waterfront blocks, the distant bridge and an open corridor for the incoming crest.
 
 The apartment district is primarily inspired by older Singapore.
 
 The wave approaches from the ocean visible through the left windows.
 
-Initially, the wave appears extremely tall in the distance, potentially reaching level seven.
+The reference crest is about 40 m. The default 33.93 m surge holds for about 65 simulation seconds, then recedes over roughly 120 seconds. These settings establish the dream’s scale and pacing.
 
 As it reaches the apartment:
 
@@ -112,7 +110,7 @@ As it reaches the apartment:
 
 The apartment remains dry and structurally intact.
 
-The glass-water interaction is a signature visual feature and must receive particular attention during its development milestone.
+The glass-water interaction is a signature feature. Exterior water covers and then exposes the lower city. After recession the highway stays empty, wet and quieter until reset. The buildings remain intact.
 
 ### Dream 02 — The Rooftop
 

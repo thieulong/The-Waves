@@ -5,6 +5,10 @@ const COAST := 3.55
 const ROAD_CENTER := CoastalLayout.HIGHWAY_X
 const ROAD_HEIGHT := CoastalLayout.ROAD_HEIGHT
 const TRAFFIC_STEP := 0.25
+const DISTRICTS := preload("res://dreams/the_waves/city/living_districts.gd")
+const CITY_SHADER := preload("res://dreams/the_waves/shaders/city_surface.gdshader")
+const ASPHALT := preload("res://dreams/the_waves/assets/city_surfaces/Asphalt012_Color.jpg")
+const CONCRETE := preload("res://dreams/the_waves/assets/city_surfaces/Concrete034_Color.jpg")
 
 @export_range(0, 12, 1) var vehicles_per_lane: int = 5
 
@@ -19,6 +23,11 @@ var traffic_sample_time: float = 0.0
 var flood_latched: bool = false
 var visible_vehicle_count: int = 0
 var traffic_state: OceanState
+var asphalt: ShaderMaterial
+var canopy_material: ShaderMaterial
+var wetness: float = 0.0
+var land_footprints: Array[Rect2] = []
+var traffic_render_time: float = -1.0
 
 
 func _ready() -> void:
@@ -27,6 +36,7 @@ func _ready() -> void:
 	build_bridge()
 	build_residential()
 	build_ocean_layers()
+	DISTRICTS.new().build(self)
 	flush_batches()
 	build_traffic()
 
@@ -184,29 +194,25 @@ func build_ocean_layers() -> void:
 			Color("#bdb1a0").lerp(Color("#94a3a0"), rng.randf()), rng, false)
 	var skyline: Vector2 = CoastalLayout.SKYLINE_CENTER
 	cube("terrain", Vector3(skyline.x + 36.0, -2.0, skyline.y), Vector3(192, 5.1, 110), Color("#767e77"))
-	for index: int in range(15):
-		var x: float = skyline.x - 50.0 + index * 11.0
-		var z: float = skyline.y + rng.randf_range(-28.0, 25.0)
-		var h: float = rng.randf_range(29.0, 97.0) * (0.55 + 0.48 * sin(index * 0.21))
-		var palette: Color = Color("#627276").lerp(Color("#a29a8c"), rng.randf() * 0.66)
-		cube("distant", Vector3(x, h / 2.0, z), Vector3(10.0 + rng.randf() * 8.0, h, 13.5), palette)
-		cube("distant", Vector3(x, h + 2.4, z), Vector3(7.8, 4.8, 9.6), palette.darkened(0.11))
-		if index % 4 == 2:
-			cube("rail", Vector3(x + 1.7, h + 8.2, z), Vector3(0.28, 8.5, 0.28), palette)
 	cube("terrain", Vector3(-174.0, -1.4, -269), Vector3(112.0, 5.0, 97.0), Color("#6f786d"))
-	for index: int in range(7):
-		var x: float = -135.0 - index * 13.0
-		var z: float = -244.0 - (index % 3) * 23.0
-		var h: float = rng.randf_range(26, 72)
-		cube("distant", Vector3(x, h / 2.0, z), Vector3(13.0, h, 14.0), Color("#8b9292").darkened(rng.randf() * 0.22))
 
 
 func tree_at(root_position: Vector3, size: float) -> void:
-	cube("rail", root_position + Vector3.UP * size * 1.2,
-		Vector3(0.22, 2.45, 0.21) * size, Color("#615749"))
-	for offset: Vector3 in [Vector3(-0.72, 2.90, -0.06), Vector3(0.53, 3.55, 0.38), Vector3(0.22, 3.2, -0.61)]:
-		cube("canopy", root_position + offset * size, Vector3(2.15, 2.14, 2.22) * size,
-			Color("#555e40").lightened(offset.y * 0.022))
+	cube("rail", root_position + Vector3.UP * size * 1.38,
+		Vector3(0.19, 2.76, 0.18) * size, Color("#665845"))
+	# Cluster lobes at two scales, with deterministically varied orientation and spread.
+	var phase: float = fposmod(root_position.x * 0.177 + root_position.z * 0.241, TAU)
+	var rotate := Basis(Vector3.UP, phase)
+	var lumps: Array[Vector3] = [
+		Vector3(-0.87, 3.1, -0.08), Vector3(0.79, 3.52, 0.38),
+		Vector3(0.18, 3.27, -0.77), Vector3(-0.15, 4.02, 0.23),
+		Vector3(-0.95, 2.82, 0.58), Vector3(0.74, 3.0, -0.59)]
+	for index: int in range(lumps.size()):
+		var offset: Vector3 = lumps[index]
+		var weight: float = 0.76 + (index % 4) * 0.11
+		cube("canopy", root_position + rotate * offset * size,
+			Vector3(2.09, 1.95, 2.06) * size * weight,
+			Color("#4b5939").lerp(Color("#778061"), (index * 0.19 + phase * 0.12) - floorf(index * 0.19 + phase * 0.12)), rotate)
 
 
 func apartment_block(site: Vector2, width: float, depth: float, floors: int, paint: Color,
@@ -250,6 +256,9 @@ func apartment_block(site: Vector2, width: float, depth: float, floors: int, pai
 
 
 func cube(group: String, position_world: Vector3, size: Vector3, color: Color, orientation: Basis = Basis.IDENTITY) -> void:
+	if group == "terrain":
+		land_footprints.append(Rect2(Vector2(position_world.x, position_world.z) - Vector2(size.x, size.z) * 0.5,
+			Vector2(size.x, size.z)))
 	if not batches.has(group):
 		batches[group] = []
 	batches[group].append([Transform3D(orientation.scaled_local(size), position_world), color])
@@ -265,10 +274,63 @@ func flush_batches() -> void:
 			canopy.rings = 5
 			shape = canopy
 		var instances := make_instances(records.size(), group.capitalize(), shape)
+		configure_finish(group, instances)
 		for index: int in range(records.size()):
 			instances.set_instance_transform(index, records[index][0])
 			instances.set_instance_color(index, records[index][1])
 	batches.clear()
+
+
+func configure_finish(group: String, instances: MultiMesh) -> void:
+	var finish: int
+	var material: ShaderMaterial
+	match group:
+		"road":
+			finish = 1
+			if asphalt == null:
+				asphalt = make_city_material(finish, ASPHALT)
+			material = asphalt
+		"window", "balcony_glass":
+			finish = 2
+		"canopy":
+			finish = 3
+			if canopy_material == null:
+				canopy_material = make_city_material(finish, CONCRETE)
+			material = canopy_material
+		"signage":
+			finish = 4
+		"concrete", "distant", "promenade", "terrain", "seawall", "roof", "awning":
+			finish = 0
+		_:
+			return
+	if material == null:
+		material = make_city_material(finish, CONCRETE)
+	instances.mesh.material = material
+	if group in ["concrete", "roof", "canopy"]:
+		get_node(group.capitalize()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+func make_city_material(finish: int, texture: Texture2D) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = CITY_SHADER
+	material.set_shader_parameter("finish", finish)
+	material.set_shader_parameter("albedo_map", texture)
+	return material
+
+
+func update_city_surfaces(seconds: float) -> void:
+	canopy_material.set_shader_parameter("simulation_time", seconds)
+	if traffic_state == null or not traffic_state.tsunami.active or not flood_latched:
+		wetness = 0.0
+	else:
+		var platform_xz := Vector2(ROAD_CENTER, 40.0)
+		var height: float = traffic_state.elevation_at(platform_xz, seconds)
+		var age_after_arrival: float = maxf(0.0, -traffic_state.tsunami.signed_distance(platform_xz, seconds)
+			/ traffic_state.tsunami.speed)
+		var residual: float = 1.0 - smoothstep(traffic_state.tsunami.surge_duration + 100.0,
+			traffic_state.tsunami.surge_duration + traffic_state.tsunami.recession_duration + 80.0, age_after_arrival)
+		wetness = maxf(smoothstep(ROAD_HEIGHT - 0.2, ROAD_HEIGHT + 0.6, height), residual * 0.84)
+	asphalt.set_shader_parameter("wetness", wetness)
 
 
 func make_instances(count: int, label: String, shape: PrimitiveMesh = null) -> MultiMesh:
@@ -337,6 +399,7 @@ func reset_traffic() -> void:
 	vehicle_removed.fill(0)
 	visible_vehicle_count = vehicle_origins.size()
 	traffic_sample_time = 0.0
+	traffic_render_time = -1.0
 	flood_latched = false
 
 
@@ -369,7 +432,11 @@ func accumulate_inundation(seconds: float) -> void:
 
 
 func update_traffic(seconds: float) -> void:
+	if seconds == traffic_render_time:
+		return
 	accumulate_inundation(seconds)
+	traffic_render_time = seconds
+	update_city_surfaces(seconds)
 	if visible_vehicle_count == 0:
 		vehicle_bodies.visible_instance_count = 0
 		vehicle_roofs.visible_instance_count = 0

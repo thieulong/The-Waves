@@ -93,11 +93,23 @@ func capture_apartment(output_dir: String) -> void:
 	seek(78.9)
 	await save_frame(output_dir.path_join("19-exterior-surface-foam.png"))
 	seek(0.0)
+	var environment: Environment = lab.world_environment.environment
+	var saved_fog: bool = environment.fog_enabled
+	environment.fog_enabled = false
 	view_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	view_camera.size = 255.0
 	view_camera.global_position = Vector3(-19, 310, 33)
 	view_camera.rotation_degrees = Vector3(-90, 0, 0)
 	await save_frame(output_dir.path_join("18-top-down-layout.png"))
+	environment.fog_enabled = saved_fog
+	if output_dir.ends_with("/m04"):
+		view_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		pose([Vector3(-120.4, -11.8, 7.6), Vector3(-129.8, -11.2, -6.7), 71.0])
+		await save_frame(output_dir.path_join("20-commercial-street-and-signs.png"))
+		pose([Vector3(138.0, 0.0, -119.0), Vector3(112.0, -8.1, -220.0), 64.0])
+		await save_frame(output_dir.path_join("21-harbour-and-quays.png"))
+		pose([Vector3(-75.5, 12.0, 29.0), Vector3(-94.0, -12.3, 61.0), 62.0])
+		await save_frame(output_dir.path_join("22-river-and-crossing.png"))
 
 
 func seek(seconds: float, freeze: bool = true) -> void:

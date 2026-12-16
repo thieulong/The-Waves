@@ -23,7 +23,16 @@ func _ready() -> void:
 	ocean_state.set_event_preset(ApartmentLayout.event_preset())
 	coast.configure_water(ocean_state)
 	glass.configure(ocean_state, studio.windows)
-	apartment_audio.configure(ocean_state, glass)
+	apartment_audio.configure(ocean_state, glass, coast)
+	var environment: Environment = world_environment.environment
+	environment.fog_enabled = true
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	environment.fog_light_color = Color("#828d96")
+	environment.fog_sky_affect = 0.0
+	environment.fog_depth_begin = 112.0
+	environment.fog_depth_end = 760.0
+	environment.fog_density = 0.49
+	$CloudFilteredLight.directional_shadow_max_distance = 105.0
 	get_tree().auto_accept_quit = false
 	super._ready()
 	view_select.get_parent().hide()
@@ -49,6 +58,10 @@ func set_view(_index: int) -> void:
 func set_quality(index: int) -> void:
 	super.set_quality(index)
 	glass.set_quality(index)
+	var environment: Environment = world_environment.environment
+	environment.ssao_enabled = index == 2
+	environment.ssao_radius = 1.7
+	environment.ssao_intensity = 0.83
 
 
 func toggle_hud(visible_hud: bool) -> void:

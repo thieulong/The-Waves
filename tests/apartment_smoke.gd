@@ -16,6 +16,7 @@ func run() -> void:
 	root.add_child(apartment)
 	await create_timer(0.38).timeout
 	test_room(apartment)
+	test_city_layout(apartment)
 	test_shared_event(apartment)
 	test_traffic(apartment)
 	if DisplayServer.get_name() != "headless":
@@ -53,13 +54,37 @@ func test_room(apartment: Node3D) -> void:
 		"three glass walls and six populated traffic lanes")
 	check(not apartment.hud_visible and not apartment.panel.visible,
 		"apartment launches with the HUD and controls hidden")
-	check(not apartment.world_environment.environment.fog_enabled, "dry interior starts without underwater fog")
+	check(has_above_water_environment(apartment), "dry interior starts without underwater fog")
 	var audio: Node = apartment.apartment_audio
 	check(audio.wind_player.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD
 		and audio.rush_player.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
 		"wind and muffled rush loops are loaded")
 	if DisplayServer.get_name() != "headless":
 		check(audio.wind_player.playing and audio.rush_player.playing, "graphical run starts the wind and rush loops")
+
+
+func test_city_layout(apartment: Node3D) -> void:
+	var coast: Node3D = apartment.coast
+	var river_center: float = (CoastalLayout.RIVER_WEST + CoastalLayout.RIVER_EAST) * 0.5
+	var river_open: bool = true
+	var west_bank: bool = false
+	for parcel: Rect2 in coast.land_footprints:
+		for z: float in [-39.0, 22.0, 106.0, 244.0]:
+			river_open = river_open and not parcel.has_point(Vector2(river_center, z))
+		west_bank = west_bank or parcel.has_point(Vector2(CoastalLayout.RIVER_WEST - 8.0, 83.0))
+	check(river_open and west_bank, "open river corridor and west bank connect to the harbour")
+	var signs: int = 0
+	for child: Node in coast.get_children():
+		if child is Label3D and not child.text.is_empty():
+			signs += 1
+	check(signs >= 12, "both commercial districts have authored shop signs")
+	check(coast.canopy_material != null and coast.asphalt != null,
+		"city foliage and asphalt materials are present")
+
+
+func has_above_water_environment(apartment: Node3D) -> bool:
+	var environment: Environment = apartment.world_environment.environment
+	return environment.fog_mode == Environment.FOG_MODE_DEPTH and environment.fog_sky_affect == 0.0
 
 
 func test_shared_event(apartment: Node3D) -> void:
@@ -96,7 +121,7 @@ func test_shared_event(apartment: Node3D) -> void:
 	state.time_changed.emit()
 	var crest: float = state.elevation_at(origin, state.sim_time)
 	check(crest > 39.0 and glass.exterior_coverage > 0.99
-		and not apartment.world_environment.environment.fog_enabled,
+		and has_above_water_environment(apartment),
 		"crest covers all glazing while the indoor camera stays dry")
 	var sum_coverage: float = 0.0
 	var low: float = 1.0
@@ -173,8 +198,10 @@ func test_traffic(apartment: Node3D) -> void:
 		"reset restores the deterministic original vehicle population")
 	state.trigger_tsunami()
 	coast.update_traffic(300.0)
-	check(coast.visible_vehicle_count == 0, "skipping sim time still reconstructs the inundated traffic lifecycle")
+	check(coast.visible_vehicle_count == 0 and coast.wetness > 0.10,
+		"skipping time recreates empty, visibly wet post-event roads")
 	apartment.reset_lab()
+	check(coast.wetness == 0.0, "reset also restores the dry road material")
 
 
 func test_first_person(apartment: Node3D) -> void:

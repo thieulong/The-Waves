@@ -30,3 +30,11 @@ The default laboratory starts in the ordinary ocean and supports one replayable 
 ## M03 · The Apartment
 
 Paul accepted M01.1 and M02. The apartment is now the first actual dream perspective and the default launch. The two existing platforms are development viewpoints. The studio, coastal sightlines, dry-interior water exclusion, exterior glass interaction and local audio are implemented. Review the [M03 report](reports/M03_APARTMENT_REPORT.md) and the [shared world layout](WORLD_LAYOUT.md). M04 requires separate authorisation.
+
+## M03.1 · Apartment refinement
+
+Delivered in `f23e062`. The studio moved to level 11, received charcoal carpet and a television opposite the bed, and gained a corrected highway and varied white towers. The recalibrated wave averaged 29.9% sustained glass coverage. The studio stayed dry at crest, affected vehicles cleared, and reset restored them. See the [M03.1 report](reports/M03_1_APARTMENT_REFINEMENT_REPORT.md).
+
+## M04 · Living Coastal City
+
+The connected harbour, river crossings, commercial district, inland streets and skyline are implemented and ready for review. Headless and Metal regressions passed. High quality cleared the 1080p target in all ten benchmark cases. The [city report](reports/M04_CITY_REPORT.md) records the desktop playtest, screenshots and video, timings, storage and limitations. The rooftop and ship remain reserved for future milestones. M05 requires separate authorisation.

@@ -30,3 +30,15 @@ All apartment and exterior assets were authored for Dream-Simulator. They use no
 | Exterior glass optics and local effects | `dreams/the_waves/apartment/glass_interaction.gd`, `dreams/the_waves/shaders/apartment_glass.gdshader` | Project-owned | Shader and script only |
 | Muffled wind and water loops | `dreams/the_waves/assets/apartment_audio/window_wind.wav` and `water_rush.wav` | Project-owned, procedurally synthesised | 96,044 bytes each |
 | Soft water impact | `dreams/the_waves/assets/apartment_audio/soft_impact.wav` | Project-owned, procedurally synthesised | 36,844 bytes |
+
+## M04 additions
+
+The two downloaded 1K colour maps are supplied by ambientCG under [CC0 1.0](https://docs.ambientcg.com/license/). Attribution is optional. Credit recorded here as **ambientCG, Lennart Demes**. Original ZIP sizes are the individual 1K JPG downloads. Only the original colour JPEG from each ZIP was retained. Tiling, tint and roughness are applied in the shader.
+
+| Asset | Source | Original ZIP / checked-in JPG | Godot imported texture |
+| --- | --- | ---: | ---: |
+| `dreams/the_waves/assets/city_surfaces/Asphalt012_Color.jpg` | [Asphalt 012](https://ambientcg.com/view?id=Asphalt012) | 8,507,722 / 1,009,615 bytes | 1,166,038 bytes |
+| `dreams/the_waves/assets/city_surfaces/Concrete034_Color.jpg` | [Concrete 034](https://ambientcg.com/view?id=Concrete034) | 3,657,575 / 269,501 bytes | 248,562 bytes |
+| `dreams/the_waves/assets/apartment_audio/road_murmur.wav` | Project-authored, synthesised | 64,044 bytes | WAV import generated locally |
+
+Shophouses, cranes, signboards, towers, trees and street furniture are project-authored. Shop lettering is fictional. The supplied skyline photo was used as a composition reference during review.
