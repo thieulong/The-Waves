@@ -24,8 +24,10 @@ float bubble_pattern(vec2 point) {
 	float radius = 0.04 + 0.135 * seed * seed;
 	float distance_to_edge = length(delta * vec2(1.0, 0.78));
 	float aa = clamp(fwidth(distance_to_edge), 0.007, 0.030);
-	float ring = 1.0 - smoothstep(aa * 0.6, aa * 2.1 + 0.022, abs(distance_to_edge - radius));
-	return ring * step(0.45, seed) * (0.49 + 0.51 * smoothstep(-0.12, 0.19, delta.y));
+	float bubble = 1.0 - smoothstep(radius * 0.28, radius + aa, distance_to_edge);
+	float sheen = 1.0 - smoothstep(radius * 0.21, radius * 0.69 + aa,
+		length(delta * vec2(1.05, 0.82) + vec2(radius * 0.39, radius * 0.37)));
+	return (bubble * 0.43 + sheen * 0.57) * step(0.44, seed);
 }
 
 void vertex() {
@@ -42,7 +44,7 @@ void fragment() {
 		* smoothstep(-0.14, 0.12, wave_depth);
 	float velocity_detail = smoothstep(0.02, 1.3, abs(interaction.y));
 	float swell_detail = smoothstep(0.022, 0.22, interaction.z);
-	float motion = max(impact, 0.22 + 0.40 * max(swell_detail, velocity_detail));
+	float motion = max(impact, 0.14 + 0.30 * max(swell_detail, velocity_detail));
 	vec2 p = vec2(UV.x * 6.0, world_position.y);
 	float graze = pow(1.0 - clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0), 4.0);
 
@@ -58,17 +60,23 @@ void fragment() {
 	tint += light_streak * vec3(0.049, 0.083, 0.078);
 
 	float along = p.x * 11.2 + wall_seed - sim_time * visual_flow;
-	float patch = smoothstep(-0.66, 0.7, sin(along * 0.31) + 0.41 * sin(along * 0.81 - sim_time * 2.1));
+	float long_patch = sin(along * 0.23 + sin(along * 0.11 + sim_time * 0.59) * 1.22);
+	float patch = smoothstep(-0.64, 0.63, long_patch + 0.42 * sin(along * 0.86 - sim_time * 2.12));
 	float cluster = smoothstep(0.16, 0.79, sin(along * 0.12 + p.y * 6.4)
 		* cos(along * 0.24 - p.y * 3.7 - sim_time * 0.81) * 0.46 + impact * 0.36 + 0.38);
-	float rough_line = wave_depth + sin(along * 0.99 + sim_time * 2.7) * mix(0.023, 0.083, impact);
-	float at_line = 1.0 - smoothstep(0.014, 0.16 + impact * 0.10, abs(rough_line));
-	float foam = at_line * (0.13 + patch * 0.78) * motion;
-	float bubbles = bubble_pattern(vec2(p.x * 9.0 - sim_time * visual_flow * 0.55,
-		(p.y - sim_time * 0.34) * 7.0) + wall_seed);
+	float rough_line = wave_depth + sin(along * 0.79 + sim_time * 2.1) * mix(0.018, 0.071, impact);
+	float at_line = 1.0 - smoothstep(0.028, 0.14 + impact * (0.17 + patch * 0.28), abs(rough_line));
+	float foam_lace = 0.70 + 0.29 * sin(p.x * 46.0 + p.y * 29.0 + sim_time * 3.3)
+		* sin(p.x * 27.0 - p.y * 36.0);
+	float foam = at_line * (0.19 + patch * 0.84) * mix(0.52, foam_lace, impact)
+		* max(motion, impact * 1.26);
+	vec2 turbulent_drift = vec2(sin(p.y * 8.2 + p.x * 3.0 + sim_time * 1.4),
+		cos(p.x * 4.2 + p.y * 3.4 - sim_time * 1.9)) * (0.31 + impact * 0.31);
+	float bubbles = bubble_pattern(vec2(p.x * 11.0 - sim_time * visual_flow * 0.55,
+		(p.y - sim_time * 0.34) * 9.0) + wall_seed + turbulent_drift);
 	if (quality > 0) {
-		bubbles = max(bubbles, bubble_pattern(vec2(p.x * 14.8 + wall_seed,
-			(p.y - sim_time * 0.49) * 12.5)) * 0.53);
+		bubbles = max(bubbles, bubble_pattern(vec2(p.x * 24.8 + wall_seed - sim_time * visual_flow,
+			(p.y - sim_time * 0.53) * 20.5) + turbulent_drift * 1.7) * 0.48);
 	}
 	bubbles *= submersion * exp(-max(wave_depth, 0.0) * 0.83) * motion * cluster * 0.66;
 
@@ -80,7 +88,12 @@ void fragment() {
 	vec2 drop = fract(drop_cells) - vec2(0.50, 0.56);
 	float drip = (1.0 - smoothstep(0.04, 0.17, length(drop * vec2(1.85, 0.64)))) *
 		step(0.83, cell_hash(floor(drop_cells))) * smoothstep(0.0, 0.53, residual) * (1.0 - submersion);
-	float bright = clamp(max(foam, bubbles * 0.68) + splash + drip * 0.14, 0.0, 0.84);
+	float run_column = cell_hash(vec2(floor(drop_cells.x * 0.68), wall_seed));
+	float streak = 1.0 - smoothstep(0.035, 0.12,
+		abs(fract(drop_cells.x * 0.68 + run_column * 0.21) - 0.51));
+	streak *= smoothstep(0.71, 0.94, run_column) * (0.42 + 0.58 * sin(drop_cells.y * 0.071 + run_column * 9.4))
+		* smoothstep(0.02, 0.85, residual) * (1.0 - submersion);
+	float bright = clamp(max(foam, bubbles * 0.77) + splash + drip * 0.16 + max(0.0, streak) * 0.12, 0.0, 0.91);
 	vec3 glaze = mix(vec3(0.49, 0.55, 0.55), tint, submersion);
 	ALBEDO = mix(glaze, vec3(0.77, 0.83, 0.80), bright);
 	ALPHA = min(0.94, alpha + bright * 0.58);

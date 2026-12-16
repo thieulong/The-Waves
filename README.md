@@ -1,6 +1,6 @@
 # Dream-Simulator
 
-The Waves is a first-person dream about watching an enormous wave from a protected place. The Apartment, a sixth-floor coastal studio, is now the default experience.
+The Waves is a first-person dream about watching an enormous wave from a protected place. The Apartment, a level-11 coastal studio, is now the default experience.
 
 ## Launch on macOS
 
@@ -24,7 +24,7 @@ A fresh Apple Silicon checkout needs `./tools/setup.sh` once to install the veri
 | H | Show or hide the status HUD |
 | Command-Q | Quit |
 
-From the spawn beside the bed, the front windows face the residential blocks. The highway is to the right. Turn left for the bridge and the incoming wave. The default crest reaches the reference point roughly 80 simulation seconds after triggering. Use the Tsunami tab's **8×** setting to preview the approach and **1×** for the glass impact. **Reset event** keeps your parameters. **R** restores The Apartment's settings.
+From the spawn beside the bed, the front windows face the residential blocks. The highway runs between the host building and the opposite towers and continues inland to the right. Turn left for the harbour, bridge and incoming wave. The default crest reaches the reference point roughly 80 simulation seconds after triggering. Use the Tsunami tab's **8×** setting to preview the approach and **1×** for the glass impact. **Reset event** keeps your parameters. **R** restores The Apartment's settings.
 
 ## Development laboratories
 

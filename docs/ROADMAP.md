@@ -10,6 +10,7 @@ Each milestone ends with a runnable implementation, documented test evidence and
 | M01.1 · Visual refinement | Deeper ocean tones, variable ripples and coastal late-afternoon lighting | Compare matched captures, inspect the live simulator and validate Metal performance at 1080p |
 | M02 · Tsunami laboratory | Parametric approaching crest, sustained water body and recession | Observe arrival, crest, trailing surge and recession in one continuous event. Verify sampled heights and predictable reset |
 | M03 · Apartment | Level-six studio, three window views, signature glass interaction | Verify city/highway/bridge-ocean sightlines and exterior depth, foam, bubbles and partial blue transparency. The interior stays dry |
+| M03.1 · Apartment refinement | Level 11, charcoal carpet, TV, corrected road, and taller event | Verify sustained window coverage, dry room, exterior foam, empty post-event roads and deterministic reset |
 | M04 · Coastal city | Vintage Asian streets, residential blocks, moving six-lane highway, bridge and river | Demonstrate the continuous city layout, convincing scale, traffic and river-ocean connection. Measure performance at representative viewpoints |
 | M05 · Rooftop | Elevated observation point and local overflow | See surrounding inundation, crest passage and temporary settled water. The observer and structure remain safe |
 | M06 · Ship | Moored wooden vessel, open pavilion, lateral impacts and buoyancy | See side impacts and controlled pitch and roll. The ship stays intact and moored |

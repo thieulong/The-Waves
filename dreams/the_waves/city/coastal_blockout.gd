@@ -1,16 +1,24 @@
 extends Node3D
 
-## M03 exterior sightline kit. Local extents are shared world coordinates.
+## Exterior visible from the shared apartment. Positions are in world metres.
 const COAST := 3.55
-const ROAD_CENTER := 27.0
-const ROAD_HEIGHT := 2.65
-const VEHICLE_LENGTH := 332.0
+const ROAD_CENTER := CoastalLayout.HIGHWAY_X
+const ROAD_HEIGHT := CoastalLayout.ROAD_HEIGHT
+const TRAFFIC_STEP := 0.25
+
+@export_range(0, 12, 1) var vehicles_per_lane: int = 5
 
 var batches: Dictionary[String, Array] = {}
 var vehicle_bodies: MultiMesh
 var vehicle_roofs: MultiMesh
 var vehicle_wheels: MultiMesh
 var vehicle_origins: Array[Vector4] = []
+var vehicle_stops := PackedFloat32Array()
+var vehicle_removed := PackedByteArray()
+var traffic_sample_time: float = 0.0
+var flood_latched: bool = false
+var visible_vehicle_count: int = 0
+var traffic_state: OceanState
 
 
 func _ready() -> void:
@@ -18,24 +26,28 @@ func _ready() -> void:
 	build_highway()
 	build_bridge()
 	build_residential()
+	build_ocean_layers()
 	flush_batches()
 	build_traffic()
 
 
 func build_shore() -> void:
-	cube("terrain", Vector3(45, -1.05, 79), Vector3(230, 3.2, 150.9), Color("#777970"))
+	cube("terrain", Vector3(45, -0.45, 239), Vector3(230, 3.4, 470.9), Color("#777970"))
 	cube("seawall", Vector3(18, -0.23, COAST), Vector3(178, 3.20, 0.80), Color("#777771"))
 	cube("promenade", Vector3(12, 0.63, 6.0), Vector3(159, 0.45, 4.8), Color("#9c9685"))
-	cube("terrain", Vector3(56, -1.13, -4.0), Vector3(93, 3.00, 24.5), Color("#8c8c7e"))
-	cube("concrete", Vector3(0, 8.73, 0), Vector3(6.08, 17.5, 6.08), Color("#9b9587"))
-	for level: int in range(5):
-		var y: float = 1.82 + level * 3.35
+	cube("terrain", Vector3(56, -0.43, -4.0), Vector3(93, 3.25, 24.5), Color("#8c8c7e"))
+	var floor_y: float = ApartmentLayout.FLOOR
+	cube("concrete", Vector3(0, (floor_y - 0.26) * 0.5, 0),
+		Vector3(6.08, floor_y - 0.26, 6.08), Color("#aaa398"))
+	for level: int in range(ApartmentLayout.LEVEL - 1):
+		var y: float = 1.83 + level * (floor_y / (ApartmentLayout.LEVEL - 1))
 		for side: float in [-1.0, 1.0]:
 			cube("window", Vector3(3.06, y, 1.32 * side), Vector3(0.05, 1.43, 1.55), Color("#465556"))
 			cube("window", Vector3(1.32 * side, y, -3.06), Vector3(1.55, 1.43, 0.05), Color("#4a5754"))
 			cube("concrete", Vector3(1.32 * side, y - 0.79, -3.24), Vector3(2.0, 0.16, 0.6), Color("#b0a391"))
-	cube("concrete", Vector3(0, 17.79, 0), Vector3(6.32, 0.34, 6.31), Color("#b2a897"))
-	cube("concrete", Vector3(0, 21.16, 0), Vector3(6.36, 0.27, 6.35), Color("#a19a8b"))
+	cube("concrete", Vector3(0, floor_y - 0.26, 0), Vector3(6.32, 0.27, 6.31), Color("#b2a897"))
+	cube("concrete", Vector3(0, floor_y + ApartmentLayout.HEIGHT + 0.18, 0),
+		Vector3(6.36, 0.20, 6.35), Color("#a19a8b"))
 	for index: int in range(18):
 		var x: float = -36.0 + index * 5.3
 		cube("rail", Vector3(x, 1.22, 4.25), Vector3(0.085, 0.78, 0.085), Color("#626b63"))
@@ -43,22 +55,28 @@ func build_shore() -> void:
 
 
 func build_highway() -> void:
-	cube("road", Vector3(14, ROAD_HEIGHT - 0.20, ROAD_CENTER), Vector3(390, 0.40, 22.0), Color("#414748"))
-	for z: float in [ROAD_CENTER - 11.0, ROAD_CENTER + 11.0, ROAD_CENTER]:
-		cube("concrete", Vector3(14, ROAD_HEIGHT + 0.42, z), Vector3(390, 0.84, 0.45), Color("#a39680"))
-	for z: float in [ROAD_CENTER - 10.4, ROAD_CENTER - 0.76, ROAD_CENTER + 0.76, ROAD_CENTER + 10.4]:
-		cube("marking", Vector3(14, ROAD_HEIGHT + 0.013, z), Vector3(389, 0.016, 0.12), Color("#ded7b9"))
+	var start: float = CoastalLayout.HIGHWAY_START
+	var length: float = CoastalLayout.HIGHWAY_LENGTH
+	var middle: float = start + length * 0.5
+	cube("road", Vector3(ROAD_CENTER, ROAD_HEIGHT - 0.20, middle),
+		Vector3(CoastalLayout.HIGHWAY_WIDTH, 0.40, length), Color("#3b4243"))
+	for lateral: float in [-11.0, 0.0, 11.0]:
+		cube("concrete", Vector3(ROAD_CENTER + lateral, ROAD_HEIGHT + 0.38, middle),
+			Vector3(0.45, 0.76, length), Color("#a49e92"))
+	for lateral: float in [-10.4, -0.72, 0.72, 10.4]:
+		cube("marking", Vector3(ROAD_CENTER + lateral, ROAD_HEIGHT + 0.018, middle),
+			Vector3(0.12, 0.019, length - 0.4), Color("#ded9be"))
 	for lane: int in [-2, -1, 1, 2]:
-		for step: int in range(42):
-			cube("marking", Vector3(-175.0 + step * 9.25, ROAD_HEIGHT + 0.014, ROAD_CENTER + lane * 3.45),
-				Vector3(3.5, 0.019, 0.13), Color("#c7c6b2"))
-	for index: int in range(17):
-		var x: float = -155.0 + index * 20.0
+		for step: int in range(int(length / 9.25)):
+			cube("marking", Vector3(ROAD_CENTER + lane * 3.45, ROAD_HEIGHT + 0.019, start + 3.0 + step * 9.25),
+				Vector3(0.13, 0.019, 3.5), Color("#c7c7b5"))
+	for index: int in range(int(length / 19.0)):
+		var z: float = start + 6.0 + index * 19.0
 		for side: float in [-1.0, 1.0]:
-			var z: float = ROAD_CENTER + side * 10.85
-			cube("rail", Vector3(x, ROAD_HEIGHT + 3.4, z), Vector3(0.11, 6.8, 0.11), Color("#5f6663"))
-			cube("rail", Vector3(x, ROAD_HEIGHT + 6.73, z - side * 0.85), Vector3(0.09, 0.075, 1.75), Color("#5f6663"))
-			cube("fixture", Vector3(x, ROAD_HEIGHT + 6.67, z - side * 1.71), Vector3(0.28, 0.11, 0.38), Color("#c4b796"))
+			var x: float = ROAD_CENTER + side * 10.85
+			cube("rail", Vector3(x, ROAD_HEIGHT + 3.15, z), Vector3(0.12, 6.3, 0.12), Color("#646b66"))
+			cube("rail", Vector3(x - side * 0.8, ROAD_HEIGHT + 6.3, z), Vector3(1.6, 0.07, 0.10), Color("#646b66"))
+			cube("fixture", Vector3(x - side * 1.58, ROAD_HEIGHT + 6.25, z), Vector3(0.33, 0.12, 0.29), Color("#c4b796"))
 
 
 func build_bridge() -> void:
@@ -86,29 +104,109 @@ func build_bridge() -> void:
 
 
 func build_residential() -> void:
-	var palette: Array[Color] = [Color("#b9a992"), Color("#aaa696"), Color("#c0b398"),
-		Color("#9faaa1"), Color("#aa9b87"), Color("#bca79b")]
-	var seed_rng := RandomNumberGenerator.new()
-	seed_rng.seed = 53281
-	# Closest facades face toward the apartment at x = 0.
-	apartment_block(Vector2(23, -3), 16.5, 10.0, 6, palette[0], seed_rng)
-	apartment_block(Vector2(42, 10), 18.5, 11.5, 9, palette[3], seed_rng)
-	apartment_block(Vector2(39, -21), 13.0, 10.0, 7, palette[2], seed_rng)
-	apartment_block(Vector2(61, 12), 14.0, 11.0, 11, palette[4], seed_rng)
-	apartment_block(Vector2(61, -15), 15.0, 12.0, 8, palette[5], seed_rng)
-	cube("terrain", Vector3(-29, -0.61, -2), Vector3(35, 2.27, 15), Color("#777c70"))
-	apartment_block(Vector2(-33, -1), 10.6, 10.3, 4, palette[4], seed_rng)
-	apartment_block(Vector2(-48, 8.0), 11.6, 15.0, 5, palette[1], seed_rng, false)
-	for index: int in range(13):
-		var x: float = -68.0 + index * 12.4
-		var z: float = 57.0 + seed_rng.randf_range(-5.0, 19.0)
-		apartment_block(Vector2(x, z), 10.6, 10.0, seed_rng.randi_range(4, 10),
-			palette[index % palette.size()], seed_rng, false)
-	for index: int in range(20):
-		var z: float = -33.0 + index * 8.5
-		var x: float = 95.0 + seed_rng.randf_range(0, 54.0)
-		var floors: int = seed_rng.randi_range(5, 15)
-		cube("distant", Vector3(x, floors * 1.5, z), Vector3(8.9, floors * 3.0, 8.3), palette[index % palette.size()].darkened(0.14))
+	modern_tower(Vector2(43, -14), Vector2(15, 17), 17, 0)
+	modern_tower(Vector2(45, 10), Vector2(13, 18), 8, 1)
+	modern_tower(Vector2(64, 35), Vector2(16, 19), 23, 2)
+	modern_tower(Vector2(72, -27), Vector2(17, 20), 13, 1)
+	modern_tower(Vector2(89, -5), Vector2(17, 17), 25, 0)
+	modern_tower(Vector2(55, 65), Vector2(16, 18), 11, 1)
+	modern_tower(Vector2(82, 85), Vector2(14, 17), 19, 2)
+	for site: Vector2 in [Vector2(-19, 71), Vector2(-16, 131), Vector2(48, 192), Vector2(-8, 227)]:
+		var height: float = 18.0 + fposmod(site.y, 20.0)
+		cube("distant", Vector3(site.x, height * 0.5 + 1.0, site.y), Vector3(18.0, height, 20.0), Color("#949b93"))
+
+
+func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
+	var light: Color = [Color("#d9d9d0"), Color("#d0d0c8"), Color("#d3d8d4")][kind]
+	var reveal: Color = [Color("#a9afa8"), Color("#a6a69a"), Color("#929d9a")][kind]
+	var base := 0.9
+	var floor_height := 3.06
+	var h: float = floors * floor_height
+	var front: float = site.x - size.x * 0.5
+	cube("concrete", Vector3(site.x + 0.32, base + h * 0.49, site.y),
+		Vector3(size.x - 0.64, h * 0.98, size.y - 0.5), light)
+	var wing_x: float = site.x + (0.18 if kind == 1 else 0.34) * size.x
+	var wing_z: float = site.y + (0.26 if kind != 2 else -0.28) * size.y
+	var wing_h: float = h + (1.9 if kind == 0 else -7.1)
+	cube("concrete", Vector3(wing_x, base + wing_h * 0.5, wing_z),
+		Vector3(size.x * 0.52, wing_h, size.y * 0.59), light.darkened(0.065))
+	cube("concrete", Vector3(site.x, base + h, site.y), Vector3(size.x + 0.58, 0.42, size.y + 0.2), light)
+	cube("concrete", Vector3(site.x + 1.25, base + h + 1.1, site.y - size.y * 0.11),
+		Vector3(4.4, 2.2, 3.9), reveal)
+	cube("concrete", Vector3(site.x, base + 1.46, site.y), Vector3(size.x + 1.2, 2.9, size.y + 0.65), reveal)
+	for side: float in [-1.0, 1.0]:
+		cube("concrete", Vector3(front - 0.38, base + h * 0.5, site.y + side * (size.y * 0.5 - 0.26)),
+			Vector3(0.80, h, 0.67), light)
+	for floor_index: int in range(1, floors):
+		var y: float = base + floor_index * floor_height
+		cube("concrete", Vector3(front - 0.20, y, site.y), Vector3(1.65, 0.165, size.y), light)
+		for bay: int in range(5):
+			var z: float = site.y + (bay - 2) * size.y / 5.25
+			var window_color: Color = Color("#526566").lerp(Color("#899794"), (bay * 7 + floor_index * 3) % 11 / 14.0)
+			if (bay + floor_index * 3) % 19 == 0:
+				window_color = Color("#a39470")
+			cube("window", Vector3(front + 0.285, y + 1.46, z), Vector3(0.08, 2.21, size.y / 6.95), window_color)
+			cube("rail", Vector3(front + 0.209, y + 1.48, z), Vector3(0.054, 2.21, 0.044), reveal)
+			if (bay + kind + floor_index / 3) % 3 != 0:
+				cube("balcony_glass", Vector3(front - 0.94, y + 0.58, z),
+					Vector3(0.047, 0.69, size.y / 6.35), Color("#819e9e"))
+				cube("rail", Vector3(front - 0.94, y + 0.96, z),
+					Vector3(0.07, 0.063, size.y / 6.30), Color("#525f5d"))
+			if kind != 0 and (bay + floor_index) % 7 == 0:
+				cube("fixture", Vector3(front - 0.1, y + 0.29, z + 0.63),
+					Vector3(0.43, 0.30, 0.58), light.darkened(0.14))
+		for bay: int in range(4):
+			var x: float = site.x + (bay - 1.5) * size.x / 4.6
+			for side: float in [-1.0, 1.0]:
+				cube("window", Vector3(x, y + 1.55, site.y + side * (size.y * 0.5 - 0.18)),
+					Vector3(size.x / 6.5, 1.92, 0.095), Color("#647b7b").lightened(((bay + floor_index) % 5) * 0.037))
+
+
+func build_ocean_layers() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 68219
+	var west := Color("#6f7566")
+	cube("terrain", Vector3(-49, -1.00, -30), Vector3(65, 3.8, 78), west)
+	cube("seawall", Vector3(-49, 0.12, -69), Vector3(65, 2.9, 1.05), Color("#858274"))
+	cube("terrain", Vector3(112, -1.40, -76), Vector3(133, 4.7, 147), Color("#777e70"))
+	cube("promenade", Vector3(-43, 0.94, -25), Vector3(59, 0.12, 7.5), Color("#aca28b"))
+	for index: int in range(6):
+		var x: float = -22.0 - index * 9.0
+		var z: float = -17.0 - float(index % 3) * 13.0
+		apartment_block(Vector2(x, z), 7.2 + rng.randf_range(0.0, 3.0), 8.6,
+			rng.randi_range(2, 5), Color("#b9aa92").lerp(Color("#949f92"), rng.randf()), rng, true)
+		tree_at(Vector3(x + 2.5, 0.95, -23.0 + (index % 3) * 3.4), 0.8 + rng.randf() * 0.55)
+		tree_at(Vector3(x, 0.95, -53.0 + (index % 2) * 2.7), 0.75 + rng.randf() * 0.44)
+	for index: int in range(7):
+		var x: float = 45.0 + index * 14.0
+		var z: float = -58.0 - (index % 3) * 19.0
+		apartment_block(Vector2(x, z), 11.5, 12.5, rng.randi_range(3, 8),
+			Color("#bdb1a0").lerp(Color("#94a3a0"), rng.randf()), rng, false)
+	var skyline: Vector2 = CoastalLayout.SKYLINE_CENTER
+	cube("terrain", Vector3(skyline.x + 36.0, -2.0, skyline.y), Vector3(192, 5.1, 110), Color("#767e77"))
+	for index: int in range(15):
+		var x: float = skyline.x - 50.0 + index * 11.0
+		var z: float = skyline.y + rng.randf_range(-28.0, 25.0)
+		var h: float = rng.randf_range(29.0, 97.0) * (0.55 + 0.48 * sin(index * 0.21))
+		var palette: Color = Color("#627276").lerp(Color("#a29a8c"), rng.randf() * 0.66)
+		cube("distant", Vector3(x, h / 2.0, z), Vector3(10.0 + rng.randf() * 8.0, h, 13.5), palette)
+		cube("distant", Vector3(x, h + 2.4, z), Vector3(7.8, 4.8, 9.6), palette.darkened(0.11))
+		if index % 4 == 2:
+			cube("rail", Vector3(x + 1.7, h + 8.2, z), Vector3(0.28, 8.5, 0.28), palette)
+	cube("terrain", Vector3(-174.0, -1.4, -269), Vector3(112.0, 5.0, 97.0), Color("#6f786d"))
+	for index: int in range(7):
+		var x: float = -135.0 - index * 13.0
+		var z: float = -244.0 - (index % 3) * 23.0
+		var h: float = rng.randf_range(26, 72)
+		cube("distant", Vector3(x, h / 2.0, z), Vector3(13.0, h, 14.0), Color("#8b9292").darkened(rng.randf() * 0.22))
+
+
+func tree_at(root_position: Vector3, size: float) -> void:
+	cube("rail", root_position + Vector3.UP * size * 1.2,
+		Vector3(0.22, 2.45, 0.21) * size, Color("#615749"))
+	for offset: Vector3 in [Vector3(-0.72, 2.90, -0.06), Vector3(0.53, 3.55, 0.38), Vector3(0.22, 3.2, -0.61)]:
+		cube("canopy", root_position + offset * size, Vector3(2.15, 2.14, 2.22) * size,
+			Color("#555e40").lightened(offset.y * 0.022))
 
 
 func apartment_block(site: Vector2, width: float, depth: float, floors: int, paint: Color,
@@ -160,7 +258,13 @@ func cube(group: String, position_world: Vector3, size: Vector3, color: Color, o
 func flush_batches() -> void:
 	for group: String in batches:
 		var records: Array = batches[group]
-		var instances := make_instances(records.size(), group.capitalize())
+		var shape: PrimitiveMesh
+		if group == "canopy":
+			var canopy := SphereMesh.new()
+			canopy.radial_segments = 10
+			canopy.rings = 5
+			shape = canopy
+		var instances := make_instances(records.size(), group.capitalize(), shape)
 		for index: int in range(records.size()):
 			instances.set_instance_transform(index, records[index][0])
 			instances.set_instance_color(index, records[index][1])
@@ -190,7 +294,7 @@ func make_instances(count: int, label: String, shape: PrimitiveMesh = null) -> M
 func build_traffic() -> void:
 	var palettes: Array[Color] = [Color("#aa7863"), Color("#536877"), Color("#b2aca0"), Color("#696e56"), Color("#9a8a69")]
 	var lane_count: int = 6
-	var per_lane: int = 5
+	var per_lane: int = vehicles_per_lane
 	vehicle_bodies = make_instances(lane_count * per_lane, "Vehicles")
 	vehicle_roofs = make_instances(lane_count * per_lane, "VehicleCabins")
 	var wheel_shape := CylinderMesh.new()
@@ -204,31 +308,96 @@ func build_traffic() -> void:
 		vehicle_wheels.set_instance_color(index, Color("#343736"))
 	for lane: int in range(lane_count):
 		var side: float = -1.0 if lane < 3 else 1.0
-		var z: float = ROAD_CENTER + (2.05 + lane % 3 * 3.35) * side
+		var x: float = ROAD_CENTER + (2.05 + lane % 3 * 3.35) * side
 		for index: int in range(per_lane):
 			var speed: float = side * (13.0 + lane % 3 * 2.3 + index * 0.18)
-			vehicle_origins.append(Vector4(index * 67.5 + lane * 6.0, z, speed, 4.4 + 3.3 * float((index + lane) % 7 == 0)))
+			vehicle_origins.append(Vector4(fposmod(index * CoastalLayout.HIGHWAY_LENGTH / maxf(1.0, per_lane) + lane * 11.0, CoastalLayout.HIGHWAY_LENGTH), x, speed, 4.4 + 3.3 * float((index + lane) % 7 == 0)))
 			var slot: int = lane * per_lane + index
 			vehicle_bodies.set_instance_color(slot, palettes[(index * 3 + lane) % palettes.size()])
 			vehicle_roofs.set_instance_color(slot, Color("#4c5558"))
+	reset_traffic()
 	update_traffic(0.0)
 
 
+func configure_water(state: OceanState) -> void:
+	traffic_state = state
+	state.event_changed.connect(on_event_changed)
+
+
+func on_event_changed() -> void:
+	if not traffic_state.tsunami.active:
+		reset_traffic()
+		update_traffic(traffic_state.sim_time)
+
+
+func reset_traffic() -> void:
+	vehicle_stops.resize(vehicle_origins.size())
+	vehicle_stops.fill(-1.0)
+	vehicle_removed.resize(vehicle_origins.size())
+	vehicle_removed.fill(0)
+	visible_vehicle_count = vehicle_origins.size()
+	traffic_sample_time = 0.0
+	flood_latched = false
+
+
+func vehicle_z(config: Vector4, seconds: float) -> float:
+	return CoastalLayout.HIGHWAY_START + fposmod(config.x + config.z * seconds, CoastalLayout.HIGHWAY_LENGTH)
+
+
+func accumulate_inundation(seconds: float) -> void:
+	if traffic_state == null or not traffic_state.tsunami.active:
+		return
+	if seconds < traffic_sample_time - TRAFFIC_STEP:
+		reset_traffic()
+	traffic_sample_time = maxf(traffic_sample_time, traffic_state.tsunami.start_time)
+	while traffic_sample_time + TRAFFIC_STEP <= seconds and visible_vehicle_count > 0:
+		traffic_sample_time += TRAFFIC_STEP
+		for index: int in range(vehicle_origins.size()):
+			if vehicle_removed[index] != 0:
+				continue
+			var config: Vector4 = vehicle_origins[index]
+			var parked: bool = vehicle_stops[index] >= 0.0
+			var at_z: float = vehicle_z(config, vehicle_stops[index] if parked else traffic_sample_time)
+			var depth: float = traffic_state.elevation_at(Vector2(config.y, at_z), traffic_sample_time) - ROAD_HEIGHT
+			if depth > 0.22:
+				flood_latched = true
+				if not parked:
+					vehicle_stops[index] = traffic_sample_time
+			if depth > (1.90 if config.w > 5.0 else 1.44):
+				vehicle_removed[index] = 1
+				visible_vehicle_count -= 1
+
+
 func update_traffic(seconds: float) -> void:
+	accumulate_inundation(seconds)
+	if visible_vehicle_count == 0:
+		vehicle_bodies.visible_instance_count = 0
+		vehicle_roofs.visible_instance_count = 0
+		vehicle_wheels.visible_instance_count = 0
+		return
+	var palettes: Array[Color] = [Color("#aa7863"), Color("#536877"), Color("#b2aca0"), Color("#696e56"), Color("#9a8a69")]
+	var slot: int = 0
 	for index: int in range(vehicle_origins.size()):
+		if vehicle_removed[index] != 0:
+			continue
 		var config: Vector4 = vehicle_origins[index]
-		var x: float = fposmod(config.x + config.z * seconds, VEHICLE_LENGTH) - 155.0
+		var z: float = vehicle_z(config, vehicle_stops[index] if vehicle_stops[index] >= 0.0 else seconds)
 		var van: bool = config.w > 5.0
 		var ride_height: float = 0.85 if van else 0.58
-		vehicle_bodies.set_instance_transform(index, Transform3D(
-			Basis.from_scale(Vector3(config.w, ride_height, 1.78)), Vector3(x, ROAD_HEIGHT + ride_height * 0.54, config.y)))
-		vehicle_roofs.set_instance_transform(index, Transform3D(
-			Basis.from_scale(Vector3(config.w * 0.60, 0.46 if van else 0.33, 1.55)),
-			Vector3(x + signf(config.z) * 0.18, ROAD_HEIGHT + ride_height + 0.14, config.y)))
-
+		vehicle_bodies.set_instance_transform(slot, Transform3D(
+			Basis.from_scale(Vector3(1.78, ride_height, config.w)),
+			Vector3(config.y, ROAD_HEIGHT + ride_height * 0.54, z)))
+		vehicle_bodies.set_instance_color(slot, palettes[(index * 3 + index / maxi(1, vehicles_per_lane)) % palettes.size()])
+		vehicle_roofs.set_instance_transform(slot, Transform3D(
+			Basis.from_scale(Vector3(1.55, 0.46 if van else 0.33, config.w * 0.60)),
+			Vector3(config.y, ROAD_HEIGHT + ride_height + 0.14, z + signf(config.z) * 0.18)))
 		for axle: int in range(2):
 			for side: int in range(2):
-				var wheel_x: float = x + (axle * 2.0 - 1.0) * config.w * 0.30
-				var wheel_z: float = config.y + (side * 2.0 - 1.0) * 0.81
-				vehicle_wheels.set_instance_transform(index * 4 + axle * 2 + side, Transform3D(
-					Basis(Vector3.RIGHT, PI / 2.0), Vector3(wheel_x, ROAD_HEIGHT + 0.31, wheel_z)))
+				var wheel_x: float = config.y + (side * 2.0 - 1.0) * 0.81
+				var wheel_z: float = z + (axle * 2.0 - 1.0) * config.w * 0.30
+				vehicle_wheels.set_instance_transform(slot * 4 + axle * 2 + side, Transform3D(
+					Basis(Vector3.FORWARD, PI / 2.0), Vector3(wheel_x, ROAD_HEIGHT + 0.31, wheel_z)))
+		slot += 1
+	vehicle_bodies.visible_instance_count = slot
+	vehicle_roofs.visible_instance_count = slot
+	vehicle_wheels.visible_instance_count = 4 * slot

@@ -1,19 +1,18 @@
 # The Waves world layout
 
-The M03 blockout establishes reservations and window bearings. Units are metres. +Y is up and y=0 is normal sea level. +X faces inland residential blocks from the bed. +Z faces the highway and receives the default incoming water. The ocean and default crest source lie toward −Z.
+Coordinates are in metres. +Y is up and y=0 is normal sea level. The room still faces +X at spawn. +Z is inland along the corrected highway, and −Z is the principal ocean and incoming-crest axis. The request referred to both left and right for the ocean-side view. The established left glazing remains the primary crest view. Both side views gain more city context.
 
-| Feature | Shared location and orientation |
+| Feature | Shared world location |
 | --- | --- |
-| Studio | X and Z each −3 to +3. Carpet y=18.00 and ceiling y=21.00. Glass at +X, +Z and −Z. Solid wall on −X |
-| Main window bands | y=18.08 to y=20.92, with nominal 3 m structural floor-to-ceiling height |
-| Spawn | (0.22, 18.91, −1.26) at the body centre, looking +X. Standing eye settles about 1.60 m above the carpet |
-| Residential foreground | First block centred at XZ (23, −3), then blocks at (42, 10), (39, −21), (61, 12) and (61, −15) |
-| Coast | Primary promenade and seawall run approximately parallel to X near z=3.55. A reclaimed frontage to the east supports the forward residential sightline. The −Z axis at x≈0 stays open to the sea |
-| Highway | Runs along X centred at z=27, deck y=2.65. Two three-lane carriageways separated by a median |
-| Bridge | West of the main ocean sightline, from (−137, 9.5, −108) to (−43, 9.5, −196), with provisional landings |
-| Future rooftop reservation | Inland across the highway around x=95–150 and z=75–115 |
-| Future river and ship reservation | Corridor near x=−92 to −78, z=7–90, with a mooring near z=20. Reserve its crossing and connect it to the ocean during the city milestone |
+| Studio | X and Z each −3 to +3. Carpet y=33.00, ceiling y=36.00. Glazing at +X, +Z and −Z. Solid wall at −X |
+| Glazing | 33.08–35.92 m, 2.84 m clear opening |
+| Spawn | (0.22, 33.91, −1.26) at body centre, looking +X. Standing eye is about 1.60 m above the carpet |
+| Opposite residential district | White and off-white 8–25 storey towers. First prominent towers at XZ (43, −14), (45, 10) and (64, 35) |
+| Main highway | North/south in game coordinates along Z, x=18, y=2.65, z=−38 to +452, roughly 22 m across. Three lanes on each side of the median |
+| Ocean view foreground | Low blocks and planted promenade west of x≈−16. Mid-rise east shoreline development around x=45–130, z=−55 to −110 |
+| Harbour bridge | Western view from (−137, 9.5, −108) to (−43, 9.5, −196) |
+| Distant skyline | East group centred near XZ (116, −374), west edge group around (−174, −269). Keep the −Z sight corridor open |
+| River and future mooring reservation | Channel projected between x=−102 and −80 and inland toward z=300. Mooring near XZ (−83, 22) |
+| Future rooftop reservation | White residential/inland district near XZ (127, 105) |
 
-The apartment event keeps a crest reference of 24 m and uses an 18.93 m absolute surge at normal sea level. This places the still surge 0.93 m above carpet and 0.85 m above the sill, about 30% of the 2.84 m opening. Ordinary swells move the line around that level. The laboratory retains its 17 m surge. These are different presets for the same event model and coordinate conventions.
-
-M04 should preserve the three view corridors and fit street and shore grades around them. The visible highway is a provisional straight corridor. Its support and river crossing can be resolved with the mainland layout.
+The apartment preset sets a 40 m reference crest, 33.93 m surge, 65 s hold and 120 s recession. Still-surge coverage above the 33.08 m sill is 0.85 m or 29.9% of the opening. It uses the same event evaluator as the laboratory's 24/17 m crest and surge preset.

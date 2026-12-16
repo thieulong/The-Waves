@@ -25,6 +25,7 @@ var sim_time: float = 0.0
 var paused: bool = false
 var playback_speed: float = 1.0
 var tsunami := TsunamiEvent.new()
+var event_preset: Dictionary = {}
 var wind: float = DEFAULT_WIND
 var swell: float = DEFAULT_SWELL
 var clarity: float = DEFAULT_CLARITY
@@ -65,9 +66,20 @@ func reset_event() -> void:
 	time_changed.emit()
 
 
-func reset() -> void:
+func set_event_preset(preset: Dictionary) -> void:
+	event_preset = preset.duplicate()
+	apply_event_defaults()
+
+
+func apply_event_defaults() -> void:
 	tsunami.reset_parameters()
 	tsunami.surge_height = default_surge_height
+	for property: String in event_preset:
+		tsunami.set(property, event_preset[property])
+
+
+func reset() -> void:
+	apply_event_defaults()
 	reset_event()
 	wind = DEFAULT_WIND
 	swell = DEFAULT_SWELL

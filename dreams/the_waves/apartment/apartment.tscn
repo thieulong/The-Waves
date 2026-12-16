@@ -10,11 +10,7 @@
 [node name="TheApartment" instance=ExtResource("1")]
 script = ExtResource("2")
 
-[node name="OceanState" parent="." index="0"]
-default_surge_height = 18.93
-
 [node name="Studio" type="Node3D" parent="."]
-position = Vector3(0, 18, 0)
 script = ExtResource("3")
 
 [node name="CoastalBlockout" type="Node3D" parent="."]

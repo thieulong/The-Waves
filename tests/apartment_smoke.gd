@@ -17,6 +17,7 @@ func run() -> void:
 	await create_timer(0.38).timeout
 	test_room(apartment)
 	test_shared_event(apartment)
+	test_traffic(apartment)
 	if DisplayServer.get_name() != "headless":
 		await test_first_person(apartment)
 		await test_dry_rendering(apartment)
@@ -33,7 +34,7 @@ func run() -> void:
 func test_room(apartment: Node3D) -> void:
 	var observer: CharacterBody3D = apartment.observer
 	check(observer.is_on_floor() and observer.global_position.distance_to(ApartmentLayout.SPAWN) < 0.035,
-		"observer spawns beside the bed on the sixth-floor carpet")
+		"observer spawns beside the bed on the level 11 carpet")
 	check(is_equal_approx(observer.camera.global_position.y - ApartmentLayout.FLOOR, 1.60)
 		or absf(observer.camera.global_position.y - ApartmentLayout.FLOOR - 1.60) < 0.012,
 		"standing eye height is about 1.60 m above the carpet")
@@ -42,7 +43,7 @@ func test_room(apartment: Node3D) -> void:
 	var space: PhysicsDirectSpaceState3D = apartment.get_world_3d().direct_space_state
 	for index: int in range(ApartmentLayout.WALLS.size()):
 		var wall: Vector3 = ApartmentLayout.WALLS[index]
-		var from := Vector3(0.0, 19.7, 0.0)
+		var from := Vector3(0.0, ApartmentLayout.FLOOR + 1.70, 0.0)
 		var ray := PhysicsRayQueryParameters3D.create(from, from + wall * 5.0)
 		ray.exclude = [observer.get_rid()]
 		var blocked: Dictionary = space.intersect_ray(ray)
@@ -69,14 +70,15 @@ func test_shared_event(apartment: Node3D) -> void:
 	var dry_bounds: Vector4 = material.get_shader_parameter("dry_room_bounds")
 	check(material.get_shader_parameter("dry_room_enabled") and dry_bounds.is_equal_approx(Vector4(-3, -3, 3, 3)),
 		"shared water mesh receives the exact room exclusion footprint")
-	for elevation: float in [18.12, 18.93, 20.85]:
+	for offset: float in [0.12, 0.93, 2.85]:
+		var elevation: float = ApartmentLayout.FLOOR + offset
 		check(ApartmentLayout.excludes_water(Vector3(2.75, elevation, -2.75))
 			and ApartmentLayout.excludes_water(Vector3(0.0, elevation, 0.0))
 			and not ApartmentLayout.excludes_water(Vector3(0.0, elevation, -3.1)),
 			"dry volume has a clear exterior boundary at y = %.2f m" % elevation)
 	apartment.reset_lab()
 	check(is_equal_approx(state.tsunami.surge_height, ApartmentLayout.SURGE),
-		"apartment scenario restores its 18.93 m surge preset")
+		"apartment scenario restores its 33.93 m surge preset")
 	# Semantic trigger checks are repeated graphically via real queued InputEvents.
 	state.trigger_tsunami()
 	state.paused = true
@@ -93,7 +95,7 @@ func test_shared_event(apartment: Node3D) -> void:
 	state.sim_time = 80.0
 	state.time_changed.emit()
 	var crest: float = state.elevation_at(origin, state.sim_time)
-	check(crest > 23.0 and glass.exterior_coverage > 0.99
+	check(crest > 39.0 and glass.exterior_coverage > 0.99
 		and not apartment.world_environment.environment.fog_enabled,
 		"crest covers all glazing while the indoor camera stays dry")
 	var sum_coverage: float = 0.0
@@ -111,11 +113,20 @@ func test_shared_event(apartment: Node3D) -> void:
 		mean_coverage * 100, low * 100, high * 100, most_impact])
 	check(mean_coverage > 0.24 and mean_coverage < 0.37 and high - low > 0.08,
 		"sustained water averages roughly one-third coverage with natural swell variation")
-	state.sim_time = 119.0
-	state.time_changed.emit()
-	check(glass.exterior_coverage < 0.03 and glass.peak_wet_mark > ApartmentLayout.FLOOR,
-		"receding water leaves a temporary residual wet mark")
-	state.sim_time = 206.0
+	var shoulder_end: float = 80.0 + state.tsunami.shape_parameters().w / state.tsunami.speed
+	check(is_equal_approx(state.tsunami.crest_height, ApartmentLayout.CREST)
+		and is_equal_approx(state.tsunami.surge_duration, 65.0)
+		and is_equal_approx(state.tsunami.recession_duration, 120.0)
+		and absf(state.elevation_at(origin, shoulder_end + 62.0) - ApartmentLayout.SURGE) < 1.0,
+		"40 m crest and the 65 s surge plateau use the shared event sampler")
+	var found_residual: bool = false
+	for step: int in range(244):
+		state.sim_time = 105.0 + step * 0.25
+		state.time_changed.emit()
+		found_residual = found_residual or (glass.exterior_coverage < 0.065
+			and glass.peak_wet_mark > ApartmentLayout.FLOOR + 0.045)
+	check(found_residual, "receding water leaves a temporary residual wet mark")
+	state.sim_time = 285.0
 	state.time_changed.emit()
 	check(glass.exterior_coverage == 0.0 and glass.impact_strength == 0.0
 		and is_equal_approx(glass.peak_wet_mark, glass.DRY_MARK),
@@ -128,6 +139,41 @@ func test_shared_event(apartment: Node3D) -> void:
 	state.time_changed.emit()
 	check(is_equal_approx(crest, state.elevation_at(origin, 80.0)),
 		"repeated playback from reset reproduces the same crest")
+	apartment.reset_lab()
+
+
+func test_traffic(apartment: Node3D) -> void:
+	var coast: Node3D = apartment.coast
+	var state: OceanState = apartment.ocean_state
+	var total: int = coast.vehicle_origins.size()
+	var initial: Transform3D = coast.vehicle_bodies.get_instance_transform(1)
+	var lane_vehicle: Vector4 = coast.vehicle_origins[1]
+	coast.update_traffic(1.0)
+	check(absf(coast.vehicle_z(lane_vehicle, 1.0) - coast.vehicle_z(lane_vehicle, 0.0)) > 3.0
+		and absf(lane_vehicle.y - CoastalLayout.HIGHWAY_X) < 9.5,
+		"traffic uses six lanes parallel to Z between the host and front towers")
+	if DisplayServer.get_name() != "headless":
+		var moved: Transform3D = coast.vehicle_bodies.get_instance_transform(1)
+		check(absf(initial.origin.x - moved.origin.x) < 0.001 and absf(initial.origin.z - moved.origin.z) > 3.0,
+			"GPU vehicle instances move along the rotated road")
+	state.trigger_tsunami()
+	var observed_transition: bool = false
+	for step: int in range(132):
+		coast.update_traffic(72.0 + step * 0.25)
+		for index: int in range(total):
+			if coast.vehicle_stops[index] >= 0.0 and coast.vehicle_removed[index] == 0:
+				observed_transition = true
+	check(observed_transition, "vehicles stop in inundation before full submersion removes them")
+	coast.update_traffic(300.0)
+	check(coast.flood_latched and coast.visible_vehicle_count == 0
+		and coast.vehicle_bodies.visible_instance_count == 0,
+		"cars remain absent after recession without respawning")
+	state.reset_event()
+	check(coast.visible_vehicle_count == total and coast.vehicle_bodies.get_instance_transform(1).is_equal_approx(initial),
+		"reset restores the deterministic original vehicle population")
+	state.trigger_tsunami()
+	coast.update_traffic(300.0)
+	check(coast.visible_vehicle_count == 0, "skipping sim time still reconstructs the inundated traffic lifecycle")
 	apartment.reset_lab()
 
 
@@ -181,23 +227,25 @@ func test_dry_rendering(apartment: Node3D) -> void:
 	state.paused = true
 	state.swell = 0.0
 	material.set_shader_parameter("diagnostic_height", true)
-	var cases := [Vector3(1.82, 18.49, -1.16), Vector3(1.72, 18.93, 1.24), Vector3(-1.43, 20.72, -1.62)]
+	var floor_y: float = ApartmentLayout.FLOOR
+	var cases := [Vector3(1.82, floor_y + 0.49, -1.16), Vector3(1.72, floor_y + 0.93, 1.24),
+		Vector3(-1.43, floor_y + 2.72, -1.62)]
 	for point: Vector3 in cases:
 		state.sea_level = point.y
 		state.settings_changed.emit()
-		camera.global_position = Vector3(point.x, 20.94, point.z)
+		camera.global_position = Vector3(point.x, floor_y + 2.94, point.z)
 		material.set_shader_parameter("dry_room_enabled", false)
 		var water_pixel: Color = await center_pixel()
 		material.set_shader_parameter("dry_room_enabled", true)
 		var carpet_pixel: Color = await center_pixel()
 		var encoded: int = roundi(water_pixel.r * 255.0) * 256 + roundi(water_pixel.g * 255.0)
 		var readback: float = encoded * 64.0 / 65535.0 - 4.0
-		check(absf(readback - point.y) < 0.016 and carpet_pixel.b > carpet_pixel.r + 0.035,
+		check(absf(readback - point.y) < 0.016 and carpet_pixel.b > 0.075,
 			"Metal renders carpet rather than water at XZ (%.2f, %.2f) and y=%.2f m" % [point.x, point.z, point.y])
-	camera.global_position = Vector3(0.2, 20.94, -3.48)
+	camera.global_position = Vector3(0.2, floor_y + 2.94, -3.48)
 	var external: Color = await center_pixel()
 	var external_height: float = (roundi(external.r * 255.0) * 256 + roundi(external.g * 255.0)) * 64.0 / 65535.0 - 4.0
-	check(absf(external_height - 20.72) < 0.016, "Metal still renders the same water immediately outside the pane")
+	check(absf(external_height - (floor_y + 2.72)) < 0.016, "Metal still renders the same water immediately outside the pane")
 	material.set_shader_parameter("diagnostic_height", false)
 	state.sea_level = 0.0
 	apartment.reset_lab()

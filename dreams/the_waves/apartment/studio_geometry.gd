@@ -10,9 +10,10 @@ var windows: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
+	position.y = ApartmentLayout.FLOOR
 	var painted := surface(Color("#c4b9a2"), 0.94, 0)
 	var ceiling := surface(Color("#b7b8ae"), 0.97, 0)
-	var navy := surface(Color("#2b3e57"), 0.98, 1)
+	var navy := surface(Color("#393a3d"), 0.98, 1)
 	var steel := surface(Color("#222a2d"), 0.39, 0)
 	var teak := surface(Color("#77472d"), 0.62, 2)
 	var dark_teak := surface(Color("#493027"), 0.71, 2)
@@ -167,6 +168,48 @@ func furnish(teak: Material, dark_teak: Material, steel: Material) -> void:
 	box("LowShelf", Vector3(-2.66, 0.34, 1.84), Vector3(0.53, 0.68, 0.63), teak, true)
 	for index: int in range(6):
 		box("ShelfBook", Vector3(-2.62, 0.767 + (index % 3) * 0.017, 1.60 + index * 0.084), Vector3(0.21, 0.175 + (index % 3) * 0.032, 0.065), [rust, blue, paper][index % 3])
+
+
+	var screen := surface(Color("#20262a"), 0.25, 0)
+	var bag_fabric := surface(Color("#414643"), 0.92, 3)
+	var strap := surface(Color("#66594d"), 0.91, 3)
+	box("TelevisionCabinet", Vector3(2.60, 0.20, 0.25), Vector3(0.47, 0.39, 1.19), teak, true)
+	box("TelevisionCabinetTop", Vector3(2.58, 0.40, 0.25), Vector3(0.54, 0.045, 1.26), dark_teak)
+	for side: float in [-0.29, 0.29]:
+		box("TelevisionFoot", Vector3(2.57, 0.43, 0.25 + side), Vector3(0.20, 0.035, 0.16), steel)
+		box("CabinetDrawer", Vector3(2.352, 0.205, 0.25 + side), Vector3(0.040, 0.21, 0.51), dark_teak)
+		box("CabinetPull", Vector3(2.323, 0.22, 0.25 + side), Vector3(0.038, 0.018, 0.12), steel)
+	soft_box("Television", Vector3(2.67, 0.73, 0.25), Vector3(0.094, 0.56, 1.03), 0.037, steel)
+	box("OffScreen", Vector3(2.615, 0.747, 0.25), Vector3(0.016, 0.48, 0.947), screen)
+	box("Remote", Vector3(2.39, 0.434, 0.62), Vector3(0.15, 0.022, 0.043), steel)
+	var bag := soft_box("Backpack", Vector3(-1.63, 0.162, 1.76), Vector3(0.36, 0.33, 0.48), 0.11, bag_fabric)
+	bag.rotation.y = -0.26
+	soft_box("BagPocket", Vector3(-1.46, 0.12, 1.77), Vector3(0.10, 0.20, 0.32), 0.048, strap)
+	cable([Vector3(-1.64, 0.15, 1.58), Vector3(-1.81, 0.05, 1.68), Vector3(-1.82, 0.04, 1.90)],
+		strap, 0.016, "BagStrap")
+	cable([Vector3(-2.976, 0.26, 1.315), Vector3(-2.92, 0.065, 1.42), Vector3(-2.71, 0.027, 1.39),
+		Vector3(-2.57, 0.030, 1.24), Vector3(-2.50, 0.029, 1.40), Vector3(-2.65, 0.027, 1.51)],
+		steel, 0.0065, "ChargingCable")
+	box("Charger", Vector3(-2.63, 0.028, 1.51), Vector3(0.057, 0.052, 0.045), cream)
+	var magazine := box("Magazine", Vector3(1.53, 0.010, 0.59), Vector3(0.26, 0.019, 0.19), cream)
+	magazine.rotation.y = -0.38
+	box("MagazineCover", Vector3(1.53, 0.022, 0.59), Vector3(0.246, 0.006, 0.174), rust).rotation.y = -0.38
+	cylinder("SmallCup", Vector3(2.52, 0.478, -0.22), 0.042, 0.032, 0.099, cream)
+	soft_box("DroppedSocks", Vector3(0.47, 0.038, -1.46), Vector3(0.19, 0.070, 0.13), 0.030, cream).rotation.y = 0.55
+
+
+func cable(points: Array[Vector3], material: Material, radius: float, label: String) -> void:
+	for index: int in range(points.size() - 1):
+		var a: Vector3 = points[index]
+		var b: Vector3 = points[index + 1]
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = radius
+		mesh.bottom_radius = radius
+		mesh.height = a.distance_to(b)
+		mesh.radial_segments = 8
+		mesh.rings = 1
+		var segment := mesh_node(label, mesh, material, (a + b) * 0.5)
+		segment.basis = Basis(Quaternion(Vector3.UP, (b - a).normalized()))
 
 
 func surface(color: Color, roughness: float, detail: int) -> ShaderMaterial:

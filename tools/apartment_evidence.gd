@@ -1,13 +1,15 @@
 extends "res://tools/ocean_evidence.gd"
 
 const APARTMENT := preload("res://dreams/the_waves/apartment/apartment.tscn")
-const APARTMENT_OUTPUT := "res://reports-local/m03"
+const APARTMENT_OUTPUT := "res://reports-local/m04"
+const ROOM_SHIFT := Vector3.UP * (ApartmentLayout.FLOOR - 18.0)
+const HOLD_END := 80.0 + 195.0 * 0.47 / 25.0 + ApartmentLayout.SURGE_HOLD
 # Observer eye coordinates and targets are world-space, in metres.
 const ROOM := [Vector3(2.38, 19.66, -2.33), Vector3(-1.72, 18.93, 0.70), 78.0]
 const BED := [Vector3(0.85, 19.61, -1.82), Vector3(-1.88, 18.40, 0.28), 71.0]
-const FRONT := [Vector3(0.53, 19.61, -0.57), Vector3(24, 17.30, -2.1), 71.0]
-const RIGHT := [Vector3(0.95, 19.60, 1.71), Vector3(3.4, 8.5, 34.0), 68.0]
-const OCEAN := [Vector3(0.35, 19.61, -1.38), Vector3(-11, 15.8, -95.0), 71.0]
+const FRONT := [Vector3(0.53, 19.61, -0.57), Vector3(43, 16.0, -5.8), 71.0]
+const RIGHT := [Vector3(1.77, 19.60, 1.54), Vector3(20.4, -10.2, 44.0), 72.0]
+const OCEAN := [Vector3(0.35, 19.61, -1.38), Vector3(-7, 16.0, -95.0), 71.0]
 const GLASS := [Vector3(0.15, 19.54, -1.37), Vector3(-6.0, 18.74, -32.0), 72.0]
 
 var view_camera: Camera3D
@@ -18,7 +20,9 @@ func run() -> void:
 		printerr("Apartment evidence requires a graphical renderer.")
 		quit(1)
 		return
-	var output_dir: String = ProjectSettings.globalize_path(APARTMENT_OUTPUT)
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var output_dir: String = ProjectSettings.globalize_path("res://reports-local/m03_1/after"
+		if args.has("--refinement") else APARTMENT_OUTPUT)
 	if DirAccess.make_dir_recursive_absolute(output_dir) != OK:
 		quit(1)
 		return
@@ -33,7 +37,6 @@ func run() -> void:
 	view_camera = lab.observer.camera
 	view_camera.top_level = true
 	lab.set_quality(2)
-	var args: PackedStringArray = OS.get_cmdline_user_args()
 	print("Renderer: %s / %s / %s" % [RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()])
 	if args.has("--benchmark"):
@@ -49,8 +52,8 @@ func run() -> void:
 
 
 func pose(view: Array) -> void:
-	view_camera.global_position = view[0]
-	view_camera.look_at(view[1], Vector3.UP)
+	view_camera.global_position = view[0] + ROOM_SHIFT
+	view_camera.look_at(view[1] + ROOM_SHIFT, Vector3.UP)
 	view_camera.fov = view[2]
 
 
@@ -68,20 +71,33 @@ func capture_apartment(output_dir: String) -> void:
 		["08-initial-glass-impact", GLASS, 78.9],
 		["09-partial-submersion", GLASS, 79.06],
 		["10-sustained-waterline", GLASS, 96.0],
-		["11-recession-and-droplets", GLASS, 133.0],
+		["11-recession-and-droplets", GLASS, HOLD_END + 14.0],
 		["12-dry-interior-at-crest", ROOM, 80.0],
-		["13-surge-front-and-highway", FRONT, 96.0],
+		["13-surge-front-and-highway", FRONT, 132.0],
+		["14-empty-post-event-highway", RIGHT, 300.0],
+		["15-flooded-city", RIGHT, 130.0],
+		["16-tv-and-belongings", [Vector3(-1.42, 19.68, -1.55), Vector3(2.59, 18.74, 0.28), 74.0], 0.0],
+		["17-late-hold", GLASS, 143.0],
 	]:
 		pose(entry[1])
 		var age: float = entry[2]
 		seek(age)
-		if age > 130.0:
-			# Populate the residual field as if a crest passed, then dry it on the real clock.
+		if entry[0].begins_with("11-"):
+			# Reconstruct the wetness history along the recession.
 			seek(80.0)
-			for index: int in range(1, 54):
-				state.sim_time = 80.0 + index
+			for seconds: int in range(81, ceili(age) + 1):
+				state.sim_time = minf(seconds, age)
 				state.time_changed.emit()
 		await save_frame(output_dir.path_join(entry[0] + ".png"))
+	pose([Vector3(-6.5, 27.1, -8.8), Vector3(0.3, 18.2, -0.7), 54.0])
+	seek(78.9)
+	await save_frame(output_dir.path_join("19-exterior-surface-foam.png"))
+	seek(0.0)
+	view_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	view_camera.size = 255.0
+	view_camera.global_position = Vector3(-19, 310, 33)
+	view_camera.rotation_degrees = Vector3(-90, 0, 0)
+	await save_frame(output_dir.path_join("18-top-down-layout.png"))
 
 
 func seek(seconds: float, freeze: bool = true) -> void:
@@ -94,8 +110,9 @@ func benchmark_apartment() -> void:
 	print("V-Sync mode: %s (0 = disabled)" % DisplayServer.window_get_vsync_mode())
 	for entry: Array in [
 		["room", ROOM, 0.0], ["front", FRONT, 0.0], ["highway", RIGHT, 0.0], ["ocean", OCEAN, 0.0],
-		["approach", OCEAN, 75.0], ["peak-glass", GLASS, 78.2],
-		["surge", GLASS, 94.0], ["recession", GLASS, 129.0],
+		["distant-crest", OCEAN, 8.0], ["close-crest", OCEAN, 73.5],
+		["peak-glass", GLASS, 78.2], ["surge", GLASS, 125.0],
+		["recession", GLASS, HOLD_END + 13.0], ["post-event", RIGHT, 302.0],
 	]:
 		pose(entry[1])
 		seek(entry[2], false)
@@ -112,11 +129,11 @@ func capture_walkthrough(output_dir: String) -> void:
 		[Vector3(1.51, 19.62, -1.25), Vector3(15, 11, 29)],
 		[Vector3(1.67, 19.60, 1.59), Vector3(-1.7, 18.64, 0.38)],
 		[Vector3(0.99, 19.61, 1.70), Vector3(-2.68, 19.35, 0.14)],
-		[Vector3(0.35, 19.61, -1.38), Vector3(-11, 15.8, -95.0)],
+		[Vector3(0.35, 19.61, -1.38), Vector3(-7, 16.0, -95.0)],
 	]
 	seek(0.0)
 	await create_timer(0.65).timeout
-	for index: int in range(750):
+	for index: int in range(975):
 		var real_seconds: float = index / 30.0
 		if real_seconds < 6.0:
 			var segment: float = real_seconds / 1.5
@@ -145,15 +162,18 @@ func capture_walkthrough(output_dir: String) -> void:
 				var target: Vector3 = OCEAN[1].lerp(GLASS[1], blend)
 				pose([eye, target, 71.0])
 				state.sim_time = 76.0 + real_seconds - 13.0
+			elif real_seconds < 24.0:
+				pose(GLASS)
+				state.sim_time = 110.0 + real_seconds - 19.0
 			else:
-				var blend: float = smoothstep(19.0, 22.0, real_seconds)
-				var eye: Vector3 = GLASS[0].lerp(ROOM[0], blend)
-				var target: Vector3 = GLASS[1].lerp(ROOM[1], blend)
+				var blend: float = smoothstep(24.0, 28.0, real_seconds)
+				var eye: Vector3 = GLASS[0].lerp(RIGHT[0], blend)
+				var target: Vector3 = GLASS[1].lerp(RIGHT[1], blend)
 				pose([eye, target, 73.0])
-				state.sim_time = 82.0 + (real_seconds - 19.0) * 11.0
+				state.sim_time = 115.0 + (real_seconds - 24.0) * 22.0
 		state.time_changed.emit()
 		await RenderingServer.frame_post_draw
 		if root.get_texture().get_image().save_png(sequence.path_join("%04d.png" % index)) != OK:
 			evidence_failed = true
 			return
-	print("Captured 750 viewport frames.")
+	print("Captured 975 viewport frames.")

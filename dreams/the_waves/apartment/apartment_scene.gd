@@ -20,6 +20,8 @@ func _ready() -> void:
 		ApartmentLayout.HALF_WIDTH, ApartmentLayout.HALF_WIDTH))
 	ocean.water_material.set_shader_parameter("dry_room_heights",
 		Vector2(ApartmentLayout.FLOOR - 0.08, ApartmentLayout.FLOOR + ApartmentLayout.HEIGHT + 0.08))
+	ocean_state.set_event_preset(ApartmentLayout.event_preset())
+	coast.configure_water(ocean_state)
 	glass.configure(ocean_state, studio.windows)
 	apartment_audio.configure(ocean_state, glass)
 	get_tree().auto_accept_quit = false

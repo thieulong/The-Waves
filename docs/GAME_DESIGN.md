@@ -84,7 +84,7 @@ Interior:
 - Four walls, three of which consist of large floor-to-ceiling glass panels.
 - Approximately 270-degree surrounding view.
 - Large glass panels framed by black steel.
-- Dark navy carpet.
+- Dark charcoal-grey carpet.
 - A bed positioned near the centre of the room, with its headboard against the only solid wall.
 - A slightly messy, lived-in interior.
 - Miscellaneous objects and belongings scattered across the floor.
@@ -196,4 +196,6 @@ For the first full event, use a 24 m main crest and a distinct 17 m sustained su
 
 ## The Apartment prototype
 
-The first actual dream perspective is a modest sixth-floor studio with three steel-framed glass faces, a navy carpet and a bed against the solid wall. Standing by the bed and facing the residential blocks, the six-lane highway is to the right and the ocean and bridge are to the left. The left windows are the main crest sightline. The exterior surge typically reaches about the lower third of the glazing. The brief crest can cover every pane before it settles and recedes. The room stays dry and the player remains protected.
+The first actual dream perspective is a modest level-11 studio with three steel-framed glass faces, a charcoal carpet and a bed against the solid wall. Standing by the bed and facing the residential blocks, the six-lane highway lies between the host and the white residential towers, then extends inland through the right-hand view. The harbour and bridge are to the left. The left windows are the main crest sightline. The exterior surge typically reaches about the lower third of the glazing. The brief crest can cover every pane before it settles and recedes. The room stays dry and the player remains protected.
+
+The level-11 apartment preset uses a 40 m crest, a 33.93 m surge held for 65 s behind the crest, and a 120 s recession. The TV faces the bed. Afternoon light remains overcast and windy. City composition layers nearby roofs, street trees and neighbourhoods with a more varied distant skyline. The user-supplied photograph guided composition only.

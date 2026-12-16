@@ -70,14 +70,14 @@ void fragment() {
 	reflected.y = abs(reflected.y);
 	vec3 sky_color = ocean_sky(reflected, true);
 	float gray_reflection = dot(sky_color, vec3(0.2126, 0.7152, 0.0722));
-	vec3 sky_reflection = mix(mix(sky_color, vec3(gray_reflection), 0.25) * 0.72,
+	vec3 sky_reflection = mix(mix(sky_color, vec3(gray_reflection), 0.39) * 0.67,
 		horizon_color() * 0.68, roughness * 1.6);
 	float facing = max(dot(normal, direction_to_eye), 0.0);
 	float fresnel = 0.0204 + 0.9796 * pow(1.0 - facing, 5.0);
 
 	float lift = water_world.y - sea_level - event_surface.x;
 	float loft = smoothstep(-0.65, 0.64, lift);
-	vec3 depth_color = mix(vec3(0.009, 0.023, 0.037), vec3(0.019, 0.057, 0.075), loft);
+	vec3 depth_color = mix(vec3(0.008, 0.021, 0.028), vec3(0.016, 0.049, 0.057), loft);
 	vec3 shallow_color = vec3(0.037, 0.17, 0.174);
 	vec3 transmitted = mix(depth_color, shallow_color, 0.06 + facing * 0.19);
 	// At long range, use body colour instead of sampling mostly sky and far geometry.
@@ -96,7 +96,7 @@ void fragment() {
 				refracted_uv = distorted;
 			}
 		}
-		vec3 extinction = vec3(0.82, 0.33, 0.235) * mix(2.12, 0.53, clarity);
+		vec3 extinction = vec3(0.90, 0.39, 0.285) * mix(2.12, 0.53, clarity);
 		vec3 transmittance = exp(-extinction * min(water_path, 80.0));
 		vec3 color_below = texture(opaque_color, refracted_uv).rgb;
 		vec3 filtered = color_below * transmittance + transmitted * (1.0 - transmittance);
@@ -128,6 +128,26 @@ void fragment() {
 		float whitewater = upper * smoothstep(0.50, 0.80, crest_patch)
 			* smoothstep(0.03, 0.20, length(event_surface.yz)) * 0.32;
 		water = mix(water, vec3(0.47, 0.56, 0.59), whitewater);
+	}
+	// A world-space patch of exterior surface foam, gated by contact and rise.
+	if (dry_room_enabled && tsunami_active && water_world.y > dry_room_heights.x - 0.24) {
+		vec2 center = (dry_room_bounds.xy + dry_room_bounds.zw) * 0.5;
+		vec2 relative = water_world.xz - center;
+		vec2 outside = max(abs(relative) - (dry_room_bounds.zw - dry_room_bounds.xy) * 0.5, vec2(0.0));
+		float near_wall = 1.0 - smoothstep(0.12, 4.1, length(outside));
+		if (near_wall > 0.0) {
+			float rise = max(0.0, -dot(event_surface.yz, tsunami_direction) * tsunami_timing.z);
+			float incoming_face = smoothstep(-0.42, 0.84,
+				dot(-tsunami_direction, normalize(relative + vec2(0.001))));
+			vec2 flow_offset = tsunami_direction * sim_time * 0.62;
+			vec2 p = (relative - flow_offset) * vec2(1.78, 1.11);
+			float coarse = cloud_noise(p * 0.62);
+			float stretched = cloud_noise(p * vec2(1.5, 3.5) + vec2(coarse * 2.4));
+			float lace = smoothstep(0.45, 0.69, 0.68 * coarse + 0.40 * stretched);
+			float contact = smoothstep(dry_room_heights.x - 0.24, dry_room_heights.x + 0.19, water_world.y);
+			float force = (0.12 + smoothstep(0.3, 5.1, rise) * 0.81) * mix(0.41, 1.0, incoming_face);
+			water = mix(water, vec3(0.74, 0.78, 0.76), lace * near_wall * contact * force);
+		}
 	}
 	float haze_rate = mix(0.00195, 0.00043, event_weight);
 	float haze = 1.0 - exp(-distance_to_eye * haze_rate);
