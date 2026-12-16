@@ -1,0 +1,183 @@
+# The Waves
+
+## 2. Project identity
+
+- Repository: Dream-Simulator
+- First dream: The Waves
+- Internal dream identifier: the_waves
+- Genre: Immersive first-person dream simulator
+- Primary platform: macOS on Apple Silicon
+- Target hardware: Apple M3 Pro with 36 GB unified memory
+
+Dream-Simulator is intended to eventually contain multiple dream simulations. The Waves is the first one.
+
+The project should remain modular so that additional dreams can be introduced in the future.
+
+## 3. Creative vision
+
+The Waves recreates three recurring childhood dreams involving enormous ocean waves approaching a coastal city.
+
+The experience is not a disaster survival game. It is about observing an overwhelming natural phenomenon from a place of relative safety.
+
+The player experiences anticipation, fear, fascination, comfort and tranquillity.
+
+The defining sequence is:
+
+1. An ordinary, windy afternoon.
+2. A massive wave becomes visible far away.
+3. The wave gradually approaches the city.
+4. The wave reaches the player's location.
+5. Water flows around the protected observation location.
+6. The main crest passes.
+7. The water gradually settles and recedes.
+
+There are no enemies, survival objectives, health bars, death mechanics, forced escape sequences or horror elements.
+
+The player remains protected throughout the experience.
+
+## 4. World and artistic direction
+
+All three scenarios must eventually exist within one continuous fictional coastal city and share the same simulation state.
+
+The city combines older Singapore and Hong Kong architectural influences.
+
+Visual requirements:
+
+- A mixture of vintage and modern architecture.
+- Older concrete residential apartment buildings.
+- Tall buildings of varying heights.
+- Traditional shops and restaurants.
+- Neon signs and illuminated advertisements.
+- Weathered facades, balconies and air-conditioning units.
+- A six-lane highway with moving vehicles.
+- Bridges, narrow streets and a river connected to the ocean.
+- A nostalgic and lived-in atmosphere.
+- Realistic proportions and physically motivated lighting.
+
+Avoid futuristic cyberpunk architecture, excessively modern glass towers, abandoned-city aesthetics and cartoon-style rendering.
+
+Default environmental conditions:
+
+- Cloudy afternoon.
+- Strong wind.
+- Soft, diffused natural lighting.
+- Moving clouds.
+- Cinematic, slightly desaturated colour grading.
+- No heavy rain by default.
+
+The water must remain clean, blue and partially translucent, even during the tsunami.
+
+Use deep blue and turquoise tones, white foam, air bubbles, realistic reflections, light absorption and refraction.
+
+Do not use muddy brown floodwater, excessive debris or floating rubbish as default effects.
+
+Physical motion should be convincing, although the wave's appearance and the survival of observation locations intentionally follow dream logic.
+
+## 5. Dream scenarios
+
+### Dream 01 — The Apartment
+
+A small studio apartment located on level six of a residential building.
+
+Interior:
+
+- Four walls, three of which consist of large floor-to-ceiling glass panels.
+- Approximately 270-degree surrounding view.
+- Large glass panels framed by black steel.
+- Dark navy carpet.
+- A bed positioned near the centre of the room, with its headboard against the only solid wall.
+- A slightly messy, lived-in interior.
+- Miscellaneous objects and belongings scattered across the floor.
+
+When standing near the bed and facing away from the solid wall:
+
+- Front windows overlook nearby residential apartments.
+- Right windows overlook a medium-sized highway with three traffic lanes in each direction.
+- Left windows overlook part of the city, a distant bridge and the ocean.
+
+The apartment district is primarily inspired by older Singapore.
+
+The wave approaches from the ocean visible through the left windows.
+
+Initially, the wave appears extremely tall in the distance, potentially reaching level seven.
+
+As it reaches the apartment:
+
+- Water strikes the exterior glass.
+- White foam, turbulence, bubbles and moving water are visible in close detail.
+- Approximately the lower 30% of the window becomes submerged.
+- The player can see through portions of the blue water.
+- Water continues flowing past and striking the building.
+- The waterline gradually decreases after the wave passes.
+
+The apartment remains dry and structurally intact.
+
+The glass-water interaction is a signature visual feature and must receive particular attention during its development milestone.
+
+### Dream 02 — The Rooftop
+
+A rooftop on a moderately tall building within a dense Hong Kong-inspired district.
+
+It is not the tallest building in the city.
+
+The rooftop may include concrete surfaces, parapets, ventilation units and a stairwell structure.
+
+The player watches the enormous wave approach from far away.
+
+As the wave reaches the building:
+
+- Water rises approximately to the rooftop elevation.
+- Some water spills across the rooftop.
+- The player remains standing safely.
+- The main surge passes around the building.
+- Surrounding streets and lower buildings become submerged.
+- After the main crest passes, the remaining water temporarily settles around rooftop level.
+
+The player can observe the flooded city in all directions.
+
+The building remains structurally intact.
+
+### Dream 03 — The Ship
+
+A large, old wooden vessel moored along a river near its entrance to the ocean.
+
+The ship is not travelling offshore.
+
+Its appearance resembles a large traditional wooden ark or old passenger vessel.
+
+Key characteristics:
+
+- Large, tall wooden hull.
+- Spacious open deck.
+- High permanent roof supported by wooden columns.
+- Open sides without doors or enclosed passenger rooms.
+- Weathered wooden materials.
+- Bow facing toward the ocean.
+- Moored along the riverbank.
+
+The player stands beneath the open-sided wooden pavilion and looks toward the bow and ocean.
+
+The incoming wave enters the river aggressively.
+
+The primary water flow passes around the sides of the ship rather than directly overwhelming the bow.
+
+Water strikes the hull, producing visible side impacts, splashes and foam. Some water may spill onto the deck.
+
+The vessel responds with controlled buoyancy, pitching and rolling while remaining safely moored.
+
+It must not capsize, break apart or be swept away.
+
+## 6. Shared simulation requirements
+
+The three scenarios must eventually share:
+
+- The same world coordinates.
+- The same simulation clock.
+- The same ocean and tsunami event.
+- The same environmental conditions.
+- Consistent water elevations and propagation.
+- Consistent reset behaviour.
+
+Switching between perspectives must not restart the simulation unless the player explicitly requests a reset.
+
+The initial release will focus on first-person observation from the three predefined locations. Extensive exploration and free-camera modes are outside the initial scope.

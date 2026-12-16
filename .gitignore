@@ -1,0 +1,13 @@
+/.godot/
+/exports/
+/build/
+/tmp/
+.DS_Store
+._*
+*.tmp
+*.log
+*.app/
+*.dmg
+*.pck
+.env
+.env.*

@@ -1,0 +1,154 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/player/first_person_observer.gd" id="1"]
+[ext_resource type="Script" path="res://core/ui/lab_display.gd" id="2"]
+[ext_resource type="Shader" path="res://laboratories/foundation/overcast_sky.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="Clouds"]
+shader = ExtResource("3")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("Clouds")
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.76, 0.83, 0.91, 1)
+ambient_light_energy = 0.65
+fog_enabled = true
+fog_sky_affect = 0.0
+fog_mode = 1
+fog_light_color = Color(0.62, 0.67, 0.71, 1)
+fog_density = 1.0
+fog_depth_begin = 200.0
+fog_depth_end = 900.0
+fog_depth_curve = 1.7
+
+[sub_resource type="StandardMaterial3D" id="Concrete"]
+albedo_color = Color(0.46, 0.45, 0.42, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Parapet"]
+albedo_color = Color(0.33, 0.36, 0.37, 1)
+roughness = 0.93
+
+[sub_resource type="StandardMaterial3D" id="Water"]
+albedo_color = Color(0.067, 0.31, 0.40, 1)
+metallic = 0.12
+roughness = 0.48
+
+[sub_resource type="PlaneMesh" id="Ocean"]
+material = SubResource("Water")
+size = Vector2(2000, 2000)
+
+[sub_resource type="CapsuleShape3D" id="ObserverCapsule"]
+radius = 0.32
+height = 1.8
+
+[sub_resource type="BoxMesh" id="DeckMesh"]
+material = SubResource("Concrete")
+size = Vector3(18, 0.6, 14)
+
+[sub_resource type="BoxShape3D" id="DeckShape"]
+size = Vector3(18, 0.6, 14)
+
+[sub_resource type="BoxMesh" id="LongParapetMesh"]
+material = SubResource("Parapet")
+size = Vector3(18, 0.9, 0.25)
+
+[sub_resource type="BoxShape3D" id="LongParapetShape"]
+size = Vector3(18, 0.9, 0.25)
+
+[sub_resource type="BoxMesh" id="ShortParapetMesh"]
+material = SubResource("Parapet")
+size = Vector3(0.25, 0.9, 13.5)
+
+[sub_resource type="BoxShape3D" id="ShortParapetShape"]
+size = Vector3(0.25, 0.9, 13.5)
+
+[node name="Foundation" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="AfternoonLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-43, -36, 0)
+light_color = Color(0.91, 0.94, 1, 1)
+light_energy = 0.45
+light_angular_distance = 12.0
+shadow_enabled = true
+directional_shadow_max_distance = 40.0
+
+[node name="Ocean" type="MeshInstance3D" parent="."]
+mesh = SubResource("Ocean")
+cast_shadow = 0
+
+[node name="Platform" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.7, 0)
+
+[node name="Deck" type="MeshInstance3D" parent="Platform"]
+position = Vector3(0, 0, 0)
+mesh = SubResource("DeckMesh")
+
+[node name="DeckCollision" type="CollisionShape3D" parent="Platform"]
+position = Vector3(0, 0, 0)
+shape = SubResource("DeckShape")
+
+[node name="North" type="MeshInstance3D" parent="Platform"]
+position = Vector3(0, 0.75, -6.875)
+mesh = SubResource("LongParapetMesh")
+
+[node name="NorthCollision" type="CollisionShape3D" parent="Platform"]
+position = Vector3(0, 0.75, -6.875)
+shape = SubResource("LongParapetShape")
+
+[node name="South" type="MeshInstance3D" parent="Platform"]
+position = Vector3(0, 0.75, 6.875)
+mesh = SubResource("LongParapetMesh")
+
+[node name="SouthCollision" type="CollisionShape3D" parent="Platform"]
+position = Vector3(0, 0.75, 6.875)
+shape = SubResource("LongParapetShape")
+
+[node name="East" type="MeshInstance3D" parent="Platform"]
+position = Vector3(8.875, 0.75, 0)
+mesh = SubResource("ShortParapetMesh")
+
+[node name="EastCollision" type="CollisionShape3D" parent="Platform"]
+position = Vector3(8.875, 0.75, 0)
+shape = SubResource("ShortParapetShape")
+
+[node name="West" type="MeshInstance3D" parent="Platform"]
+position = Vector3(-8.875, 0.75, 0)
+mesh = SubResource("ShortParapetMesh")
+
+[node name="WestCollision" type="CollisionShape3D" parent="Platform"]
+position = Vector3(-8.875, 0.75, 0)
+shape = SubResource("ShortParapetShape")
+
+[node name="Observer" type="CharacterBody3D" parent="."]
+position = Vector3(0, 2.95, 2.5)
+rotation_degrees = Vector3(0, -18, 0)
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Observer"]
+shape = SubResource("ObserverCapsule")
+
+[node name="Camera3D" type="Camera3D" parent="Observer"]
+position = Vector3(0, 0.7, 0)
+rotation_degrees = Vector3(-9, 0, 0)
+current = true
+fov = 70.0
+far = 1500.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="DevelopmentDisplay" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 12.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.09, 0.12, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+script = ExtResource("2")

@@ -1,0 +1,55 @@
+extends CharacterBody3D
+
+## Speeds use world metres and look sensitivity uses radians per screen pixel.
+@export_range(0.1, 10.0, 0.1) var walk_speed: float = 4.0
+@export_range(0.0005, 0.01, 0.0001) var mouse_sensitivity: float = 0.0025
+@export_range(10.0, 89.0, 1.0) var pitch_limit_degrees: float = 85.0
+
+@onready var camera: Camera3D = $Camera3D
+
+var spawn_transform: Transform3D
+var spawn_pitch: float
+
+func _ready() -> void:
+	spawn_transform = global_transform
+	spawn_pitch = camera.rotation.x
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and is_inside_tree():
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("release_mouse"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event.is_action_pressed("reset_lab"):
+		reset_observer()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-event.screen_relative.x * mouse_sensitivity)
+		var limit: float = deg_to_rad(pitch_limit_degrees)
+		camera.rotation.x = clampf(
+			camera.rotation.x - event.screen_relative.y * mouse_sensitivity, -limit, limit
+		)
+
+
+func _physics_process(delta: float) -> void:
+	var movement: Vector2 = Vector2.ZERO
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		movement = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+
+	var direction: Vector3 = global_basis * Vector3(movement.x, 0.0, movement.y)
+	velocity.x = direction.x * walk_speed
+	velocity.z = direction.z * walk_speed
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+	move_and_slide()
+
+
+func reset_observer() -> void:
+	global_transform = spawn_transform
+	camera.rotation.x = spawn_pitch
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()

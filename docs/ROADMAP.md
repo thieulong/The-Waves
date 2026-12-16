@@ -1,0 +1,16 @@
+# Roadmap
+
+Each milestone ends with a runnable implementation, documented test evidence and a review checkpoint. Paul authorises the next milestone.
+
+| Milestone | Deliverable | Acceptance criteria |
+| --- | --- | --- |
+| M00 · Foundation | Native project, macOS launcher, basic observation lab and engineering documentation | Record environment and engine status. Load the project, render the platform and horizon, verify observer controls and report tests, storage and open items |
+| M01 · Ocean laboratory | Clean blue ocean, procedural surface motion, cloudy-afternoon lighting and atmosphere | Assess convincing motion at near and far distances, blue/turquoise material response and horizon continuity. Record reference-camera timings and graphics settings |
+| M02 · Tsunami laboratory | Parametric approaching crest, sustained water body and recession | Observe arrival, crest, trailing surge and recession in one continuous event. Verify sampled heights and predictable reset |
+| M03 · Apartment | Level-six studio, three window views, signature glass interaction | Verify city/highway/bridge-ocean sightlines and exterior depth, foam, bubbles and partial blue transparency. The interior stays dry |
+| M04 · Coastal city | Vintage Asian streets, residential blocks, moving six-lane highway, bridge and river | Demonstrate the continuous city layout, convincing scale, traffic and river-ocean connection. Measure performance at representative viewpoints |
+| M05 · Rooftop | Elevated observation point and local overflow | See surrounding inundation, crest passage and temporary settled water. The observer and structure remain safe |
+| M06 · Ship | Moored wooden vessel, open pavilion, lateral impacts and buoyancy | See side impacts and controlled pitch and roll. The ship stays intact and moored |
+| M07 · Unified simulation | Shared timeline, ocean event, three perspectives, reset and adjustable parameters | Switch perspectives mid-event and verify preservation of state, consistent elevations and reproducible reset |
+| M08 · Immersion and polish | Audio, atmospheric polish, quality controls and profiling | Review the protected observation experience and measure frame rate and memory across viewpoints and water effects |
+| M09 · macOS release | Standalone macOS application | Run the release on target hardware without the editor. Verify launch, controls, export size and runtime performance |
