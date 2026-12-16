@@ -11,3 +11,6 @@
 *.pck
 .env
 .env.*
+
+/.local/
+/reports-local/

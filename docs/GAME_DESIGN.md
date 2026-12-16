@@ -181,3 +181,7 @@ The three scenarios must eventually share:
 Switching between perspectives must not restart the simulation unless the player explicitly requests a reset.
 
 The initial release will focus on first-person observation from the three predefined locations. Extensive exploration and free-camera modes are outside the initial scope.
+
+## Installation and storage
+
+Keep the development toolchain local and removable. Manage source, original assets, generated rendering data, dependency storage and exports as distinct parts of the 10 GB active project budget. Keep launch accessible from Finder throughout development.

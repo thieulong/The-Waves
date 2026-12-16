@@ -20,3 +20,7 @@ The apartment, rooftop and ship will use one coordinate system, clock, weather s
 | D · Local interactions | GPU-oriented foam, bubbles, splashes, turbulence, glass impacts and underwater visibility, rooftop overflow, and buoyancy and strikes along the hull |
 
 Use a hybrid approximation suited to the dream and target hardware. Global 3D fluid dynamics and scientific tsunami prediction are outside the design.
+
+## Local toolchain
+
+`tools/setup.sh` installs the pinned, verified Apple Silicon Godot bundle under `.local/engine/`. The launcher and smoke runner prefer that executable. Godot's supported self-contained editor marker sits beside the signed bundle. Project logs and script temporary output use `.local/runtime/`. The macOS backend stores runtime `user://` data in Application Support, including shader caches. Register the exact project directory and leave the shared Godot parent untouched. See the [dependency register](DEPENDENCIES.md).

@@ -10,3 +10,7 @@ Implementation and engineering validation complete. Awaiting Paul's review and s
 - Physical keyboard and mouse feel, Finder double-click behaviour and standalone export are unverified.
 
 See the [M00 foundation report](reports/M00_FOUNDATION_REPORT.md) for results, measurements and review notes.
+
+## M00.1 · Installation and lifecycle
+
+Paul verified physical launch and movement in M00. The maintenance checkpoint is complete. Project-local Godot and the lifecycle scripts are verified, with the original external app retained pending removal authorisation. See [installation isolation](reports/M00_1_ISOLATION_REPORT.md).
