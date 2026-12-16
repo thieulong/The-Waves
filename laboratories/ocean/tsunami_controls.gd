@@ -3,7 +3,7 @@ extends VBoxContainer
 const RATES := [0.25, 0.5, 1.0, 2.0, 8.0]
 const FIELDS := [
 	["crest_height", "Crest lift (m)", 6.0, 42.0, 0.5],
-	["surge_height", "Surge lift (m)", 0.0, 42.0, 0.5],
+	["surge_height", "Surge lift (m)", 0.0, 42.0, 0.01],
 	["start_distance", "Start distance (m)", 250.0, 2600.0, 25.0],
 	["speed", "Propagation (m/s)", 8.0, 45.0, 1.0],
 	["width", "Crest width (m)", 90.0, 260.0, 5.0],

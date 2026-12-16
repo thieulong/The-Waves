@@ -1,0 +1,227 @@
+extends SceneTree
+
+const STUDIO_SCENE := preload("res://dreams/the_waves/apartment/apartment.tscn")
+
+var failures: int = 0
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	check(ProjectSettings.get_setting("application/run/main_scene") == STUDIO_SCENE.resource_path,
+		"The Apartment is the default project scene")
+	var apartment: Node3D = STUDIO_SCENE.instantiate()
+	root.add_child(apartment)
+	await create_timer(0.38).timeout
+	test_room(apartment)
+	test_shared_event(apartment)
+	if DisplayServer.get_name() != "headless":
+		await test_first_person(apartment)
+		await test_dry_rendering(apartment)
+	check(ResourceLoader.exists("res://laboratories/foundation/foundation.tscn")
+		and ResourceLoader.exists("res://laboratories/ocean/ocean_lab.tscn"),
+		"foundation and ocean/tsunami laboratory scenes are available")
+	apartment.apartment_audio.stop_all()
+	await create_timer(0.08).timeout
+	if failures == 0:
+		print("PASS: apartment smoke test")
+	quit(1 if failures > 0 else 0)
+
+
+func test_room(apartment: Node3D) -> void:
+	var observer: CharacterBody3D = apartment.observer
+	check(observer.is_on_floor() and observer.global_position.distance_to(ApartmentLayout.SPAWN) < 0.035,
+		"observer spawns beside the bed on the sixth-floor carpet")
+	check(is_equal_approx(observer.camera.global_position.y - ApartmentLayout.FLOOR, 1.60)
+		or absf(observer.camera.global_position.y - ApartmentLayout.FLOOR - 1.60) < 0.012,
+		"standing eye height is about 1.60 m above the carpet")
+	var horizontal: Vector3 = -observer.global_basis.z
+	check(horizontal.dot(Vector3.RIGHT) > 0.999, "spawn faces the residential view at +X")
+	var space: PhysicsDirectSpaceState3D = apartment.get_world_3d().direct_space_state
+	for index: int in range(ApartmentLayout.WALLS.size()):
+		var wall: Vector3 = ApartmentLayout.WALLS[index]
+		var from := Vector3(0.0, 19.7, 0.0)
+		var ray := PhysicsRayQueryParameters3D.create(from, from + wall * 5.0)
+		ray.exclude = [observer.get_rid()]
+		var blocked: Dictionary = space.intersect_ray(ray)
+		check(not blocked.is_empty() and absf(from.distance_to(blocked.position) - 3.0) < 0.065,
+			"%s window has a full-height collider on the expected bearing" % ApartmentLayout.WINDOW_NAMES[index])
+	check(apartment.studio.windows.size() == 3 and apartment.coast.vehicle_origins.size() == 30,
+		"three glass walls and six populated traffic lanes")
+	check(not apartment.hud_visible and not apartment.panel.visible,
+		"apartment launches with the HUD and controls hidden")
+	check(not apartment.world_environment.environment.fog_enabled, "dry interior starts without underwater fog")
+	var audio: Node = apartment.apartment_audio
+	check(audio.wind_player.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD
+		and audio.rush_player.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
+		"wind and muffled rush loops are loaded")
+	if DisplayServer.get_name() != "headless":
+		check(audio.wind_player.playing and audio.rush_player.playing, "graphical run starts the wind and rush loops")
+
+
+func test_shared_event(apartment: Node3D) -> void:
+	var state: OceanState = apartment.ocean_state
+	var glass: Node3D = apartment.glass
+	var material: ShaderMaterial = apartment.ocean.material_override
+	var origin := Vector2.ZERO
+	var dry_bounds: Vector4 = material.get_shader_parameter("dry_room_bounds")
+	check(material.get_shader_parameter("dry_room_enabled") and dry_bounds.is_equal_approx(Vector4(-3, -3, 3, 3)),
+		"shared water mesh receives the exact room exclusion footprint")
+	for elevation: float in [18.12, 18.93, 20.85]:
+		check(ApartmentLayout.excludes_water(Vector3(2.75, elevation, -2.75))
+			and ApartmentLayout.excludes_water(Vector3(0.0, elevation, 0.0))
+			and not ApartmentLayout.excludes_water(Vector3(0.0, elevation, -3.1)),
+			"dry volume has a clear exterior boundary at y = %.2f m" % elevation)
+	apartment.reset_lab()
+	check(is_equal_approx(state.tsunami.surge_height, ApartmentLayout.SURGE),
+		"apartment scenario restores its 18.93 m surge preset")
+	# Semantic trigger checks are repeated graphically via real queued InputEvents.
+	state.trigger_tsunami()
+	state.paused = true
+	state.sim_time = 7.0
+	state.time_changed.emit()
+	check(state.tsunami.active and glass.exterior_coverage == 0.0 and glass.impact_strength == 0.0,
+		"distant event leaves the windows dry")
+	var most_impact: float = 0.0
+	for sample: int in range(20):
+		state.sim_time = 78.40 + sample * 0.07
+		state.time_changed.emit()
+		most_impact = maxf(most_impact, glass.impact_strength)
+	check(most_impact > 0.52, "rising surface drives near-glass impact")
+	state.sim_time = 80.0
+	state.time_changed.emit()
+	var crest: float = state.elevation_at(origin, state.sim_time)
+	check(crest > 23.0 and glass.exterior_coverage > 0.99
+		and not apartment.world_environment.environment.fog_enabled,
+		"crest covers all glazing while the indoor camera stays dry")
+	var sum_coverage: float = 0.0
+	var low: float = 1.0
+	var high: float = 0.0
+	for sample: int in range(21):
+		state.sim_time = 90.0 + sample * 0.75
+		state.time_changed.emit()
+		var coverage: float = glass.exterior_coverage
+		sum_coverage += coverage
+		low = minf(low, coverage)
+		high = maxf(high, coverage)
+	var mean_coverage: float = sum_coverage / 21.0
+	print("Sustained mean glass coverage: %.1f%%, range %.1f–%.1f%%, peak impact %.3f" % [
+		mean_coverage * 100, low * 100, high * 100, most_impact])
+	check(mean_coverage > 0.24 and mean_coverage < 0.37 and high - low > 0.08,
+		"sustained water averages roughly one-third coverage with natural swell variation")
+	state.sim_time = 119.0
+	state.time_changed.emit()
+	check(glass.exterior_coverage < 0.03 and glass.peak_wet_mark > ApartmentLayout.FLOOR,
+		"receding water leaves a temporary residual wet mark")
+	state.sim_time = 206.0
+	state.time_changed.emit()
+	check(glass.exterior_coverage == 0.0 and glass.impact_strength == 0.0
+		and is_equal_approx(glass.peak_wet_mark, glass.DRY_MARK),
+		"water activity and residue clear after recession")
+	apartment.reset_lab()
+	check(not state.tsunami.active and state.sim_time == 0.0 and state.playback_speed == 1.0,
+		"reset restores clock, observer and event baseline")
+	state.trigger_tsunami()
+	state.sim_time = 80.0
+	state.time_changed.emit()
+	check(is_equal_approx(crest, state.elevation_at(origin, 80.0)),
+		"repeated playback from reset reproduces the same crest")
+	apartment.reset_lab()
+
+
+func test_first_person(apartment: Node3D) -> void:
+	var observer: CharacterBody3D = apartment.observer
+	press_key(KEY_H)
+	await process_frame
+	check(apartment.hud_visible, "H reveals the development HUD")
+	press_key(KEY_TAB)
+	await process_frame
+	check(apartment.panel.visible, "Tab opens the shared controls")
+	press_key(KEY_TAB)
+	press_key(KEY_H)
+	press_key(KEY_T)
+	await process_frame
+	check(not apartment.panel.visible and not apartment.hud_visible and apartment.ocean_state.tsunami.active,
+		"controls and HUD hide independently while T triggers the shared event")
+	press_key(KEY_P)
+	await process_frame
+	check(apartment.ocean_state.paused, "P pauses the apartment event")
+
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var motion := InputEventMouseMotion.new()
+	motion.screen_relative = Vector2(25.0, -12.0)
+	var before: Basis = observer.basis
+	Input.parse_input_event(motion)
+	await process_frame
+	check(not observer.basis.is_equal_approx(before), "captured relative mouse motion turns the apartment camera")
+	observer.reset_observer()
+	var start_x: float = observer.position.x
+	Input.action_press(&"move_forward")
+	await create_timer(1.45).timeout
+	Input.action_release(&"move_forward")
+	check(observer.position.x > start_x + 1.1 and observer.position.x < 2.68
+		and observer.is_on_floor(), "forward walk stops at the residential window collider")
+	press_key(KEY_ESCAPE)
+	await process_frame
+	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Escape releases the pointer")
+	apartment.reset_lab()
+
+
+func test_dry_rendering(apartment: Node3D) -> void:
+	var state: OceanState = apartment.ocean_state
+	var material: ShaderMaterial = apartment.ocean.material_override
+	var observer: CharacterBody3D = apartment.observer
+	var camera: Camera3D = observer.camera
+	camera.top_level = true
+	camera.rotation_degrees = Vector3(-90, 0, 0)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 0.42
+	state.paused = true
+	state.swell = 0.0
+	material.set_shader_parameter("diagnostic_height", true)
+	var cases := [Vector3(1.82, 18.49, -1.16), Vector3(1.72, 18.93, 1.24), Vector3(-1.43, 20.72, -1.62)]
+	for point: Vector3 in cases:
+		state.sea_level = point.y
+		state.settings_changed.emit()
+		camera.global_position = Vector3(point.x, 20.94, point.z)
+		material.set_shader_parameter("dry_room_enabled", false)
+		var water_pixel: Color = await center_pixel()
+		material.set_shader_parameter("dry_room_enabled", true)
+		var carpet_pixel: Color = await center_pixel()
+		var encoded: int = roundi(water_pixel.r * 255.0) * 256 + roundi(water_pixel.g * 255.0)
+		var readback: float = encoded * 64.0 / 65535.0 - 4.0
+		check(absf(readback - point.y) < 0.016 and carpet_pixel.b > carpet_pixel.r + 0.035,
+			"Metal renders carpet rather than water at XZ (%.2f, %.2f) and y=%.2f m" % [point.x, point.z, point.y])
+	camera.global_position = Vector3(0.2, 20.94, -3.48)
+	var external: Color = await center_pixel()
+	var external_height: float = (roundi(external.r * 255.0) * 256 + roundi(external.g * 255.0)) * 64.0 / 65535.0 - 4.0
+	check(absf(external_height - 20.72) < 0.016, "Metal still renders the same water immediately outside the pane")
+	material.set_shader_parameter("diagnostic_height", false)
+	state.sea_level = 0.0
+	apartment.reset_lab()
+
+
+func center_pixel() -> Color:
+	await RenderingServer.frame_post_draw
+	var image: Image = root.get_texture().get_image()
+	return image.get_pixelv(image.get_size() / 2)
+
+
+func press_key(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = true
+	Input.parse_input_event(event)
+	event = event.duplicate()
+	event.pressed = false
+	Input.parse_input_event(event)
+
+
+func check(condition: bool, description: String) -> void:
+	if condition:
+		print("PASS: " + description)
+	else:
+		failures += 1
+		printerr("FAIL: " + description)

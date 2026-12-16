@@ -1,0 +1,84 @@
+extends "res://laboratories/ocean/ocean_lab.gd"
+
+@onready var studio: Node3D = $Studio
+@onready var coast: Node3D = $CoastalBlockout
+@onready var glass: Node3D = $GlassInteraction
+@onready var apartment_audio: Node = $ApartmentAudio
+
+var hud_visible: bool = false
+var closing: bool = false
+
+
+func _ready() -> void:
+	# This inherited setup shares the world renderer and event controls with the lab.
+	for name_to_remove: String in ["NearPlatform", "ElevatedPlatform", "SandBed",
+			"LimestoneA", "SlateA", "LimestoneB", "SlateB"]:
+		get_node(name_to_remove).queue_free()
+	ocean.water_material.set_shader_parameter("dry_room_enabled", true)
+	ocean.water_material.set_shader_parameter("dry_room_bounds", Vector4(
+		-ApartmentLayout.HALF_WIDTH, -ApartmentLayout.HALF_WIDTH,
+		ApartmentLayout.HALF_WIDTH, ApartmentLayout.HALF_WIDTH))
+	ocean.water_material.set_shader_parameter("dry_room_heights",
+		Vector2(ApartmentLayout.FLOOR - 0.08, ApartmentLayout.FLOOR + ApartmentLayout.HEIGHT + 0.08))
+	glass.configure(ocean_state, studio.windows)
+	apartment_audio.configure(ocean_state, glass)
+	get_tree().auto_accept_quit = false
+	super._ready()
+	view_select.get_parent().hide()
+	get_node("HUD/Controls/Rows/TitleRow/Title").text = "Apartment controls"
+	toggle_hud(false)
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("apartment_hud"):
+		toggle_hud(not hud_visible)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ocean_next_view"):
+		get_viewport().set_input_as_handled()
+	else:
+		super._input(event)
+
+
+func set_view(_index: int) -> void:
+	var yaw := Basis(Vector3.UP, ApartmentLayout.LOOK_FRONT)
+	observer.set_spawn_pose(Transform3D(yaw, ApartmentLayout.SPAWN), deg_to_rad(-4.0))
+
+
+func set_quality(index: int) -> void:
+	super.set_quality(index)
+	glass.set_quality(index)
+
+
+func toggle_hud(visible_hud: bool) -> void:
+	hud_visible = visible_hud
+	$HUD/DevelopmentDisplay.visible = hud_visible
+	%Shortcuts.visible = hud_visible
+	%EventStatus.visible = hud_visible
+
+
+func sync_event_ui() -> void:
+	super.sync_event_ui()
+	var pause_hint := "   •   Paused" if ocean_state.paused else ""
+	%Shortcuts.text = "Tab  Controls     H  HUD     P  Pause     T  Trigger" + pause_hint
+
+
+func _process(delta: float) -> void:
+	# The apartment is always a dry observer, even above a high exterior surface sample.
+	coast.update_traffic(ocean_state.sim_time)
+	if not hud_visible:
+		return
+	status_elapsed += delta
+	if status_elapsed >= 0.15:
+		status_elapsed = 0.0
+		var eye: Vector3 = observer.camera.global_position
+		update_event_status(ocean_state.elevation_at(Vector2(eye.x, eye.z), ocean_state.sim_time), false)
+		%EventStatus.text += "\nDry interior   •   Mean glass coverage %d%%" % roundi(glass.exterior_coverage * 100.0)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready() and not closing:
+		closing = true
+		apartment_audio.stop_all()
+		# The mixer releases playback references on its next update.
+		await get_tree().create_timer(0.09).timeout
+		get_tree().quit()

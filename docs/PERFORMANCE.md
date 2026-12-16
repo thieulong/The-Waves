@@ -86,3 +86,27 @@ Peak RSS was 340,885,504 bytes (325.1 MiB). The macOS peak memory footprint was 
 ```
 
 The underlying log is `reports-local/m02/performance-vsync.txt`.
+
+## M03 · Apartment at actual 1080p
+
+Forward+ / Metal 4.0 on the 14-core M3 Pro, High quality, V-Sync enabled at 75 Hz. The benchmark disabled canvas stretch for a measured 1920 × 1080 framebuffer and used full internal 3D scale. Each case warmed for 1.2 seconds and sampled three seconds of live rendering. Viewport captures and video were separate runs.
+
+| View or phase | FPS | Frame p50 / p95 (ms) | GPU p50 (ms) |
+| --- | ---: | ---: | ---: |
+| Studio interior | 75.6 | 13.35 / 14.31 | 5.99 |
+| Front residences | 75.5 | 13.33 / 14.51 | 5.55 |
+| Right highway | 75.6 | 13.34 / 14.25 | 5.85 |
+| Left ocean | 75.5 | 13.34 / 14.23 | 5.34 |
+| Approaching crest | 75.5 | 13.34 / 14.36 | 6.03 |
+| Peak glass interaction | 75.7 | 13.32 / 14.57 | 11.14 |
+| Sustained surge | 75.7 | 13.35 / 14.69 | 11.31 |
+| Recession | 75.7 | 13.27 / 14.56 | 11.04 |
+
+Maximum RSS was 338,722,816 bytes (323.0 MiB). The separate macOS peak memory footprint was 806,454,592 bytes (769.1 MiB). Wet-window GPU cost was higher than the ordinary views. The frame rate remained near the display cap. This is a short run in the apartment blockout.
+
+```sh
+/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/apartment_evidence.gd -- --benchmark
+./tools/disk_usage.sh
+```
+
+The raw log is `reports-local/m03/performance-vsync.txt`.

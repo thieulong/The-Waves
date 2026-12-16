@@ -8,7 +8,7 @@ isolate_godot
 source "$project_dir/tools/run_checked.sh"
 
 run_checked --headless --import
-run_checked --headless --quit-after 10
+run_checked --headless res://laboratories/ocean/ocean_lab.tscn --quit-after 10
 run_checked --headless --script res://tests/ocean_smoke.gd
 if [[ "${1:-}" == "--graphical" ]]; then
     run_checked --script res://tests/ocean_smoke.gd

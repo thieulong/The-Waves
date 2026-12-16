@@ -35,3 +35,7 @@ Close Godot before applying a clean or uninstall. Save any local evidence worth 
 ## M01.1 maintenance
 
 Paul approved removal of the redundant M00 bundle. The original path and owner were inspected, both copies passed strict signature verification and matched executable SHA-256 `c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b`. No process was using the external binary, and the launcher and test runner resolved the local copy. Removed exactly `/Applications/Godot.app` (129,784 KiB) and verified setup and live launch afterward. The historical path remains listed above for provenance. Project-specific Application Support data and shared tools were preserved.
+
+## M03
+
+The apartment uses the existing project-local Godot 4.8 and lifecycle setup. Meshes and materials are generated or described by the project. Three small project-authored PCM sound assets are imported by Godot. No new tool, external asset pack or global installation was needed. `reports-local/m03/` holds renders, video and measurement logs. The temporary viewport frames are removed after video encoding.

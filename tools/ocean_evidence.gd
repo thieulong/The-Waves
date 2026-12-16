@@ -26,7 +26,11 @@ func run() -> void:
 		return
 	var user_args: PackedStringArray = OS.get_cmdline_user_args()
 	var output := OUTPUT
-	if user_args.has("--event"):
+	if user_args.has("--m03-water-before"):
+		output = "res://reports-local/m03/water-before"
+	elif user_args.has("--m03-water-after"):
+		output = "res://reports-local/m03/water-after"
+	elif user_args.has("--event"):
 		output = "res://reports-local/m02"
 	elif user_args.has("--before"):
 		output = "res://reports-local/m01_1/before"

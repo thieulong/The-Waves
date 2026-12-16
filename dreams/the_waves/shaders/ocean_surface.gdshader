@@ -10,6 +10,10 @@ uniform float wind = 0.55;
 uniform float clarity = 0.72;
 uniform int quality = 1;
 uniform bool diagnostic_height = false;
+uniform bool dry_room_enabled = false;
+// xmin, zmin, xmax, zmax in the shared world. Height range in world metres.
+uniform vec4 dry_room_bounds;
+uniform vec2 dry_room_heights;
 
 varying vec3 water_world;
 varying vec2 wave_gradient;
@@ -40,6 +44,11 @@ float scene_view_depth(vec2 uv, mat4 inverse_projection) {
 }
 
 void fragment() {
+	if (dry_room_enabled && water_world.x > dry_room_bounds.x && water_world.z > dry_room_bounds.y
+			&& water_world.x < dry_room_bounds.z && water_world.z < dry_room_bounds.w
+			&& water_world.y > dry_room_heights.x && water_world.y < dry_room_heights.y) {
+		discard;
+	}
 	vec3 eye = CAMERA_POSITION_WORLD - water_world;
 	float distance_to_eye = length(eye);
 	vec3 direction_to_eye = eye / max(distance_to_eye, 0.001);
@@ -59,14 +68,17 @@ void fragment() {
 	vec3 normal = normalize(vec3(-gradient.x, 1.0, -gradient.y));
 	vec3 reflected = reflect(-direction_to_eye, normal);
 	reflected.y = abs(reflected.y);
-	vec3 sky_reflection = mix(ocean_sky(reflected, true) * 0.77, horizon_color() * 0.73, roughness * 1.6);
+	vec3 sky_color = ocean_sky(reflected, true);
+	float gray_reflection = dot(sky_color, vec3(0.2126, 0.7152, 0.0722));
+	vec3 sky_reflection = mix(mix(sky_color, vec3(gray_reflection), 0.25) * 0.72,
+		horizon_color() * 0.68, roughness * 1.6);
 	float facing = max(dot(normal, direction_to_eye), 0.0);
 	float fresnel = 0.0204 + 0.9796 * pow(1.0 - facing, 5.0);
 
 	float lift = water_world.y - sea_level - event_surface.x;
 	float loft = smoothstep(-0.65, 0.64, lift);
-	vec3 depth_color = mix(vec3(0.006, 0.032, 0.072), vec3(0.012, 0.082, 0.125), loft);
-	vec3 shallow_color = vec3(0.02, 0.224, 0.246);
+	vec3 depth_color = mix(vec3(0.009, 0.023, 0.037), vec3(0.019, 0.057, 0.075), loft);
+	vec3 shallow_color = vec3(0.037, 0.17, 0.174);
 	vec3 transmitted = mix(depth_color, shallow_color, 0.06 + facing * 0.19);
 	// At long range, use body colour instead of sampling mostly sky and far geometry.
 	if (distance_to_eye < 145.0) {
@@ -84,7 +96,7 @@ void fragment() {
 				refracted_uv = distorted;
 			}
 		}
-		vec3 extinction = vec3(0.74, 0.255, 0.145) * mix(2.1, 0.49, clarity);
+		vec3 extinction = vec3(0.82, 0.33, 0.235) * mix(2.12, 0.53, clarity);
 		vec3 transmittance = exp(-extinction * min(water_path, 80.0));
 		vec3 color_below = texture(opaque_color, refracted_uv).rgb;
 		vec3 filtered = color_below * transmittance + transmitted * (1.0 - transmittance);

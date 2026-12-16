@@ -14,9 +14,14 @@ var current_view: int = 0
 var quality: int = 1
 var last_cloud_time: float = -1.0
 var status_elapsed: float = 0.0
+var ocean_only: bool = false
 
 
 func _ready() -> void:
+	ocean_only = OS.get_cmdline_user_args().has("--ocean-only")
+	if ocean_only:
+		%TsunamiTab.get_parent().hide()
+		panel.get_node("Rows/TitleRow/Title").text = "Ocean Laboratory"
 	for label: String in ["Low", "Medium", "High"]:
 		quality_select.add_item(label)
 	for label: String in ["Near water", "Elevated · 18 m"]:
@@ -51,7 +56,7 @@ func _input(event: InputEvent) -> void:
 		toggle_pause()
 	elif event.is_action_pressed("ocean_next_view"):
 		set_view(1 - current_view)
-	elif event.is_action_pressed("ocean_trigger"):
+	elif not ocean_only and event.is_action_pressed("ocean_trigger"):
 		ocean_state.trigger_tsunami()
 	elif event.is_action_pressed("reset_lab"):
 		reset_lab()
@@ -148,7 +153,8 @@ func sync_event_ui() -> void:
 	pause_button.text = "Resume water" if ocean_state.paused else "Pause water"
 	%TsunamiSettings.sync()
 	var paused_hint := "   •   Paused" if ocean_state.paused else ""
-	%Shortcuts.text = "Tab  Controls     V  View     P  Pause     T  Trigger" + paused_hint
+	var trigger_hint := "" if ocean_only else "     T  Trigger"
+	%Shortcuts.text = "Lab viewpoints     Tab  Controls     V  View     P  Pause" + trigger_hint + paused_hint
 
 
 func _process(delta: float) -> void:

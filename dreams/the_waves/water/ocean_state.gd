@@ -7,6 +7,7 @@ signal time_changed
 signal event_changed
 
 @export var sea_level: float = 0.0
+@export var default_surge_height: float = 17.0
 @export var wavelengths := Vector4(48.0, 27.0, 15.0, 8.5)
 @export var amplitudes := Vector4(0.39, 0.23, 0.13, 0.07)
 @export var headings_degrees := Vector4(57.0, 104.0, 29.0, 144.0)
@@ -34,6 +35,7 @@ var frequencies: Vector4
 
 
 func _ready() -> void:
+	tsunami.surge_height = default_surge_height
 	for index: int in range(4):
 		directions.append(Vector2.from_angle(deg_to_rad(headings_degrees[index])))
 		wave_numbers[index] = TAU / maxf(wavelengths[index], 0.05)
@@ -65,6 +67,7 @@ func reset_event() -> void:
 
 func reset() -> void:
 	tsunami.reset_parameters()
+	tsunami.surge_height = default_surge_height
 	reset_event()
 	wind = DEFAULT_WIND
 	swell = DEFAULT_SWELL

@@ -193,3 +193,7 @@ The default The Waves atmosphere evokes a windy coastal afternoon around 5:30 PM
 ## Laboratory surge reference
 
 For the first full event, use a 24 m main crest and a distinct 17 m sustained surge at the reference point. The player sees the wave approach, rise, pass and recede continuously. The laboratory camera may temporarily move below the simulated water surface while the observer remains safe. The final locations will depict protection through their own structures and detailed local water interactions.
+
+## The Apartment prototype
+
+The first actual dream perspective is a modest sixth-floor studio with three steel-framed glass faces, a navy carpet and a bed against the solid wall. Standing by the bed and facing the residential blocks, the six-lane highway is to the right and the ocean and bridge are to the left. The left windows are the main crest sightline. The exterior surge typically reaches about the lower third of the glazing. The brief crest can cover every pane before it settles and recedes. The room stays dry and the player remains protected.

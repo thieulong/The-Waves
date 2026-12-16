@@ -17,4 +17,4 @@ Each milestone ends with a runnable implementation, documented test evidence and
 | M08 · Immersion and polish | Audio, atmospheric polish, quality controls and profiling | Review the protected observation experience and measure frame rate and memory across viewpoints and water effects |
 | M09 · macOS release | Standalone macOS application | Run the release on target hardware without the editor. Verify launch, controls, export size and runtime performance |
 
-M00, M00.1 and M01 are accepted. M01.1 and M02 are implemented and awaiting review. M03 requires authorisation.
+M00 through M02 are accepted. M03 is implemented and awaiting review. M04 requires authorisation.

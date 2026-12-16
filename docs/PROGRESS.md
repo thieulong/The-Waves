@@ -26,3 +26,7 @@ M01 received technical acceptance and Paul confirmed that movement, scale and fi
 ## M02 · Tsunami Laboratory
 
 The default laboratory starts in the ordinary ocean and supports one replayable travelling tsunami, with time and reference arrival status, editable pre-trigger parameters, playback controls, and protected viewing from two fixed decks. The full phase sequence, motion clip, quantitative tests, and per-phase Metal measurements are documented in the [M02 report](reports/M02_TSUNAMI_REPORT.md). Final visual review is pending. M03 requires separate authorisation.
+
+## M03 · The Apartment
+
+Paul accepted M01.1 and M02. The apartment is now the first actual dream perspective and the default launch. The two existing platforms are development viewpoints. The studio, coastal sightlines, dry-interior water exclusion, exterior glass interaction and local audio are implemented. Review the [M03 report](reports/M03_APARTMENT_REPORT.md) and the [shared world layout](WORLD_LAYOUT.md). M04 requires separate authorisation.

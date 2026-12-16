@@ -8,9 +8,9 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	var scene: PackedScene = load(ProjectSettings.get_setting("application/run/main_scene"))
+	var scene: PackedScene = load("res://laboratories/ocean/ocean_lab.tscn")
 	if scene == null:
-		printerr("FAIL: default scene failed to load")
+		printerr("FAIL: ocean regression scene failed to load")
 		quit(1)
 		return
 	var lab: Node3D = scene.instantiate()

@@ -10,7 +10,8 @@ measure() {
 
 source_size="$(du -sk -I .git -I .local -I .godot -I exports -I build -I tmp -I reports-local "$project_dir" | cut -f1)"
 printf '%8s KiB  Source, docs, fixtures and original assets (assets also itemised below)\n' "$source_size"
-printf 'Original imported assets: 0 KiB for the current asset register\n'
+measure 'Original dream assets' "$project_dir/dreams/the_waves/assets"
+measure 'Shared asset folder' "$project_dir/shared_assets"
 measure Engine "$local_dir/engine/Godot.app"
 measure 'Local editor data' "$local_dir/engine/editor_data"
 printf 'Additional project dependencies: none\n'
