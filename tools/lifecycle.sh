@@ -15,6 +15,18 @@ describe_path() {
     fi
 }
 
+validate_checkout() {
+    local physical_home
+    physical_home="$(cd -P -- "$HOME" && pwd)" || return 1
+    if [[ "$project_dir" == / || "$project_dir" == "$physical_home" ||
+        ! -f "$project_dir/project.godot" || -L "$project_dir/project.godot" ||
+        ! -f "$project_dir/Launch Dream Simulator.command" || -L "$project_dir/Launch Dream Simulator.command" ]] ||
+        ! /usr/bin/grep -Fxq 'config/name="Dream-Simulator"' "$project_dir/project.godot"; then
+        printf 'Refusing maintenance outside an identifiable Dream-Simulator checkout.\n' >&2
+        return 1
+    fi
+}
+
 safe_targets() {
     local target ancestor
     for target in "$@"; do
@@ -36,7 +48,7 @@ safe_targets() {
 
 remove_targets() {
     local target
-    safe_targets "$@" || return 1
+    validate_checkout && safe_targets "$@" || return 1
     for target in "$@"; do
         if [[ -e "$target" ]]; then
             /bin/rm -r -- "$target" || return 1

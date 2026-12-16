@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/lifecycle.sh"
+validate_checkout
 
 if [[ "$#" -gt 1 || ( "$#" -eq 1 && "$1" != --apply ) ]]; then
     printf 'Usage: %s [--apply]\n' "$0" >&2

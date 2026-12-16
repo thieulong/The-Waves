@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/lifecycle.sh"
+validate_checkout
 
 apply=false
 full=false
@@ -17,12 +18,8 @@ done
 targets=("$local_dir" "$project_dir/.godot" "$project_dir/exports" "$project_dir/build"
     "$project_dir/tmp" "$project_dir/reports-local")
 if $full; then
-    home_dir="$(cd -P -- "$HOME" && pwd)"
     git_root="$(git -C "$project_dir" rev-parse --show-toplevel)"
-    if [[ "$project_dir" == / || "$project_dir" == "$home_dir" ||
-        "$project_dir" != "$git_root" || ! -d "$project_dir/.git" ||
-        ! -f "$project_dir/project.godot" || ! -f "$project_dir/Launch Dream Simulator.command" ]] ||
-        ! /usr/bin/grep -Fxq 'config/name="Dream-Simulator"' "$project_dir/project.godot"; then
+    if [[ "$project_dir" != "$git_root" || ! -d "$project_dir/.git" || -L "$project_dir/.git" ]]; then
         printf 'Refusing full removal outside a standalone Dream-Simulator checkout.\n' >&2
         exit 1
     fi
@@ -33,7 +30,7 @@ if $full; then
     printf 'Full removal deletes the checkout and its Git history.\n'
     changes="$(git -C "$project_dir" status --porcelain)"
     if [[ -n "$changes" ]]; then printf 'WARNING: local changes will be lost.\n%s\n' "$changes"; fi
-    local_commits="$(git -C "$project_dir" log --oneline --branches HEAD --not --remotes)"
+    local_commits="$(git -C "$project_dir" log --oneline --all --not --remotes)"
     if [[ -n "$local_commits" ]]; then
         printf 'WARNING: these commits are absent from local remote-tracking refs (no network check):\n%s\n' "$local_commits"
     fi
