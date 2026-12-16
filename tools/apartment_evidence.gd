@@ -1,7 +1,7 @@
 extends "res://tools/ocean_evidence.gd"
 
 const APARTMENT := preload("res://dreams/the_waves/apartment/apartment.tscn")
-const APARTMENT_OUTPUT := "res://reports-local/m04"
+const APARTMENT_OUTPUT := "res://reports-local/m04_1"
 const ROOM_SHIFT := Vector3.UP * (ApartmentLayout.FLOOR - 18.0)
 const HOLD_END := 80.0 + 195.0 * 0.47 / 25.0 + ApartmentLayout.SURGE_HOLD
 # Observer eye coordinates and targets are world-space, in metres.
@@ -102,14 +102,38 @@ func capture_apartment(output_dir: String) -> void:
 	view_camera.rotation_degrees = Vector3(-90, 0, 0)
 	await save_frame(output_dir.path_join("18-top-down-layout.png"))
 	environment.fog_enabled = saved_fog
-	if output_dir.ends_with("/m04"):
+	if output_dir.ends_with("/m04_1"):
+		view_camera.size = 1210.0
+		view_camera.global_position = Vector3(-15, 680, -298.0)
+		environment.fog_enabled = false
+		await save_frame(output_dir.path_join("20-full-top-down.png"))
+		environment.fog_enabled = saved_fog
 		view_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-		pose([Vector3(-120.4, -11.8, 7.6), Vector3(-129.8, -11.2, -6.7), 71.0])
-		await save_frame(output_dir.path_join("20-commercial-street-and-signs.png"))
-		pose([Vector3(138.0, 0.0, -119.0), Vector3(112.0, -8.1, -220.0), 64.0])
-		await save_frame(output_dir.path_join("21-harbour-and-quays.png"))
-		pose([Vector3(-75.5, 12.0, 29.0), Vector3(-94.0, -12.3, 61.0), 62.0])
-		await save_frame(output_dir.path_join("22-river-and-crossing.png"))
+		world_pose(Vector3(-28.5, 4.1, -27.0), Vector3(-14.0, 4.8, 19.0), 71.0)
+		await save_frame(output_dir.path_join("21-park-and-housing.png"))
+		world_pose(Vector3(-120.4, 6.5, 86.0), Vector3(-147.8, 4.1, 89.0), 72.0)
+		await save_frame(output_dir.path_join("22-commercial-street.png"))
+		world_pose(Vector3(-267.4, 66.0, -885.0), Vector3(-286.0, -1.0, -740.0), 66.0)
+		await save_frame(output_dir.path_join("23-river-and-harbour.png"))
+		world_pose(Vector3(0.0, 82.0, -793.0), Vector3(0.0, 0.0, -926.0), 65.0)
+		await save_frame(output_dir.path_join("24-ordinary-coast.png"))
+		seek(45.0)
+		await save_frame(output_dir.path_join("25-coastal-arrival.png"))
+		world_pose(Vector3(9.0, 91.0, -202.0), Vector3(-16.0, 3.0, -450.0), 67.0)
+		seek(65.0)
+		await save_frame(output_dir.path_join("26-progressive-urban-flooding.png"))
+		world_pose(Vector3(-15.0, 40.0, 21.0), Vector3(6.0, 2.0, -20.0), 67.0)
+		seek(0.0)
+		await save_frame(output_dir.path_join("27-dry-land-under-studio.png"))
+		var waterfront := [Vector3(-0.30, 19.64, -1.79), Vector3(-8.0, 19.01, -110.0), 59.0]
+		pose(waterfront)
+		await save_frame(output_dir.path_join("28-distant-coast-from-studio.png"))
+		seek(35.0)
+		await save_frame(output_dir.path_join("29-wave-beyond-city.png"))
+
+
+func world_pose(eye: Vector3, target: Vector3, fov: float) -> void:
+	pose([eye - ROOM_SHIFT, target - ROOM_SHIFT, fov])
 
 
 func seek(seconds: float, freeze: bool = true) -> void:

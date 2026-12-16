@@ -1,7 +1,6 @@
 extends Node3D
 
 ## Exterior visible from the shared apartment. Positions are in world metres.
-const COAST := 3.55
 const ROAD_CENTER := CoastalLayout.HIGHWAY_X
 const ROAD_HEIGHT := CoastalLayout.ROAD_HEIGHT
 const TRAFFIC_STEP := 0.25
@@ -27,25 +26,20 @@ var asphalt: ShaderMaterial
 var canopy_material: ShaderMaterial
 var wetness: float = 0.0
 var land_footprints: Array[Rect2] = []
+var street_footprints: Array[Rect2] = []
 var traffic_render_time: float = -1.0
 
 
 func _ready() -> void:
-	build_shore()
+	build_apartment_host()
 	build_highway()
-	build_bridge()
 	build_residential()
-	build_ocean_layers()
 	DISTRICTS.new().build(self)
 	flush_batches()
 	build_traffic()
 
 
-func build_shore() -> void:
-	cube("terrain", Vector3(45, -0.45, 239), Vector3(230, 3.4, 470.9), Color("#777970"))
-	cube("seawall", Vector3(18, -0.23, COAST), Vector3(178, 3.20, 0.80), Color("#777771"))
-	cube("promenade", Vector3(12, 0.63, 6.0), Vector3(159, 0.45, 4.8), Color("#9c9685"))
-	cube("terrain", Vector3(56, -0.43, -4.0), Vector3(93, 3.25, 24.5), Color("#8c8c7e"))
+func build_apartment_host() -> void:
 	var floor_y: float = ApartmentLayout.FLOOR
 	cube("concrete", Vector3(0, (floor_y - 0.26) * 0.5, 0),
 		Vector3(6.08, floor_y - 0.26, 6.08), Color("#aaa398"))
@@ -58,10 +52,6 @@ func build_shore() -> void:
 	cube("concrete", Vector3(0, floor_y - 0.26, 0), Vector3(6.32, 0.27, 6.31), Color("#b2a897"))
 	cube("concrete", Vector3(0, floor_y + ApartmentLayout.HEIGHT + 0.18, 0),
 		Vector3(6.36, 0.20, 6.35), Color("#a19a8b"))
-	for index: int in range(18):
-		var x: float = -36.0 + index * 5.3
-		cube("rail", Vector3(x, 1.22, 4.25), Vector3(0.085, 0.78, 0.085), Color("#626b63"))
-	cube("rail", Vector3(9, 1.54, 4.25), Vector3(90, 0.07, 0.09), Color("#73796c"))
 
 
 func build_highway() -> void:
@@ -89,41 +79,14 @@ func build_highway() -> void:
 			cube("fixture", Vector3(x - side * 1.58, ROAD_HEIGHT + 6.25, z), Vector3(0.33, 0.12, 0.29), Color("#c4b796"))
 
 
-func build_bridge() -> void:
-	# The viaduct occupies the western part of the ocean view, leaving the crest axis clear.
-	var start := Vector3(-137.0, 9.5, -108.0)
-	var finish := Vector3(-43.0, 9.5, -196.0)
-	var line: Vector3 = finish - start
-	var axis := Basis.looking_at(line.normalized())
-	# Small headlands and landing slabs anchor the bridge at both ends.
-	for endpoint: Vector3 in [start, finish]:
-		var banking := Vector3(-18.0, 0.0, 5.0) if endpoint == start else Vector3(0.0, 0.0, -19.0)
-		cube("terrain", Vector3(endpoint.x, 2.3, endpoint.z) + banking, Vector3(28.0, 9.5, 26.0), Color("#777d6a"))
-		cube("concrete", Vector3(endpoint.x, 3.3, endpoint.z), Vector3(7.0, 11.8, 9.0), Color("#8e8b7d"))
-		cube("road", endpoint + banking * 0.38, Vector3(6.05, 0.61, banking.length()), Color("#595e58"),
-			Basis.looking_at(banking.normalized()))
-	cube("concrete", (start + finish) * 0.5, Vector3(5.55, 0.68, line.length()), Color("#9e9888"), axis)
-	for sign_value: float in [-1.0, 1.0]:
-		cube("rail", (start + finish) * 0.5 + axis.x * sign_value * 2.54 + Vector3.UP * 0.63,
-			Vector3(0.17, 0.82, line.length()), Color("#687270"), axis)
-	for index: int in range(8):
-		var at: Vector3 = start + line * (index / 7.0)
-		cube("concrete", Vector3(at.x, 3.05, at.z), Vector3(1.58, 12.6, 1.72), Color("#888b83"))
-		cube("concrete", at - Vector3.UP * 0.78, Vector3(5.35, 0.66, 2.25), Color("#99998d"), axis)
-		cube("rail", at + Vector3.UP * 2.34, Vector3(0.09, 4.6, 0.10), Color("#747c7a"))
-
-
 func build_residential() -> void:
-	modern_tower(Vector2(43, -14), Vector2(15, 17), 17, 0)
-	modern_tower(Vector2(45, 10), Vector2(13, 18), 8, 1)
-	modern_tower(Vector2(64, 35), Vector2(16, 19), 23, 2)
-	modern_tower(Vector2(72, -27), Vector2(17, 20), 13, 1)
-	modern_tower(Vector2(89, -5), Vector2(17, 17), 25, 0)
-	modern_tower(Vector2(55, 65), Vector2(16, 18), 11, 1)
-	modern_tower(Vector2(82, 85), Vector2(14, 17), 19, 2)
-	for site: Vector2 in [Vector2(-19, 71), Vector2(-16, 131), Vector2(48, 192), Vector2(-8, 227)]:
-		var height: float = 18.0 + fposmod(site.y, 20.0)
-		cube("distant", Vector3(site.x, height * 0.5 + 1.0, site.y), Vector3(18.0, height, 20.0), Color("#949b93"))
+	modern_tower(Vector2(45, -13), Vector2(15, 17), 17, 0)
+	modern_tower(Vector2(46, 10), Vector2(13, 15), 8, 1)
+	modern_tower(Vector2(65, 39), Vector2(14, 16), 23, 2)
+	modern_tower(Vector2(62, -61), Vector2(15, 16), 13, 1)
+	modern_tower(Vector2(94, -7), Vector2(17, 17), 25, 0)
+	modern_tower(Vector2(52, 62), Vector2(16, 18), 11, 1)
+	modern_tower(Vector2(97, 61), Vector2(14, 17), 19, 2)
 
 
 func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
@@ -170,31 +133,6 @@ func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
 			for side: float in [-1.0, 1.0]:
 				cube("window", Vector3(x, y + 1.55, site.y + side * (size.y * 0.5 - 0.18)),
 					Vector3(size.x / 6.5, 1.92, 0.095), Color("#647b7b").lightened(((bay + floor_index) % 5) * 0.037))
-
-
-func build_ocean_layers() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 68219
-	var west := Color("#6f7566")
-	cube("terrain", Vector3(-49, -1.00, -30), Vector3(65, 3.8, 78), west)
-	cube("seawall", Vector3(-49, 0.12, -69), Vector3(65, 2.9, 1.05), Color("#858274"))
-	cube("terrain", Vector3(112, -1.40, -76), Vector3(133, 4.7, 147), Color("#777e70"))
-	cube("promenade", Vector3(-43, 0.94, -25), Vector3(59, 0.12, 7.5), Color("#aca28b"))
-	for index: int in range(6):
-		var x: float = -22.0 - index * 9.0
-		var z: float = -17.0 - float(index % 3) * 13.0
-		apartment_block(Vector2(x, z), 7.2 + rng.randf_range(0.0, 3.0), 8.6,
-			rng.randi_range(2, 5), Color("#b9aa92").lerp(Color("#949f92"), rng.randf()), rng, true)
-		tree_at(Vector3(x + 2.5, 0.95, -23.0 + (index % 3) * 3.4), 0.8 + rng.randf() * 0.55)
-		tree_at(Vector3(x, 0.95, -53.0 + (index % 2) * 2.7), 0.75 + rng.randf() * 0.44)
-	for index: int in range(7):
-		var x: float = 45.0 + index * 14.0
-		var z: float = -58.0 - (index % 3) * 19.0
-		apartment_block(Vector2(x, z), 11.5, 12.5, rng.randi_range(3, 8),
-			Color("#bdb1a0").lerp(Color("#94a3a0"), rng.randf()), rng, false)
-	var skyline: Vector2 = CoastalLayout.SKYLINE_CENTER
-	cube("terrain", Vector3(skyline.x + 36.0, -2.0, skyline.y), Vector3(192, 5.1, 110), Color("#767e77"))
-	cube("terrain", Vector3(-174.0, -1.4, -269), Vector3(112.0, 5.0, 97.0), Color("#6f786d"))
 
 
 func tree_at(root_position: Vector3, size: float) -> void:
@@ -258,6 +196,9 @@ func apartment_block(site: Vector2, width: float, depth: float, floors: int, pai
 func cube(group: String, position_world: Vector3, size: Vector3, color: Color, orientation: Basis = Basis.IDENTITY) -> void:
 	if group == "terrain":
 		land_footprints.append(Rect2(Vector2(position_world.x, position_world.z) - Vector2(size.x, size.z) * 0.5,
+			Vector2(size.x, size.z)))
+	if group == "road" and orientation == Basis.IDENTITY and is_equal_approx(position_world.y + size.y * 0.5, CoastalLayout.STREET_Y):
+		street_footprints.append(Rect2(Vector2(position_world.x, position_world.z) - Vector2(size.x, size.z) * 0.5,
 			Vector2(size.x, size.z)))
 	if not batches.has(group):
 		batches[group] = []

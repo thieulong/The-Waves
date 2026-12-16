@@ -38,3 +38,7 @@ Delivered in `f23e062`. The studio moved to level 11, received charcoal carpet a
 ## M04 · Living Coastal City
 
 The connected harbour, river crossings, commercial district, inland streets and skyline are implemented and ready for review. Headless and Metal regressions passed. High quality cleared the 1080p target in all ten benchmark cases. The [city report](reports/M04_CITY_REPORT.md) records the desktop playtest, screenshots and video, timings, storage and limitations. The rooftop and ship remain reserved for future milestones. M05 requires separate authorisation.
+
+## M04.1 · Continuous city correction
+
+M04 (`536ba2d`) and M03.1 (`f23e062`) received technical acceptance. The new mainland, road network, parks and relocated river are implemented and have passed all four existing headless and graphical suites. The apartment remains on its accepted calibration and measured 29.9% sustained coverage. The [city report](reports/M04_1_CITY_REFINEMENT_REPORT.md) contains matched evidence and 1080p timing. The oldest city and the new harbour remain primarily exterior scenery. Next, build the second observer on the reserved roof, connect it to the same live state, and validate local crest protection, overflow and switching.

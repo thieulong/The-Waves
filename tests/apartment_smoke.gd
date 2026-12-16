@@ -67,12 +67,47 @@ func test_city_layout(apartment: Node3D) -> void:
 	var coast: Node3D = apartment.coast
 	var river_center: float = (CoastalLayout.RIVER_WEST + CoastalLayout.RIVER_EAST) * 0.5
 	var river_open: bool = true
-	var west_bank: bool = false
-	for parcel: Rect2 in coast.land_footprints:
-		for z: float in [-39.0, 22.0, 106.0, 244.0]:
-			river_open = river_open and not parcel.has_point(Vector2(river_center, z))
-		west_bank = west_bank or parcel.has_point(Vector2(CoastalLayout.RIVER_WEST - 8.0, 83.0))
-	check(river_open and west_bank, "open river corridor and west bank connect to the harbour")
+	for z: float in [-920.0, -857.0, -665.0, -432.0]:
+		river_open = river_open and not covers(coast.land_footprints, Vector2(river_center, z))
+	check(river_open and covers(coast.land_footprints, Vector2(river_center, -380.0))
+		and covers(coast.land_footprints, Vector2(CoastalLayout.RIVER_WEST - 8.0, -600.0)),
+		"river connects to the distant harbour with continuous banks and an inland head")
+	var city_dry: bool = true
+	var state: OceanState = apartment.ocean_state
+	# Bound each ordinary component at the top of the supported swell slider.
+	var max_swell: float = state.amplitudes.dot(Vector4.ONE + 0.25 * state.steepness) * 1.8
+	for x: int in range(-190, 200, 11):
+		for z: int in range(-900, 175, 11):
+			city_dry = city_dry and covers(coast.land_footprints, Vector2(x, z))
+	check(city_dry and CoastalLayout.GROUND_Y > state.sea_level + max_swell
+		and CoastalLayout.COAST_Z <= -800.0 and not covers(coast.land_footprints, Vector2(0, -920)),
+		"continuous mainland keeps the apartment and nearby streets above ordinary water")
+	var connected: bool = true
+	for x: float in [-113.0, -70.0, -30.0, -10.0, 34.0, 79.0, 114.0, 159.0]:
+		for z: int in range(-360, 460, 2):
+			connected = connected and covers(coast.street_footprints, Vector2(x, z))
+	for x: int in range(-240, 355, 2):
+		for z: float in [-370.0, 470.0]:
+			connected = connected and covers(coast.street_footprints, Vector2(x, z))
+	var overlaps: bool = false
+	for i: int in range(coast.street_footprints.size()):
+		for j: int in range(i + 1, coast.street_footprints.size()):
+			var first: Rect2 = coast.street_footprints[i]
+			var second: Rect2 = coast.street_footprints[j]
+			overlaps = overlaps or first.intersection(second).get_area() > 0.004
+	check(connected and not overlaps and CoastalLayout.STREET_Y > CoastalLayout.GROUND_Y,
+		"local streets form connected intersections without overlapping asphalt")
+	state.reset()
+	state.trigger_tsunami()
+	var coast_arrival: float = inundation_time(state, CoastalLayout.COAST_Z + 8.0)
+	var middle_arrival: float = inundation_time(state, -440.0)
+	var apartment_arrival: float = inundation_time(state, 0.0)
+	print("Street water arrival, coast / middle / apartment: %.1f / %.1f / %.1f s" % [
+		coast_arrival, middle_arrival, apartment_arrival])
+	check(coast_arrival >= 30.0 and coast_arrival + 15.0 < middle_arrival
+		and middle_arrival + 15.0 < apartment_arrival,
+		"shared water progressively covers coastal, middle and inland streets")
+	state.reset()
 	var signs: int = 0
 	for child: Node in coast.get_children():
 		if child is Label3D and not child.text.is_empty():
@@ -80,6 +115,21 @@ func test_city_layout(apartment: Node3D) -> void:
 	check(signs >= 12, "both commercial districts have authored shop signs")
 	check(coast.canopy_material != null and coast.asphalt != null,
 		"city foliage and asphalt materials are present")
+
+
+func covers(footprints: Array[Rect2], point: Vector2) -> bool:
+	for footprint: Rect2 in footprints:
+		if footprint.grow(0.0005).has_point(point):
+			return true
+	return false
+
+
+func inundation_time(state: OceanState, z: float) -> float:
+	for step: int in range(180):
+		var seconds: float = step * 0.5
+		if state.elevation_at(Vector2(0.0, z), seconds) > CoastalLayout.STREET_Y:
+			return seconds
+	return -1.0
 
 
 func has_above_water_environment(apartment: Node3D) -> bool:

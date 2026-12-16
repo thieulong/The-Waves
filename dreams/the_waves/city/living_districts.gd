@@ -1,161 +1,304 @@
 extends RefCounted
 
-## City geometry authored around the observation sightlines. Detail is concentrated
-## along the two waterfronts and the first blocks beside the apartment.
+## Dry land and streets share stated elevations. The only cut in the mainland
+## is the river, well west of the apartment and terminating inland at -381 m.
+const WEST := -410.0
+const EAST := 413.0
+const NORTH := 508.0
+const HALF_ROAD := 3.3
+const WALK := 1.24
+const WEST_AXES := [-241.0, -198.0, -155.0, -113.0, -70.0, -30.0, -10.0]
+const EAST_AXES := [34.0, 79.0, 114.0, 159.0, 205.0, 251.0, 304.0, 357.0]
+const CROSS_AXES := [-370.0, -309.0, -256.0, -197.0, -141.0, -84.0, -36.0, 23.0,
+	82.0, 144.0, 205.0, 268.0, 332.0, 397.0, 470.0]
+const WATERFRONT_AXES := [-842.0, -761.0, -674.0, -594.0, -515.0, -438.0, -370.0]
+
 var city: Node3D
 
 
 func build(blockout: Node3D) -> void:
 	city = blockout
-	build_river()
-	build_coastal_connectors()
-	build_near_neighborhood()
-	build_waterfront_blocks()
-	build_commercial()
-	build_harbour()
-	build_inland()
-	build_towers()
+	build_mainland()
+	build_local_network()
+	build_waterfront()
+	build_blocks()
 
 
-func build_river() -> void:
+func build_mainland() -> void:
+	var west_bank: float = CoastalLayout.RIVER_WEST
+	var east_bank: float = CoastalLayout.RIVER_EAST
+	var mouth: float = CoastalLayout.COAST_Z
+	var head: float = CoastalLayout.RIVER_INLAND_Z
+	land(WEST, west_bank, mouth, head)
+	land(east_bank, EAST, mouth, head)
+	land(WEST, EAST, head, NORTH)
+	# Quay caps remain on solid land and the full river surface connects to sea.
+	for bank: float in [west_bank, east_bank]:
+		var offset: float = -1.5 if bank == west_bank else 1.5
+		city.cube("promenade", Vector3(bank + offset, CoastalLayout.GROUND_Y + 0.10, (mouth + head) * 0.5),
+			Vector3(2.9, 0.20, head - mouth), Color("#a39a86"))
+	for z: float in [-766.0, -575.0]:
+		waterfront_crossing(z)
+	var berth: Vector2 = CoastalLayout.MOORING_RESERVATION
+	city.cube("promenade", Vector3(berth.x, 1.18, berth.y), Vector3(7.8, 0.4, 37.0), Color("#94836a"))
+	for index: int in range(5):
+		city.cube("rail", Vector3(berth.x - 3.2, 1.65, berth.y - 14.0 + index * 7.0),
+			Vector3(0.26, 1.2, 0.26), Color("#55564c"))
+	for index: int in range(4):
+		var x: float = -180.0 + index * 30.0
+		city.cube("promenade", Vector3(x, 1.3, mouth - 12), Vector3(11.0, 1.55, 25.0), Color("#9e9482"))
+
+
+func land(x0: float, x1: float, z0: float, z1: float) -> void:
+	# Adjacent slabs have matching edges and top elevation, so they obscure the
+	# normal swells and expose the same continuous surface when inundated.
+	var bottom := -8.0
+	var top: float = CoastalLayout.GROUND_Y
+	city.cube("terrain", Vector3((x0 + x1) * 0.5, (bottom + top) * 0.5, (z0 + z1) * 0.5),
+		Vector3(x1 - x0, top - bottom, z1 - z0), Color("#85877a"))
+
+
+func build_local_network() -> void:
+	build_grid(WEST_AXES, CROSS_AXES)
+	build_grid(EAST_AXES, CROSS_AXES)
+	for z: float in [CROSS_AXES.front(), CROSS_AXES.back()]:
+		# These cross streets connect the two parallel networks beyond the
+		# highway ends. Highway access uses deliberate height transitions.
+		road_x(WEST_AXES.back() + HALF_ROAD, EAST_AXES.front() - HALF_ROAD, z)
+	main_connector(-370.0 + HALF_ROAD, CoastalLayout.HIGHWAY_START)
+	main_connector(CoastalLayout.HIGHWAY_END, 470.0 - HALF_ROAD)
+	city.cube("concrete", Vector3(CoastalLayout.HIGHWAY_X, (CoastalLayout.GROUND_Y + CoastalLayout.ROAD_HEIGHT - 0.39) * 0.5,
+		(CoastalLayout.HIGHWAY_START + CoastalLayout.HIGHWAY_END) * 0.5),
+		Vector3(CoastalLayout.HIGHWAY_WIDTH - 0.4, CoastalLayout.ROAD_HEIGHT - 0.39 - CoastalLayout.GROUND_Y,
+			CoastalLayout.HIGHWAY_LENGTH), Color("#8a8576"))
+	for z: float in [-327.0, -287.0, -226.0, -167.0, -110.0, -62.0, 1.0, 60.0, 119.0, 182.0, 248.0]:
+		for side: float in [-1.0, 1.0]:
+			var x: float = CoastalLayout.HIGHWAY_X + side * 12.05
+			planter(Vector2(x, z), Vector2(1.8, 4.6), 0.88 + fposmod(absf(z), 7.0) * 0.05)
+
+
+func build_grid(xs: Array, zs: Array, first_row_exists: bool = false, last_row_exists: bool = false) -> void:
+	for row: int in range(zs.size()):
+		var z: float = zs[row]
+		if not (row == 0 and first_row_exists or row == zs.size() - 1 and last_row_exists):
+			for i: int in range(xs.size()):
+				var x: float = xs[i]
+				paving(Vector2(x, z), Vector2.ONE * HALF_ROAD * 2.0)
+				if i > 0:
+					road_x(xs[i - 1] + HALF_ROAD, x - HALF_ROAD, z)
+		if row == 0:
+			continue
+		for x: float in xs:
+			road_z(zs[row - 1] + HALF_ROAD, z - HALF_ROAD, x)
+	for i: int in range(xs.size() - 1):
+		for j: int in range(zs.size() - 1):
+			var start := Vector2(xs[i] + HALF_ROAD, zs[j] + HALF_ROAD)
+			var end := Vector2(xs[i + 1] - HALF_ROAD, zs[j + 1] - HALF_ROAD)
+			pavement(Rect2(start, Vector2(end.x - start.x, WALK)))
+			pavement(Rect2(Vector2(start.x, end.y - WALK), Vector2(end.x - start.x, WALK)))
+			pavement(Rect2(Vector2(start.x, start.y + WALK), Vector2(WALK, end.y - start.y - 2.0 * WALK)))
+			pavement(Rect2(Vector2(end.x - WALK, start.y + WALK), Vector2(WALK, end.y - start.y - 2.0 * WALK)))
+
+
+func paving(at: Vector2, size: Vector2) -> void:
+	city.cube("road", Vector3(at.x, CoastalLayout.STREET_Y - 0.09, at.y),
+		Vector3(size.x, 0.18, size.y), Color("#505653"))
+
+
+func pavement(area: Rect2) -> void:
+	var center: Vector2 = area.get_center()
+	city.cube("promenade", Vector3(center.x, CoastalLayout.STREET_Y + 0.04, center.y),
+		Vector3(area.size.x, 0.20, area.size.y), Color("#aaa28e"))
+
+
+func road_x(from: float, to: float, z: float) -> void:
+	paving(Vector2((from + to) * 0.5, z), Vector2(to - from, 2.0 * HALF_ROAD))
+	for index: int in range(1, int((to - from) / 9.0)):
+		road_line(Vector2(from + 9.0 * index, z), Vector2(2.45, 0.095))
+
+
+func road_z(from: float, to: float, x: float) -> void:
+	paving(Vector2(x, (from + to) * 0.5), Vector2(2.0 * HALF_ROAD, to - from))
+	for index: int in range(1, int((to - from) / 9.0)):
+		road_line(Vector2(x, from + 9.0 * index), Vector2(0.095, 2.45))
+
+
+func road_line(at: Vector2, size: Vector2) -> void:
+	city.cube("marking", Vector3(at.x, CoastalLayout.STREET_Y + 0.011, at.y),
+		Vector3(size.x, 0.017, size.y), Color("#c6c2a9"))
+
+
+func main_connector(start_z: float, end_z: float) -> void:
+	var south: bool = start_z < 0.0
+	var start := Vector3(CoastalLayout.HIGHWAY_X, CoastalLayout.STREET_Y if south else CoastalLayout.ROAD_HEIGHT, start_z)
+	var end := Vector3(CoastalLayout.HIGHWAY_X, CoastalLayout.ROAD_HEIGHT if south else CoastalLayout.STREET_Y, end_z)
+	var delta: Vector3 = end - start
+	var axis := Basis.looking_at(delta.normalized())
+	var width: float = CoastalLayout.HIGHWAY_WIDTH
+	city.cube("road", (start + end) * 0.5 - axis.y * 0.45, Vector3(width, 0.90, delta.length()), Color("#46504c"), axis)
+	for offset: float in [-7.0, -3.45, 0.0, 3.45, 7.0]:
+		city.cube("marking", (start + end) * 0.5 + axis.y * 0.015 + Vector3.RIGHT * offset,
+			Vector3(0.115, 0.02, delta.length() - 0.7), Color("#c3bea3"), axis)
+
+
+func waterfront_crossing(z: float) -> void:
 	var west: float = CoastalLayout.RIVER_WEST
 	var east: float = CoastalLayout.RIVER_EAST
-	var middle: float = (west + east) * 0.5
-	var mouth: float = CoastalLayout.RIVER_MOUTH_Z
-	var inland: float = CoastalLayout.RIVER_INLAND_Z
-	var length: float = inland - mouth
-	var center_z: float = (inland + mouth) * 0.5
-	city.cube("terrain", Vector3(west - 69.0, -0.65, center_z), Vector3(138.0, 3.6, length), Color("#737d6b"))
-	city.cube("terrain", Vector3(east + 12.0, -0.42, center_z + 15.5),
-		Vector3(24, 3.2, length - 36.0), Color("#78806c"))
-	for x: float in [west, east]:
-		city.cube("concrete", Vector3(x, -0.24, center_z), Vector3(0.92, 3.2, length), Color("#9c9b88"))
-		city.cube("promenade", Vector3(x + (-2.2 if x == west else 2.2), 1.23, center_z),
-			Vector3(3.65, 0.22, length), Color("#9a9685"))
-		city.cube("rail", Vector3(x, 1.69, center_z), Vector3(0.10, 0.15, length - 1.0), Color("#6d7467"))
-		for index: int in range(floori((length - 5.0) / 5.0)):
-			city.cube("rail", Vector3(x, 1.57, mouth + 2.0 + index * 5.0),
-				Vector3(0.10, 0.70, 0.11), Color("#6d7467"))
-	for crossing: float in [63.0, 161.0]:
-		secondary_x(-140.0, -47.0, crossing, 6.1, 2.18)
-		for side: float in [-1.0, 1.0]:
-			city.cube("concrete", Vector3(middle, 2.50, crossing + side * 3.18),
-				Vector3(27, 0.65, 0.23), Color("#b2ab99"))
-		city.cube("concrete", Vector3(middle, 0.13, crossing), Vector3(2.4, 4.0, 5.8), Color("#8c8b7a"))
-	var mooring: Vector2 = CoastalLayout.MOORING_RESERVATION
-	city.cube("promenade", Vector3(mooring.x, 1.32, mooring.y), Vector3(6.0, 0.27, 32.0), Color("#7c7561"))
-	for index: int in range(7):
-		city.cube("rail", Vector3(west + 0.5, 1.32, 11.0 + index * 4.2), Vector3(0.28, 1.35, 0.28), Color("#4e5450"))
-
-
-func build_coastal_connectors() -> void:
-	# Connect the outer western headland back into the older district. The port
-	# causeway and the west shore stay outside the central incoming-wave corridor.
-	city.cube("terrain", Vector3(-171, -1.38, -133), Vector3(60, 4.05, 211), Color("#747d6b"))
-	city.cube("concrete", Vector3(-141.3, 0.18, -135), Vector3(1.05, 3.16, 207), Color("#9b9581"))
-	secondary_z(-147.2, -234, -20, 5.8)
-	for index: int in range(7):
-		var z: float = -33.0 - index * 28.0
-		city.tree_at(Vector3(-143.7, 1.13, z), 1.15 + (index % 3) * 0.26)
-		city.cube("concrete", Vector3(-157.2, 4.9, z - 5.0), Vector3(12.0, 7.2, 12.5), Color("#9c9b87"))
-		city.cube("roof", Vector3(-157.2, 8.70, z - 5.0), Vector3(12.4, 0.42, 12.9), Color("#777263"))
-	city.cube("concrete", Vector3(18.0, 0.62, -20.3), Vector3(22.3, 3.75, 37.4), Color("#938e7e"))
-	secondary_x(18.0, 73.0, -33.0, 5.9, 2.65)
-	ramp_between(Vector3(-8.0, 1.44, 111.0), Vector3(7.3, 2.65, 89.0))
-	ramp_between(Vector3(46.3, 1.44, 171.0), Vector3(28.7, 2.65, 191.0))
-
-
-func ramp_between(start: Vector3, finish: Vector3) -> void:
-	var delta: Vector3 = finish - start
-	var basis := Basis.looking_at(delta.normalized())
-	var center: Vector3 = (start + finish) * 0.5
-	city.cube("road", center - Vector3.UP * 0.12,
-		Vector3(3.9, 0.24, delta.length()), Color("#454a47"), basis)
+	var center: float = (west + east) * 0.5
+	paving(Vector2(center, z), Vector2(east - west, 2.0 * HALF_ROAD))
 	for side: float in [-1.0, 1.0]:
-		city.cube("concrete", center + basis.x * side * 1.94 + Vector3.UP * 0.22,
-			Vector3(0.24, 0.43, delta.length()), Color("#aaa492"), basis)
+		city.cube("concrete", Vector3(center, 1.16, z + side * 2.82),
+			Vector3(east - west, 1.36, 0.52), Color("#8b8576"))
+		city.cube("rail", Vector3(center, 2.31, z + side * 3.2),
+			Vector3(east - west, 0.79, 0.16), Color("#726b5b"))
+	for x: float in [center - 8.0, center + 8.0]:
+		city.cube("concrete", Vector3(x, 0.0, z), Vector3(1.25, 3.8, 4.0), Color("#9a9582"))
 
 
-func build_near_neighborhood() -> void:
-	secondary_x(-72, -16, -52, 6.0)
-	secondary_x(-72, -15, 4, 5.0)
-	secondary_z(-15, -57, 55, 5.1)
-	for index: int in range(8):
-		var x: float = -22.2 - index * 6.65
-		var z: float = -57.0 + float(index % 2)
-		shophouse(Vector2(x, z), index, index < 5)
-		city.tree_at(Vector3(x + 2.7, 0.96, -47.7), 0.72 + float(index % 3) * 0.19)
-	for index: int in range(13):
-		var z: float = 5.0 + index * 7.0
-		city.tree_at(Vector3(-8.6, 0.97, z), 1.03 + float(index % 4) * 0.17)
-		city.cube("terrain", Vector3(-8.6, 1.08, z), Vector3(3.15, 0.27, 2.12), Color("#777a5a"))
-		if index % 2 == 0:
-			streetlight(Vector3(-11.0, 1.10, z + 1.8), 4.8, -1.0)
-	city.cube("promenade", Vector3(-9.7, 1.09, 47.0), Vector3(4.9, 0.19, 90), Color("#aaa695"))
-	for index: int in range(6):
-		var z: float = 16.0 + index * 8.4
-		city.cube("fixture", Vector3(-10.35, 1.29, z), Vector3(0.46, 0.36, 1.48), Color("#7b6a50"))
-		city.cube("rail", Vector3(-10.35, 1.21, z), Vector3(0.37, 0.45, 0.18), Color("#52594e"))
-
-
-func build_waterfront_blocks() -> void:
-	# Two low built peninsulas frame the water and leave the incoming axis open.
+func build_waterfront() -> void:
+	var quays := [-386.0, -346.0, -306.0]
+	var core := [-241.0, -155.0, -70.0, -10.0]
+	var coast_east := [34.0, 114.0, 205.0, 304.0, 357.0]
+	build_grid(quays, [-845.0, -766.0, -673.0, -575.0, -475.0, -400.0])
+	build_grid(core, WATERFRONT_AXES, false, true)
+	build_grid(coast_east, WATERFRONT_AXES, false, true)
+	road_x(-306.0 + HALF_ROAD, CoastalLayout.RIVER_WEST, -766.0)
+	road_x(-306.0 + HALF_ROAD, CoastalLayout.RIVER_WEST, -575.0)
+	for z: float in [-766.0, -575.0]:
+		road_x(CoastalLayout.RIVER_EAST, -241.0 - HALF_ROAD, z)
+	# Distant waterfront and skyline are solid low-detail silhouettes.
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 48119
-	city.cube("terrain", Vector3(48, -1.1, -45.0), Vector3(62.0, 4.05, 63.0), Color("#798067"))
-	city.cube("concrete", Vector3(17.3, 0.33, -46.0), Vector3(0.8, 3.25, 61.0), Color("#a6a08d"))
-	city.cube("promenade", Vector3(20.1, 1.02, -46.0), Vector3(4.75, 1.0, 60.0), Color("#aaa18c"))
-	secondary_z(25.0, -71.0, -17.0, 4.8)
-	for index: int in range(6):
-		var z: float = -25 - index * 8.1
-		city.tree_at(Vector3(22, 1.56, z), 0.77 + (index % 3) * 0.28)
-		var site := Vector2(33.2 + (index % 2) * 11.8, z)
-		if index % 2 == 0:
-			shophouse(site, 9 + index, index % 4 == 0)
-		else:
-			var paint: Color = Color("#b4a795").lerp(Color("#83918f"), rng.randf() * 0.7)
-			city.apartment_block(site, 7.8, 9.2, 3 + (index % 3), paint, rng, true)
-	city.cube("terrain", Vector3(-54, -1.07, -84.0), Vector3(40, 4.0, 30.0), Color("#777e67"))
-	city.cube("promenade", Vector3(-53, 1.26, -94), Vector3(38.0, 0.8, 3.2), Color("#9f9b83"))
-	for index: int in range(4):
-		var x: float = -40.0 - index * 8.2
-		shophouse(Vector2(x, -81.5), 18 + index, index < 2)
-		city.tree_at(Vector3(x - 2.5, 1.43, -88.4), 0.92 + (index % 2) * 0.24)
-		streetlight(Vector3(x, 1.55, -94), 4.2, 1.0)
-
-	# Narrow intermediate building bands in front of the remote headlands.
-	city.cube("terrain", Vector3(-91.0, -1.30, -203.0), Vector3(45.0, 4.05, 65.0), Color("#838975"))
-	city.cube("terrain", Vector3(92.0, -1.20, -279.0), Vector3(53.0, 4.0, 46.0), Color("#7c8470"))
-	for index: int in range(6):
-		var side: float = 1.0 if index < 3 else -1.0
-		var pos := Vector2(side * (73.0 + float(index % 3) * 16.2), -275.0 if side > 0.0 else -205.0)
-		office_tower(pos, 11.5, 28.0 + float(index % 4) * 9.5, index + 27)
+	rng.seed = 67011
+	for row: int in range(WATERFRONT_AXES.size() - 1):
+		var z: float = (WATERFRONT_AXES[row] + WATERFRONT_AXES[row + 1]) * 0.5
+		for index: int in range(27):
+			var x: float = -225.0 + index * 22.2
+			if close_to_axis(x, core, 12.3) or close_to_axis(x, coast_east, 12.3):
+				continue
+			if z < -630.0 and x > -103.0 and x < -24.0:
+				coastal_green(Vector2(x, z))
+				continue
+			var span: float = absf(x - 6.0)
+			var height: float = rng.randf_range(8.0, 28.0) if span < 39.0 else rng.randf_range(12.0, 47.0)
+			distant_building(Vector2(x, z + rng.randf_range(-13.0, 13.0)), height, rng)
+	for index: int in range(27):
+		var x: float = -236.0 + 22.0 * index
+		if x > -109.0 and x < -28.0:
+			coastal_green(Vector2(x, -882.0))
+			continue
+		var prominent: bool = x < -109.0 or x > 53.0
+		var height: float = rng.randf_range(26.0, 67.0) if prominent else rng.randf_range(6.0, 14.0)
+		distant_building(Vector2(x, -881.0 + rng.randf_range(-12.0, 8.0)), height, rng)
 
 
-func build_commercial() -> void:
-	secondary_z(-123, -31, 153, 8.0)
-	secondary_z(-151, -21, 151, 6.0)
-	secondary_x(-169, -104, -20, 5.5)
-	secondary_x(-180, -104, 20, 6.2)
-	secondary_x(-178, -104, 92, 6.6)
+func coastal_green(at: Vector2) -> void:
+	city.cube("lawn", Vector3(at.x, 1.82, at.y), Vector3(13.0, 0.12, 21.0), Color("#78876c"))
+	for side: float in [-1.0, 1.0]:
+		city.tree_at(Vector3(at.x + side * 5.0, 1.89, at.y + side * 4.0), 0.78)
+
+
+func close_to_axis(value: float, axes: Array, tolerance: float) -> bool:
+	for axis: float in axes:
+		if absf(value - axis) < tolerance:
+			return true
+	return false
+
+
+func distant_building(site: Vector2, height: float, rng: RandomNumberGenerator) -> void:
+	var width: float = rng.randf_range(11.0, 19.0)
+	var depth: float = rng.randf_range(10.0, 17.0)
+	var tone := Color("#b0ad9d").lerp(Color("#758988"), rng.randf())
+	var base: float = CoastalLayout.GROUND_Y
+	city.cube("distant", Vector3(site.x, base + height * 0.5, site.y), Vector3(width, height, depth), tone)
+	city.cube("roof", Vector3(site.x + width * 0.12, base + height + 1.3, site.y),
+		Vector3(width * 0.56, 2.6, depth * 0.61), tone.darkened(0.12))
+	for index: int in range(int(height / 5.5)):
+		city.cube("window", Vector3(site.x, base + 3.9 + index * 5.5, site.y + depth * 0.5 + 0.017),
+			Vector3(width * 0.81, 1.75, 0.052), tone.darkened(0.41))
+
+
+func build_blocks() -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 19731107
-	for row: int in range(3):
-		for frontage: int in range(8):
-			var x: float = -109.0 - frontage * 7.5
-			var z: float = -10.0 + row * 23.0
-			shophouse(Vector2(x, z), frontage + row * 7, row < 2 and frontage % 2 == 0)
+	rng.seed = 250617
+	fill_blocks(WEST_AXES, rng)
+	fill_blocks(EAST_AXES, rng)
+	park(Rect2(-26.5, -25.0, 12.0, 39.0))
+	for z: float in [-60.5, -46.0, -23.0, -12.6, 14.0, 34.5, 58.0, 74.0]:
+		var height: int = 3 if z < 16.0 else 4 + int(absf(z)) % 4
+		var tone := Color("#c1b5a0").lerp(Color("#99a69e"), rng.randf())
+		city.apartment_block(Vector2(-0.8, z), 7.1, 8.1, height, tone, rng, true)
+		planter(Vector2(3.82, z + 2.7), Vector2(1.45, 2.1), 0.82)
+	for i: int in range(6):
+		var x: float = -153.0 + i * 7.1
+		shophouse(Vector2(x, 91.0), i, true)
+		shophouse(Vector2(x, 133.0), i + 8, i % 2 == 0)
+	# A lower lane of old residences sits in front of the reserved rooftop.
+	for i: int in range(3):
+		shophouse(Vector2(124.0 + 9.0 * i, 70.0), 5 + i, true)
+
+
+func fill_blocks(axes: Array, rng: RandomNumberGenerator) -> void:
+	for column: int in range(axes.size() - 1):
+		for row: int in range(CROSS_AXES.size() - 1):
+			var start := Vector2(axes[column] + 6.5, CROSS_AXES[row] + 7.0)
+			var end := Vector2(axes[column + 1] - 6.5, CROSS_AXES[row + 1] - 7.0)
+			var site := Rect2(start, end - start)
+			var center: Vector2 = site.get_center()
+			if site.size.x < 15.0 or end.x <= -10.0 and start.x >= -30.0:
+				continue
+			if center.x > -155.0 and center.x < -110.0 and center.y > 82.0 and center.y < 144.0:
+				continue
+			if center.x > 34.0 and center.x < 114.0 and center.y > -84.0 and center.y < 82.0:
+				residential_garden(site)
+				continue
+			if center.x > 114.0 and center.x < 159.0 and center.y > 82.0 and center.y < 144.0:
+				continue
+			if center.x > 114.0 and center.x < 159.0 and center.y > 23.0 and center.y < 82.0:
+				continue
+			if (column + row * 2) % 11 == 2 or (center.x < -35.0 and center.x > -74.0 and absf(center.y) < 9.0):
+				park(site)
+				continue
+			var near: bool = absf(center.x) < 164.0 and absf(center.y) < 155.0
+			var height_limit: int = 5 if center.x > -32.0 and center.x < 159.0 and center.y < -34.0 else 10
+			for side: float in [-1.0, 1.0]:
+				var pos: Vector2 = center + Vector2(rng.randf_range(-2.3, 2.3), side * site.size.y * 0.25)
+				var size := Vector2(rng.randf_range(10.0, 14.2), rng.randf_range(10.0, 15.0))
+				if near:
+					var color := Color("#c4b7a1").lerp(Color("#9eaaa6"), rng.randf())
+					city.apartment_block(pos, size.y, size.x, rng.randi_range(3, height_limit), color, rng, absf(center.y) < 70.0)
+				else:
+					distant_building(pos, rng.randf_range(9.0, height_limit * 3.1), rng)
+			planter(Vector2(start.x - 0.55, center.y), Vector2(2, 3), 0.95 + rng.randf() * 0.22)
+			if (row + column) % 3 == 0 and near:
+				streetlight(Vector3(end.x + 0.9, CoastalLayout.GROUND_Y, start.y + 2.0), 4.9, 1.0)
+
+
+func residential_garden(site: Rect2) -> void:
+	for side: float in [-1.0, 1.0]:
+		var z: float = site.get_center().y + side * site.size.y * 0.33
+		planter(Vector2(site.position.x - 0.9, z), Vector2(1.82, 2.7), 0.97 + fposmod(absf(z), 11.0) * 0.04)
+		planter(Vector2(site.end.x + 0.9, z), Vector2(1.82, 2.7), 0.97 + fposmod(absf(z), 11.0) * 0.04)
+
+
+func park(site: Rect2) -> void:
+	var center: Vector2 = site.get_center()
+	city.cube("lawn", Vector3(center.x, 1.83, center.y), Vector3(site.size.x, 0.14, site.size.y), Color("#7a8565"))
+	pavement(Rect2(center.x - 0.90, site.position.y, 1.8, site.size.y))
+	for side: float in [-1.0, 1.0]:
 		for index: int in range(4):
-			var x: float = -141.0 - index * 14.1
-			var z: float = 66.0 + row * 28 + rng.randf_range(-4, 4)
-			city.apartment_block(Vector2(x, z), 12.1, 11.6, rng.randi_range(5, 13),
-				Color("#a8a592").lerp(Color("#88918b"), rng.randf() * 0.7), rng)
-	for index: int in range(15):
-		var z: float = -10.0 + index * 9.9
-		streetlight(Vector3(-120.1, 1.15, z), 5.8, 1.0)
-		if index % 3 == 1:
-			city.tree_at(Vector3(-147.4, 1.15, z), 1.2 + float(index % 4) * 0.16)
+			var z: float = site.position.y + (index + 0.5) * site.size.y / 4.0
+			var x: float = center.x + side * (site.size.x * 0.34 + sin(z) * 0.78)
+			city.tree_at(Vector3(x, 1.90, z), 0.82 + fposmod(absf(z), 9.0) * 0.085)
+			city.cube("canopy", Vector3(x + 1.2, 2.23, z - 1.5), Vector3(1.55, 0.70, 1.4), Color("#657551"))
+		var x: float = center.x + side * 1.64
+		city.cube("fixture", Vector3(x, 2.43, center.y), Vector3(0.51, 0.15, 1.75), Color("#8b7052"))
+		for leg: float in [-0.59, 0.59]:
+			city.cube("rail", Vector3(x, 2.18, center.y + leg), Vector3(0.39, 0.40, 0.12), Color("#5b5a4c"))
 
+
+func planter(at: Vector2, size: Vector2, scale: float) -> void:
+	city.cube("lawn", Vector3(at.x, 1.88, at.y), Vector3(size.x, 0.24, size.y), Color("#748161"))
+	city.tree_at(Vector3(at.x, 1.98, at.y), scale)
 
 func shophouse(site: Vector2, index: int, featured: bool) -> void:
 	var paints := [Color("#a9957b"), Color("#ad9f88"), Color("#b1b4a1"), Color("#9a9e88"),
@@ -165,7 +308,7 @@ func shophouse(site: Vector2, index: int, featured: bool) -> void:
 	var height: float = 6.50 + float(index % 3) * 2.85
 	var depth: float = 9.25 + float(index % 2) * 1.20
 	var front: float = site.y + depth * 0.5
-	var base: float = 1.23
+	var base: float = CoastalLayout.GROUND_Y
 	city.cube("concrete", Vector3(site.x, base + height / 2.0, site.y), Vector3(width, height, depth), walls)
 	for side: float in [-1.0, 1.0]:
 		city.cube("concrete", Vector3(site.x + (width / 2.0 - 0.15) * side, base + 1.38, front + 0.43),
@@ -241,126 +384,6 @@ func signboard(title: String, at: Vector3, size: Vector2, lit: bool) -> void:
 		for side: float in [-1.0, 1.0]:
 			city.cube("signage", at + Vector3(0, side * size.y * 0.45, 0.075),
 				Vector3(size.x * 0.95, 0.035, 0.032), Color("#ca7370"))
-
-
-func build_harbour() -> void:
-	# East waterfront and connected skyline peninsula. Keep the central horizon open.
-	city.cube("terrain", Vector3(156, -0.8, -231), Vector3(53, 3.95, 211), Color("#747d71"))
-	city.cube("terrain", Vector3(172, -1.07, -115), Vector3(25, 4.20, 121), Color("#778071"))
-	city.cube("concrete", Vector3(127.7, 0.42, -230.0), Vector3(1.25, 3.35, 210), Color("#a39c89"))
-	city.cube("promenade", Vector3(130.8, 1.29, -230.0), Vector3(4.9, 0.28, 207), Color("#9a9382"))
-	secondary_z(141, -322, -92, 6.4)
-	for index: int in range(12):
-		var z: float = -111.0 - index * 17.4
-		streetlight(Vector3(133.6, 1.36, z), 5.8, -1.0)
-		if index % 2 == 0:
-			city.tree_at(Vector3(136.5, 1.35, z), 1.30)
-	for index: int in range(6):
-		var z: float = -129.0 - index * 24.0
-		var x: float = 155.0 + float(index % 2) * 16.6
-		city.cube("concrete", Vector3(x, 4.7, z), Vector3(12.8, 7.2, 15.0), Color("#9b9684"))
-		city.cube("roof", Vector3(x, 8.50, z), Vector3(13.2, 0.54, 15.6), Color("#716c5e"))
-	for index: int in range(3):
-		var z: float = -163.0 - index * 39.0
-		city.cube("promenade", Vector3(114.2, 1.15, z), Vector3(29.6, 1.45, 6.8), Color("#817b69"))
-		harbour_crane(Vector3(108.0, 1.8, z), index)
-
-
-func harbour_crane(base: Vector3, kind: int) -> void:
-	var paint: Color = [Color("#94805f"), Color("#895b4d"), Color("#9d987a")][kind]
-	for side: float in [-1.0, 1.0]:
-		city.cube("rail", base + Vector3(0, 6.2, side * 1.25), Vector3(0.34, 12.4, 0.34), paint)
-		city.cube("rail", base + Vector3(-3.65, 6.5, side * 1.25), Vector3(8.0, 0.29, 0.25), paint,
-			Basis(Vector3.FORWARD, -0.47))
-	city.cube("rail", base + Vector3(-4.8, 11.9, 0.0), Vector3(10.1, 0.32, 3.10), paint)
-	city.cube("rail", base + Vector3(-9.57, 8.7, 0.0), Vector3(0.041, 6.0, 0.042), Color("#474d48"))
-
-
-func build_inland() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 41672
-	for row: int in range(5):
-		var z: float = 105.0 + row * 61.0
-		secondary_x(-77, 5.6, z, 6.0)
-		secondary_x(30.4, 142, z, 6.0)
-		for index: int in range(6):
-			var x: float = -66.0 + index * 31.2
-			if absf(x - CoastalLayout.HIGHWAY_X) < 15.0:
-				continue
-			var site := Vector2(x, z + 20.0 + rng.randf_range(-3.0, 4.0))
-			if row <= 1:
-				city.apartment_block(site, 12.0, 13.0, rng.randi_range(5, 13),
-					Color("#b5ad9a").lerp(Color("#8d9d96"), rng.randf()), rng, row == 0)
-			else:
-				var h: float = rng.randf_range(14, 46)
-				city.cube("distant", Vector3(site.x, h * 0.5 + 1.3, site.y), Vector3(14.4, h, 16.0), Color("#8f9a94"))
-			city.tree_at(Vector3(x - 5.3, 1.13, z + 4.6), 1.25)
-			city.tree_at(Vector3(x + 4.4, 1.13, z + 4.6), 1.08)
-	city.modern_tower(CoastalLayout.ROOFTOP_RESERVATION, Vector2(16, 18), 14, 1)
-
-
-func build_towers() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 64423
-	for index: int in range(14):
-		var side: float = -1.0 if index % 4 == 0 else 1.0
-		var site: Vector2 = Vector2(0.0, 0.0)
-		if side > 0.0:
-			site = Vector2(78 + index * 9.3, -357 + rng.randf_range(-23, 18))
-		else:
-			site = Vector2(-133 - index * 5.35, -256 + rng.randf_range(-19, 13))
-		var width: float = rng.randf_range(11.5, 17.0)
-		var height: float = rng.randf_range(35, 95)
-		office_tower(site, width, height, index)
-
-
-func office_tower(site: Vector2, width: float, h: float, kind: int) -> void:
-	var palette: Array[Color] = [Color("#667c81"), Color("#969790"), Color("#8f8e85"),
-		Color("#7a8891"), Color("#7f8278"), Color("#4e646e")]
-	var color: Color = palette[kind % palette.size()]
-	var y: float = 1.3
-	var shell: float = h * (0.84 if kind % 4 == 1 else 1.0)
-	city.cube("window", Vector3(site.x, y + shell * 0.50, site.y), Vector3(width, shell, width * 0.88), color)
-	if shell < h:
-		city.cube("window", Vector3(site.x - width * 0.14, y + (shell + h) * 0.5, site.y),
-			Vector3(width * 0.69, h - shell, width * 0.62), color.lightened(0.07))
-		city.cube("concrete", Vector3(site.x, y + shell, site.y),
-			Vector3(width + 0.21, 0.31, width * 0.91), color.lightened(0.10))
-	city.cube("concrete", Vector3(site.x, y + 4.0, site.y), Vector3(width * 1.24, 8.0, width * 1.19), color.lightened(0.15))
-	for side: float in [-1.0, 1.0]:
-		city.cube("concrete", Vector3(site.x + side * width * 0.42, y + shell * 0.50, site.y + width * 0.451),
-			Vector3(0.55, shell, 0.52), color.lightened(0.16))
-	for floor_index: int in range(2, int(shell / 4.0)):
-		city.cube("concrete", Vector3(site.x, y + floor_index * 4.0, site.y + width * 0.445),
-			Vector3(width + 0.28, 0.33, 0.39), color.lightened(0.13))
-	for bay: int in [-2, -1, 0, 1, 2]:
-		city.cube("rail", Vector3(site.x + bay * width * 0.17, y + shell * 0.50, site.y + width * 0.445),
-			Vector3(0.085, shell * 0.91, 0.21), color.darkened(0.35))
-	city.cube("concrete", Vector3(site.x, y + h + 0.2, site.y), Vector3(width * 1.03, 0.41, width * 0.96), color.lightened(0.12))
-	city.cube("distant", Vector3(site.x + 0.7, y + h + 2.58, site.y), Vector3(width * 0.61, 5.0 + (kind % 3), width * 0.58), color)
-	if kind % 3 == 0:
-		for side: float in [-1.0, 1.0]:
-			city.cube("rail", Vector3(site.x + width * 0.25 * side, y + h + 8.0, site.y),
-				Vector3(0.22, 12, 0.22), color.lightened(0.12))
-
-
-func secondary_x(first: float, last: float, z: float, width: float, top: float = 1.44) -> void:
-	city.cube("road", Vector3((first + last) * 0.5, top - 0.07, z), Vector3(last - first, 0.14, width), Color("#454a48"))
-	for side: float in [-1.0, 1.0]:
-		city.cube("promenade", Vector3((first + last) * 0.5, top + 0.055, z + side * (width * 0.5 + 0.45)),
-			Vector3(last - first, 0.18, 0.88), Color("#a49a87"))
-		for index: int in range(1, int((last - first) / 10.0)):
-			city.cube("marking", Vector3(first + index * 10.0, top + 0.019, z + side * 0.12),
-				Vector3(2.9, 0.022, 0.067), Color("#bcb9a2"))
-
-
-func secondary_z(x: float, first: float, last: float, width: float) -> void:
-	city.cube("road", Vector3(x, 1.36, (first + last) * 0.5), Vector3(width, 0.14, last - first), Color("#464c49"))
-	for side: float in [-1.0, 1.0]:
-		city.cube("promenade", Vector3(x + side * (width * 0.5 + 0.43), 1.49, (first + last) * 0.5),
-			Vector3(0.84, 0.16, last - first), Color("#a59a85"))
-	for index: int in range(1, int((last - first) / 10.0)):
-		city.cube("marking", Vector3(x, 1.45, first + index * 10.0), Vector3(0.08, 0.022, 2.8), Color("#bcb9a2"))
 
 
 func streetlight(base: Vector3, height: float, outward: float) -> void:
