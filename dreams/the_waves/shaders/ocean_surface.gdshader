@@ -1,0 +1,95 @@
+shader_type spatial;
+render_mode unshaded, fog_disabled, shadows_disabled;
+
+#include "res://dreams/the_waves/shaders/ocean_waves.gdshaderinc"
+#include "res://dreams/the_waves/shaders/ocean_atmosphere.gdshaderinc"
+
+uniform sampler2D opaque_color : hint_screen_texture, repeat_disable, filter_linear;
+uniform sampler2D opaque_depth : hint_depth_texture, repeat_disable, filter_nearest;
+uniform float wind = 0.55;
+uniform float clarity = 0.72;
+uniform int quality = 1;
+
+varying vec3 water_world;
+varying vec2 wave_gradient;
+
+void vertex() {
+	vec3 position_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 surface = ocean_surface(position_world.xz);
+	VERTEX.y += surface.x - position_world.y;
+	water_world = vec3(position_world.x, surface.x, position_world.z);
+	wave_gradient = surface.yz;
+}
+
+vec2 ripple(vec2 position_xz, vec2 direction, float scale, float speed) {
+	vec2 across = vec2(-direction.y, direction.x);
+	float phase = dot(position_xz, direction) * scale - sim_time * speed
+		+ 1.25 * sin(dot(position_xz, across) * scale * 0.21 + sim_time * 0.81);
+	float resolved = 1.0 - smoothstep(0.65, 2.8, fwidth(phase));
+	return direction * cos(phase) * resolved;
+}
+
+float scene_view_depth(vec2 uv, mat4 inverse_projection) {
+	float depth = texture(opaque_depth, uv).r;
+	vec4 point = inverse_projection * vec4(uv * 2.0 - 1.0, depth, 1.0);
+	return -point.z / max(point.w, 0.00001);
+}
+
+void fragment() {
+	vec3 eye = CAMERA_POSITION_WORLD - water_world;
+	float distance_to_eye = length(eye);
+	vec3 direction_to_eye = eye / max(distance_to_eye, 0.001);
+	float ripple_fade = 1.0 - smoothstep(25.0, 110.0, distance_to_eye);
+	vec2 detail = ripple(water_world.xz, vec2(0.80, 0.60), 5.1, 5.5)
+		+ ripple(water_world.xz, vec2(0.33, 0.944), 8.1, 6.4) * 0.57;
+	if (quality > 0) {
+		detail += ripple(water_world.xz, vec2(-0.67, 0.74), 13.5, 7.8) * 0.42;
+	}
+	if (quality > 1) {
+		detail += ripple(water_world.xz, vec2(0.97, -0.24), 21.5, 9.2) * 0.26;
+	}
+	float roughness = mix(0.035, 0.18, wind);
+	vec2 gradient = wave_gradient
+		+ detail * ripple_fade * mix(0.010, 0.105, wind);
+	vec3 normal = normalize(vec3(-gradient.x, 1.0, -gradient.y));
+	vec3 reflected = reflect(-direction_to_eye, normal);
+	reflected.y = abs(reflected.y);
+	vec3 sky_reflection = mix(ocean_sky(reflected, true) * 0.84, horizon_color() * 0.87, roughness * 1.8);
+	float facing = max(dot(normal, direction_to_eye), 0.0);
+	float fresnel = 0.0204 + 0.9796 * pow(1.0 - facing, 5.0);
+
+	vec3 depth_color = vec3(0.012, 0.095, 0.178);
+	vec3 shallow_color = vec3(0.022, 0.29, 0.33);
+	vec3 transmitted = mix(depth_color, shallow_color, 0.18 + facing * 0.24);
+	// At long range, use body colour instead of sampling mostly sky and far geometry.
+	if (distance_to_eye < 145.0) {
+		float surface_depth = -VERTEX.z;
+		float backing_depth = scene_view_depth(SCREEN_UV, INV_PROJECTION_MATRIX);
+		float water_path = max(backing_depth - surface_depth, 0.0)
+			* distance_to_eye / max(surface_depth, 0.01);
+		vec2 refracted_uv = SCREEN_UV;
+		if (quality > 0 && water_path < 25.0) {
+			vec3 view_normal = (VIEW_MATRIX * vec4(normal, 0.0)).xyz;
+			vec2 distorted = clamp(SCREEN_UV + view_normal.xy * 0.010
+				* smoothstep(0.05, 1.8, water_path), vec2(0.001), vec2(0.999));
+			float distorted_depth = scene_view_depth(distorted, INV_PROJECTION_MATRIX);
+			if (distorted_depth > surface_depth + 0.10 && abs(distorted_depth - backing_depth) < 5.0) {
+				refracted_uv = distorted;
+			}
+		}
+		vec3 extinction = vec3(0.74, 0.255, 0.145) * mix(2.1, 0.49, clarity);
+		vec3 transmittance = exp(-extinction * min(water_path, 80.0));
+		vec3 color_below = texture(opaque_color, refracted_uv).rgb;
+		vec3 filtered = color_below * transmittance + transmitted * (1.0 - transmittance);
+		transmitted = mix(filtered, transmitted, smoothstep(80.0, 145.0, distance_to_eye));
+	}
+
+	vec3 water = mix(transmitted, sky_reflection, fresnel);
+	// Broad, cloud-filtered glint aligned with the sky's brighter region.
+	vec3 light_direction = normalize(vec3(-0.46, 0.54, -0.70));
+	float glint = pow(max(dot(normal, normalize(direction_to_eye + light_direction)), 0.0),
+		mix(520.0, 75.0, wind));
+	water += vec3(0.16, 0.17, 0.16) * glint * (1.0 - cloud_coverage * 0.55);
+	float haze = 1.0 - exp(-distance_to_eye * 0.0023);
+	ALBEDO = mix(water, horizon_color(), haze);
+}

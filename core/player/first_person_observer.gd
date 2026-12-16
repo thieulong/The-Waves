@@ -53,3 +53,8 @@ func reset_observer() -> void:
 	camera.rotation.x = spawn_pitch
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
+
+func set_spawn_pose(pose: Transform3D, pitch: float) -> void:
+	spawn_transform = pose
+	spawn_pitch = pitch
+	reset_observer()

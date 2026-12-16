@@ -2,7 +2,7 @@
 
 Godot 4, GDScript and GPU shaders form the native runtime. The reference machine is an Apple M3 Pro with 36 GB of unified memory. Forward+ over Metal is the M00 macOS baseline. Blender and procedural generation are options for later milestones where they reduce authoring effort or asset footprint.
 
-The current entry scene is `laboratories/foundation/foundation.tscn`. The scene owns test geometry, lighting, sky and the spawn. `core/player/` provides reusable observer controls and `core/ui/` holds the FPS and keyboard display. The static platform uses scene-authored collision matching its deck and four parapets. Input actions are configured centrally, and movement speed, mouse sensitivity and pitch range are scene-tunable. Mouse capture is opt-in and releases on focus loss. Reset restores the scene-authored pose and clears observer velocity.
+The default entry scene is `laboratories/ocean/ocean_lab.tscn`. The original `laboratories/foundation/foundation.tscn` remains available for regression checks. Each scene owns its test geometry, lighting, sky and spawn layout. `core/player/` provides reusable observer controls and `core/ui/` holds the FPS and keyboard display. The static platform uses scene-authored collision matching its deck and four parapets. Input actions are configured centrally, and movement speed, mouse sensitivity and pitch range are scene-tunable. Mouse capture is opt-in and releases on focus loss. Reset restores the scene-authored pose and clears observer velocity.
 
 The reserved `dreams/the_waves/` tree groups locations, world scenes, shaders, water and assets. `core/` is for reusable player, simulation, environment, audio and UI code. `shared_assets/` is for cross-dream assets, `laboratories/` for isolated development scenes, `tools/` for automation and `tests/` for validation. Empty directories use tracked placeholders. Introduce runtime boundaries as features require them.
 
@@ -24,3 +24,13 @@ Use a hybrid approximation suited to the dream and target hardware. Global 3D fl
 ## Local toolchain
 
 `tools/setup.sh` installs the pinned, verified Apple Silicon Godot bundle under `.local/engine/`. The launcher and smoke runner prefer that executable. Godot's supported self-contained editor marker sits beside the signed bundle. Project logs and script temporary output use `.local/runtime/`. The macOS backend stores runtime `user://` data in Application Support, including shader caches. Register the exact project directory and leave the shared Godot parent untouched. See the [dependency register](DEPENDENCIES.md).
+
+## M01 ocean
+
+`OceanState` is a scene-owned water service. It exposes time, pause, base sea elevation, displacement, normal and world-space elevation for an X/Z position and explicit timestamp. Four directional, harmonically sharpened swells use deep-water dispersion for phase speed. The model moves vertices vertically, which makes world-space evaluation direct. The two decks share the state and switch camera spawn independently of simulation time.
+
+An indexed polar grid has closely spaced inner rings and widening outer rings. Each successive ring connects to the previous one. Shorter wave terms fade earlier toward the outer mesh. The CPU sampler and GPU wave include share the attenuation ranges, phases and derivative convention. GPU rasterisation approximates the continuous function between vertices. Wind adds shader-only surface ripples. These visual normal details are outside the physical sampler.
+
+Water treats the sky reflection, screen-space transmitted light and in-water scattering separately. The shader uses Schlick Fresnel, reverse-Z depth reconstruction, Beer–Lambert attenuation and bounded screen-space distortion. It uses directional sky colour sampling, with reduced detail in the reflection, and a far-distance blend to the horizon colour. The forward opaque buffer supplies refraction samples. This design can only refract visible opaque geometry and is subject to screen bounds and disocclusion.
+
+The physics clock advances at the normal Godot physics rate, drives waves and the tiled cloud layers, and resets explicitly. The sky and its reflection use a shared cloud sample time quantised to eighth-second intervals. For M02, extend the elevation query with event contributions in world space. Differentiating the phase yields vertical motion over time. Horizontal flow requires a separate model.

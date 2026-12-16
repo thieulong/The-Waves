@@ -27,3 +27,7 @@ No Blender, standalone export templates or additional tools were installed. Proj
 | `./tools/uninstall.sh --remove-project` | Preview complete checkout removal, including local changes and Git history. Reviews remote-tracking refs available locally. Add `--apply` only after reviewing the listed paths and backing up anything needed |
 
 Close Godot before applying a clean or uninstall. Save any local evidence worth keeping elsewhere before cleanup. Lifecycle scripts never contact or delete the remote repository.
+
+## M01 evidence
+
+`reports-local/m01/` contains locally generated screenshots, performance logs and an H.264 preview. Recreate the captures with the commands in the M01 report. Capture and benchmarking use the pinned Godot runtime. Video encoding used the Mac’s pre-existing FFmpeg 9.0.2 on PATH, an optional shared tool outside the project installation. No new tools were installed for M01.

@@ -15,3 +15,5 @@ Each milestone ends with a runnable implementation, documented test evidence and
 | M07 · Unified simulation | Shared timeline, ocean event, three perspectives, reset and adjustable parameters | Switch perspectives mid-event and verify preservation of state, consistent elevations and reproducible reset |
 | M08 · Immersion and polish | Audio, atmospheric polish, quality controls and profiling | Review the protected observation experience and measure frame rate and memory across viewpoints and water effects |
 | M09 · macOS release | Standalone macOS application | Run the release on target hardware without the editor. Verify launch, controls, export size and runtime performance |
+
+M00 and M00.1 are complete. M01 is implemented and awaiting Paul’s aesthetic review. M02 requires new authorisation.

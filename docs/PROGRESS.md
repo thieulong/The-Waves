@@ -14,3 +14,7 @@ See the [M00 foundation report](reports/M00_FOUNDATION_REPORT.md) for results, m
 ## M00.1 · Installation and lifecycle
 
 Paul verified physical launch and movement in M00. The maintenance checkpoint is complete. Project-local Godot and the lifecycle scripts are verified, with the original external app retained pending removal authorisation. See [installation isolation](reports/M00_1_ISOLATION_REPORT.md).
+
+## M01 · Ocean Laboratory
+
+The ocean lab is the default. It includes moving directional swells, wind-driven ripples, depth-dependent transmission and refraction, a moving cloudy sky, and two protected observation decks. Panel, clock, state sampling and shader regression checks passed. Rendered screenshots and a motion clip are stored locally. See [the M01 ocean report](reports/M01_OCEAN_REPORT.md). Aesthetic review is pending and M02 requires authorisation.

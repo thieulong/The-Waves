@@ -28,3 +28,30 @@ du -sk .godot /Applications/Godot.app
 | Export size | Unmeasured because M00 used the development runtime and created no export |
 
 The run used the idle M00 lab and reached the refresh cap. Frame-time distributions, GPU headroom, and performance under water and city loads remain unmeasured. Use the same camera and resolution for future comparisons and record a representative uncapped run alongside the normal V-Sync run.
+
+## M01 measured · 17 December 2026
+
+Godot 4.8 Forward+ / Metal 4.0 on the 14-core M3 Pro. The profiling harness disabled canvas stretch so the 1920 × 1080 logical window also produced a **1920 × 1080 read-back framebuffer**. Low used a 70% 3D scale (approximately 1344 × 756), and Medium and High used full resolution. Each case spent 1.2 seconds warming up and at least 3 seconds sampling. Stress runs set wind to 95% and swell to 1.75×.
+
+| View and preset | V-Sync FPS | Frame p50 / p95 | GPU p50 | V-Sync disabled FPS |
+| --- | ---: | ---: | ---: | ---: |
+| Near · Low | 75.5 | 13.37 / 15.35 ms | 3.47 ms | 75.6 |
+| Near · Medium | 75.2 | 13.28 / 14.82 ms | 4.61 ms | 76.2 |
+| Near · High | 75.6 | 13.35 / 14.40 ms | 4.71 ms | 75.7 |
+| Elevated · Low | 75.5 | 13.32 / 14.98 ms | 3.66 ms | 76.2 |
+| Elevated · Medium | 75.3 | 13.37 / 16.53 ms | 4.91 ms | 75.7 |
+| Elevated · High | 75.6 | 13.30 / 15.40 ms | 5.50 ms | 76.1 |
+| Near · High stress | 75.6 | 13.26 / 14.85 ms | 8.38 ms | 76.1 |
+| Elevated · High stress | 75.7 | 13.27 / 14.71 ms | 8.56 ms | 75.7 |
+
+Godot reported V-Sync mode 0 in the disabled run, but delivery still clustered around the 75 Hz display cadence. The GPU timings give a separate view of rendering cost. In that run, GPU medians were 3.94–5.48 ms and total frame p95 was 14.26–19.54 ms across the eight cases. These are short laboratory samples. They leave long-session, thermally saturated and shared-city performance open.
+
+Peak process RSS was 324,796,416 bytes (309.8 MiB) with V-Sync and 322,764,800 bytes (307.8 MiB) with it disabled. The separate macOS peak memory footprints were 946,423,104 bytes (902.6 MiB) and 944,801,088 bytes (901.0 MiB). Neither value is a dedicated GPU memory measurement.
+
+```sh
+/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/ocean_evidence.gd -- --benchmark
+/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --disable-vsync --script res://tools/ocean_evidence.gd -- --benchmark
+./tools/disk_usage.sh
+```
+
+The working checkout including the local engine and visual evidence was about 134 MiB after capture cleanup, and about 264 MiB including the retained external M00 app and registered external artifacts. M01 contains no standalone export. See the [ocean report](reports/M01_OCEAN_REPORT.md) for the footprint breakdown.

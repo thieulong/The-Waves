@@ -8,8 +8,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
-	var scene: PackedScene = load(main_scene)
+	var scene: PackedScene = load("res://laboratories/foundation/foundation.tscn")
 	if scene == null:
 		printerr("FAIL: main scene did not load")
 		quit(1)

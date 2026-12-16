@@ -1,0 +1,409 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://laboratories/ocean/ocean_lab.gd" id="1"]
+[ext_resource type="Script" path="res://dreams/the_waves/water/ocean_state.gd" id="2"]
+[ext_resource type="Script" path="res://dreams/the_waves/water/ocean_surface.gd" id="3"]
+[ext_resource type="Script" path="res://core/player/first_person_observer.gd" id="4"]
+[ext_resource type="Script" path="res://core/ui/lab_display.gd" id="5"]
+[ext_resource type="Shader" path="res://dreams/the_waves/shaders/ocean_surface.gdshader" id="6"]
+[ext_resource type="Shader" path="res://dreams/the_waves/shaders/ocean_sky.gdshader" id="7"]
+
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+resource_local_to_scene = true
+shader = ExtResource("7")
+
+[sub_resource type="Sky" id="Sky"]
+resource_local_to_scene = true
+radiance_size = 3
+process_mode = 3
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Environment"]
+resource_local_to_scene = true
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.86, 0.94, 1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.62
+
+[sub_resource type="ShaderMaterial" id="Water"]
+resource_local_to_scene = true
+shader = ExtResource("6")
+
+[sub_resource type="CapsuleShape3D" id="ObserverCapsule"]
+radius = 0.32
+height = 1.8
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.043, 0.075, 0.098, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.43, 0.58, 0.65, 0.60)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StandardMaterial3D" id="DeckMaterial"]
+albedo_color = Color(0.39, 0.42, 0.42, 1)
+roughness = 0.94
+
+[sub_resource type="BoxMesh" id="DeckMesh"]
+material = SubResource("DeckMaterial")
+size = Vector3(8, 0.45, 5)
+
+[sub_resource type="BoxShape3D" id="DeckCollider"]
+size = Vector3(8, 0.45, 5)
+
+[sub_resource type="StandardMaterial3D" id="LongRailMaterial"]
+albedo_color = Color(0.3, 0.36, 0.36, 1)
+roughness = 0.94
+
+[sub_resource type="BoxMesh" id="LongRailMesh"]
+material = SubResource("LongRailMaterial")
+size = Vector3(8, 0.84, 0.2)
+
+[sub_resource type="BoxShape3D" id="LongRailCollider"]
+size = Vector3(8, 0.84, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="ShortRailMaterial"]
+albedo_color = Color(0.3, 0.36, 0.36, 1)
+roughness = 0.94
+
+[sub_resource type="BoxMesh" id="ShortRailMesh"]
+material = SubResource("ShortRailMaterial")
+size = Vector3(0.2, 0.84, 4.6)
+
+[sub_resource type="BoxShape3D" id="ShortRailCollider"]
+size = Vector3(0.2, 0.84, 4.6)
+
+[sub_resource type="StandardMaterial3D" id="ShoalMaterial"]
+albedo_color = Color(0.72, 0.69, 0.5, 1)
+roughness = 0.94
+
+[sub_resource type="BoxMesh" id="ShoalMesh"]
+material = SubResource("ShoalMaterial")
+size = Vector3(9, 1.0, 7)
+
+[sub_resource type="StandardMaterial3D" id="LimestoneMaterial"]
+albedo_color = Color(0.66, 0.69, 0.61, 1)
+roughness = 0.94
+
+[sub_resource type="BoxMesh" id="LimestoneMesh"]
+material = SubResource("LimestoneMaterial")
+size = Vector3(2.8, 0.36, 1.6)
+
+[sub_resource type="StandardMaterial3D" id="SlateMaterial"]
+albedo_color = Color(0.19, 0.26, 0.27, 1)
+roughness = 0.94
+
+[sub_resource type="BoxMesh" id="SlateMesh"]
+material = SubResource("SlateMaterial")
+size = Vector3(1.25, 0.24, 1.25)
+
+[node name="OceanLab" type="Node3D"]
+script = ExtResource("1")
+
+[node name="OceanState" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="CloudFilteredLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-42, -25, 0)
+light_color = Color(0.91, 0.94, 1, 1)
+light_energy = 0.55
+light_angular_distance = 14.0
+shadow_enabled = true
+directional_shadow_max_distance = 35.0
+
+[node name="Ocean" type="MeshInstance3D" parent="." node_paths=PackedStringArray("state")]
+cast_shadow = 0
+material_override = SubResource("Water")
+script = ExtResource("3")
+state = NodePath("../OceanState")
+
+[node name="NearSpawn" type="Marker3D" parent="."]
+position = Vector3(0, 2.62, -1.51)
+
+[node name="ElevatedSpawn" type="Marker3D" parent="."]
+position = Vector3(2, 18.92, 15.49)
+rotation_degrees = Vector3(0, 10.0, 0)
+
+[node name="Observer" type="CharacterBody3D" parent="."]
+script = ExtResource("4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Observer"]
+shape = SubResource("ObserverCapsule")
+
+[node name="Camera3D" type="Camera3D" parent="Observer"]
+position = Vector3(0, 0.70, 0)
+fov = 70.0
+far = 3300.0
+current = true
+
+[node name="NearPlatform" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.47, 0)
+
+[node name="Deck" type="MeshInstance3D" parent="NearPlatform"]
+position = Vector3(0, 0, 0)
+mesh = SubResource("DeckMesh")
+
+[node name="DeckCollision" type="CollisionShape3D" parent="NearPlatform"]
+position = Vector3(0, 0, 0)
+shape = SubResource("DeckCollider")
+
+[node name="North" type="MeshInstance3D" parent="NearPlatform"]
+position = Vector3(0, 0.645, -2.4)
+mesh = SubResource("LongRailMesh")
+
+[node name="NorthCollision" type="CollisionShape3D" parent="NearPlatform"]
+position = Vector3(0, 0.645, -2.4)
+shape = SubResource("LongRailCollider")
+
+[node name="South" type="MeshInstance3D" parent="NearPlatform"]
+position = Vector3(0, 0.645, 2.4)
+mesh = SubResource("LongRailMesh")
+
+[node name="SouthCollision" type="CollisionShape3D" parent="NearPlatform"]
+position = Vector3(0, 0.645, 2.4)
+shape = SubResource("LongRailCollider")
+
+[node name="East" type="MeshInstance3D" parent="NearPlatform"]
+position = Vector3(3.9, 0.645, 0)
+mesh = SubResource("ShortRailMesh")
+
+[node name="EastCollision" type="CollisionShape3D" parent="NearPlatform"]
+position = Vector3(3.9, 0.645, 0)
+shape = SubResource("ShortRailCollider")
+
+[node name="West" type="MeshInstance3D" parent="NearPlatform"]
+position = Vector3(-3.9, 0.645, 0)
+mesh = SubResource("ShortRailMesh")
+
+[node name="WestCollision" type="CollisionShape3D" parent="NearPlatform"]
+position = Vector3(-3.9, 0.645, 0)
+shape = SubResource("ShortRailCollider")
+
+[node name="ElevatedPlatform" type="StaticBody3D" parent="."]
+position = Vector3(2, 17.77, 17)
+
+[node name="Deck" type="MeshInstance3D" parent="ElevatedPlatform"]
+position = Vector3(0, 0, 0)
+mesh = SubResource("DeckMesh")
+
+[node name="DeckCollision" type="CollisionShape3D" parent="ElevatedPlatform"]
+position = Vector3(0, 0, 0)
+shape = SubResource("DeckCollider")
+
+[node name="North" type="MeshInstance3D" parent="ElevatedPlatform"]
+position = Vector3(0, 0.645, -2.4)
+mesh = SubResource("LongRailMesh")
+
+[node name="NorthCollision" type="CollisionShape3D" parent="ElevatedPlatform"]
+position = Vector3(0, 0.645, -2.4)
+shape = SubResource("LongRailCollider")
+
+[node name="South" type="MeshInstance3D" parent="ElevatedPlatform"]
+position = Vector3(0, 0.645, 2.4)
+mesh = SubResource("LongRailMesh")
+
+[node name="SouthCollision" type="CollisionShape3D" parent="ElevatedPlatform"]
+position = Vector3(0, 0.645, 2.4)
+shape = SubResource("LongRailCollider")
+
+[node name="East" type="MeshInstance3D" parent="ElevatedPlatform"]
+position = Vector3(3.9, 0.645, 0)
+mesh = SubResource("ShortRailMesh")
+
+[node name="EastCollision" type="CollisionShape3D" parent="ElevatedPlatform"]
+position = Vector3(3.9, 0.645, 0)
+shape = SubResource("ShortRailCollider")
+
+[node name="West" type="MeshInstance3D" parent="ElevatedPlatform"]
+position = Vector3(-3.9, 0.645, 0)
+mesh = SubResource("ShortRailMesh")
+
+[node name="WestCollision" type="CollisionShape3D" parent="ElevatedPlatform"]
+position = Vector3(-3.9, 0.645, 0)
+shape = SubResource("ShortRailCollider")
+
+[node name="SandBed" type="MeshInstance3D" parent="."]
+position = Vector3(3.7, -2.2, -8.3)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("ShoalMesh")
+
+[node name="LimestoneA" type="MeshInstance3D" parent="."]
+position = Vector3(4.3, -1.53, -6.9)
+rotation_degrees = Vector3(0, 13, 0)
+mesh = SubResource("LimestoneMesh")
+
+[node name="SlateA" type="MeshInstance3D" parent="."]
+position = Vector3(2.2, -1.58, -7.0)
+rotation_degrees = Vector3(0, -18, 0)
+mesh = SubResource("SlateMesh")
+
+[node name="LimestoneB" type="MeshInstance3D" parent="."]
+position = Vector3(2.25, -1.59, -9.2)
+rotation_degrees = Vector3(0, -12, 0)
+mesh = SubResource("LimestoneMesh")
+
+[node name="SlateB" type="MeshInstance3D" parent="."]
+position = Vector3(6.1, -1.58, -9.0)
+rotation_degrees = Vector3(0, 25, 0)
+mesh = SubResource("SlateMesh")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="DevelopmentDisplay" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 12.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.09, 0.12, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+script = ExtResource("5")
+
+[node name="Shortcuts" type="Label" parent="HUD"]
+unique_name_in_owner = true
+offset_left = 16.0
+offset_top = 38.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.09, 0.12, 1)
+theme_override_constants/outline_size = 5
+
+[node name="Controls" type="PanelContainer" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = 18.0
+offset_right = -18.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Rows" type="VBoxContainer" parent="HUD/Controls"]
+theme_override_constants/separation = 11
+
+[node name="TitleRow" type="HBoxContainer" parent="HUD/Controls/Rows"]
+
+[node name="Title" type="Label" parent="HUD/Controls/Rows/TitleRow"]
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 21
+text = "Ocean controls"
+
+[node name="Close" type="Button" parent="HUD/Controls/Rows/TitleRow"]
+unique_name_in_owner = true
+text = " Close "
+
+[node name="Sliders" type="GridContainer" parent="HUD/Controls/Rows"]
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 11
+columns = 3
+
+[node name="WindLabel" type="Label" parent="HUD/Controls/Rows/Sliders"]
+text = "Wind"
+
+[node name="Wind" type="HSlider" parent="HUD/Controls/Rows/Sliders"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(125, 25)
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="WindValue" type="Label" parent="HUD/Controls/Rows/Sliders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 0)
+horizontal_alignment = 2
+
+[node name="SwellLabel" type="Label" parent="HUD/Controls/Rows/Sliders"]
+text = "Swell"
+
+[node name="Swell" type="HSlider" parent="HUD/Controls/Rows/Sliders"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(125, 25)
+min_value = 0.0
+max_value = 1.8
+step = 0.01
+
+[node name="SwellValue" type="Label" parent="HUD/Controls/Rows/Sliders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 0)
+horizontal_alignment = 2
+
+[node name="ClarityLabel" type="Label" parent="HUD/Controls/Rows/Sliders"]
+text = "Water clarity"
+
+[node name="Clarity" type="HSlider" parent="HUD/Controls/Rows/Sliders"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(125, 25)
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="ClarityValue" type="Label" parent="HUD/Controls/Rows/Sliders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 0)
+horizontal_alignment = 2
+
+[node name="CloudLabel" type="Label" parent="HUD/Controls/Rows/Sliders"]
+text = "Cloud cover"
+
+[node name="Cloud" type="HSlider" parent="HUD/Controls/Rows/Sliders"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(125, 25)
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="CloudValue" type="Label" parent="HUD/Controls/Rows/Sliders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 0)
+horizontal_alignment = 2
+
+[node name="QualityRow" type="HBoxContainer" parent="HUD/Controls/Rows"]
+
+[node name="Label" type="Label" parent="HUD/Controls/Rows/QualityRow"]
+size_flags_horizontal = 3
+text = "Graphics quality"
+
+[node name="Quality" type="OptionButton" parent="HUD/Controls/Rows/QualityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(152, 0)
+
+[node name="ViewRow" type="HBoxContainer" parent="HUD/Controls/Rows"]
+
+[node name="Label" type="Label" parent="HUD/Controls/Rows/ViewRow"]
+size_flags_horizontal = 3
+text = "Observation point"
+
+[node name="View" type="OptionButton" parent="HUD/Controls/Rows/ViewRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(152, 0)
+
+[node name="Actions" type="HBoxContainer" parent="HUD/Controls/Rows"]
+theme_override_constants/separation = 10
+
+[node name="Pause" type="Button" parent="HUD/Controls/Rows/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "Pause water"
+
+[node name="Reset" type="Button" parent="HUD/Controls/Rows/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "Reset defaults"
