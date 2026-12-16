@@ -44,8 +44,8 @@ func run() -> void:
 	check(is_equal_approx(state.displacement_at(sample, 3.4).y, start - state.sea_level),
 		"displacement and world-space elevation agree")
 	var surface_arrays: Array = ocean.mesh.surface_get_arrays(0)
-	check(surface_arrays[Mesh.ARRAY_VERTEX].size() == 23809
-		and surface_arrays[Mesh.ARRAY_INDEX].size() == 142272, "indexed ocean mesh topology is present")
+	check(surface_arrays[Mesh.ARRAY_VERTEX].size() == 1 + ocean.SECTORS * ocean.RINGS
+		and surface_arrays[Mesh.ARRAY_INDEX].size() == ocean.SECTORS * (6 * ocean.RINGS - 3), "indexed ocean mesh topology is present")
 
 	press_key(KEY_P)
 	var paused_time: float = state.sim_time

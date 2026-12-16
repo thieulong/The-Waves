@@ -1,3 +1,5 @@
+#include "res://dreams/the_waves/shaders/tsunami_profile.gdshaderinc"
+
 uniform vec2 directions[4];
 uniform vec4 wave_numbers;
 uniform vec4 frequencies;
@@ -10,7 +12,7 @@ uniform float sea_level;
 uniform float sim_time;
 uniform float swell;
 
-vec3 ocean_surface(vec2 position_xz) {
+vec3 ordinary_surface(vec2 position_xz) {
 	vec3 surface = vec3(sea_level, 0.0, 0.0);
 	float radius = length(position_xz);
 	vec2 radial_direction = position_xz / max(radius, 0.001);
@@ -29,4 +31,9 @@ vec3 ocean_surface(vec2 position_xz) {
 			+ weight_slope * shape * radial_direction);
 	}
 	return surface;
+}
+
+
+vec3 ocean_surface(vec2 position_xz) {
+	return ordinary_surface(position_xz) + tsunami_surface(position_xz, sim_time);
 }

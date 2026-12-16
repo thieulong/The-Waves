@@ -4,6 +4,7 @@ extends Node
 ## Metres and seconds. Position parameters use world X/Z; wave speed is deep-water dispersion.
 signal settings_changed
 signal time_changed
+signal event_changed
 
 @export var sea_level: float = 0.0
 @export var wavelengths := Vector4(48.0, 27.0, 15.0, 8.5)
@@ -21,6 +22,8 @@ const DEFAULT_CLOUD := 0.72
 
 var sim_time: float = 0.0
 var paused: bool = false
+var playback_speed: float = 1.0
+var tsunami := TsunamiEvent.new()
 var wind: float = DEFAULT_WIND
 var swell: float = DEFAULT_SWELL
 var clarity: float = DEFAULT_CLARITY
@@ -39,13 +42,30 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not paused:
-		sim_time += delta
+		sim_time += delta * playback_speed
 		time_changed.emit()
 
 
-func reset() -> void:
+func trigger_tsunami() -> void:
+	if not tsunami.active:
+		tsunami.start_time = sim_time
+		tsunami.active = true
+		event_changed.emit()
+
+
+func reset_event() -> void:
+	tsunami.active = false
+	tsunami.start_time = 0.0
 	sim_time = 0.0
 	paused = false
+	playback_speed = 1.0
+	event_changed.emit()
+	time_changed.emit()
+
+
+func reset() -> void:
+	tsunami.reset_parameters()
+	reset_event()
 	wind = DEFAULT_WIND
 	swell = DEFAULT_SWELL
 	clarity = DEFAULT_CLARITY
@@ -68,10 +88,19 @@ func normal_at(position_xz: Vector2, seconds: float) -> Vector3:
 	return Vector3(-surface.y, 1.0, -surface.z).normalized()
 
 
-## Returns elevation, d(height)/dx and d(height)/dz. A future velocity query
-## can differentiate the same phases in time; this surface has no horizontal current.
+## Returns absolute elevation, d(height)/dx and d(height)/dz.
+## The event adds no horizontal current.
 func surface_at(position_xz: Vector2, seconds: float) -> Vector3:
-	var surface := Vector3(sea_level, 0.0, 0.0)
+	var result: Vector4 = surface_and_velocity_at(position_xz, seconds)
+	return Vector3(result.x, result.y, result.z)
+
+
+func vertical_velocity_at(position_xz: Vector2, seconds: float) -> float:
+	return surface_and_velocity_at(position_xz, seconds).w
+
+
+func surface_and_velocity_at(position_xz: Vector2, seconds: float) -> Vector4:
+	var surface := Vector4(sea_level, 0.0, 0.0, 0.0)
 	var radius: float = position_xz.length()
 	var radial_direction: Vector2 = position_xz / maxf(radius, 0.001)
 	for index: int in range(4):
@@ -89,4 +118,5 @@ func surface_at(position_xz: Vector2, seconds: float) -> Vector3:
 		surface.x += amplitude * weight * shape
 		surface.y += gradient.x
 		surface.z += gradient.y
-	return surface
+		surface.w -= amplitude * weight * slope * frequencies[index]
+	return surface + tsunami.sample(position_xz, seconds)

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, fog_disabled, shadows_disabled;
+render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled, depth_draw_always;
 
 #include "res://dreams/the_waves/shaders/ocean_waves.gdshaderinc"
 #include "res://dreams/the_waves/shaders/ocean_atmosphere.gdshaderinc"
@@ -9,13 +9,16 @@ uniform sampler2D opaque_depth : hint_depth_texture, repeat_disable, filter_near
 uniform float wind = 0.55;
 uniform float clarity = 0.72;
 uniform int quality = 1;
+uniform bool diagnostic_height = false;
 
 varying vec3 water_world;
 varying vec2 wave_gradient;
+varying vec3 event_surface;
 
 void vertex() {
 	vec3 position_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 surface = ocean_surface(position_world.xz);
+	event_surface = tsunami_surface(position_world.xz, sim_time);
+	vec3 surface = ordinary_surface(position_world.xz) + event_surface;
 	VERTEX.y += surface.x - position_world.y;
 	water_world = vec3(position_world.x, surface.x, position_world.z);
 	wave_gradient = surface.yz;
@@ -60,7 +63,8 @@ void fragment() {
 	float facing = max(dot(normal, direction_to_eye), 0.0);
 	float fresnel = 0.0204 + 0.9796 * pow(1.0 - facing, 5.0);
 
-	float loft = smoothstep(-0.65, 0.64, water_world.y - sea_level);
+	float lift = water_world.y - sea_level - event_surface.x;
+	float loft = smoothstep(-0.65, 0.64, lift);
 	vec3 depth_color = mix(vec3(0.006, 0.032, 0.072), vec3(0.012, 0.082, 0.125), loft);
 	vec3 shallow_color = vec3(0.02, 0.224, 0.246);
 	vec3 transmitted = mix(depth_color, shallow_color, 0.06 + facing * 0.19);
@@ -94,14 +98,39 @@ void fragment() {
 		mix(520.0, 75.0, wind));
 	water += vec3(0.20, 0.156, 0.106) * glint * gust * (1.0 - cloud_coverage * 0.61);
 	float wind_breaking = smoothstep(0.64, 0.96, wind);
-	float crest_shape = smoothstep(0.24, 0.58, water_world.y - sea_level)
-		* smoothstep(0.082, 0.204, length(wave_gradient));
+	float crest_shape = smoothstep(0.24, 0.58, lift)
+		* smoothstep(0.082, 0.204, length(wave_gradient - event_surface.yz));
 	if (quality > 0 && wind_breaking > 0.0 && distance_to_eye < 150.0) {
 		float patch = smoothstep(0.65, 0.85,
 			cloud_noise(water_world.xz * 0.43 - vec2(0.20, 0.025) * sim_time));
 		water = mix(water, vec3(0.62, 0.68, 0.69), patch * crest_shape * wind_breaking
 			* (1.0 - smoothstep(54.0, 150.0, distance_to_eye)) * 0.43);
 	}
-	float haze = 1.0 - exp(-distance_to_eye * 0.00195);
+	// The elevated face stays distinguishable through marine haze at entry distance.
+	float event_weight = smoothstep(0.4, 9.0, event_surface.x);
+	float crest_depth = smoothstep(0.08, 0.38, length(event_surface.yz));
+	water *= 1.0 - 0.28 * event_weight * crest_depth;
+	if (tsunami_active && event_surface.x > tsunami_shape.x * 0.75) {
+		float upper = smoothstep(tsunami_shape.x * 0.78, tsunami_shape.x * 0.97, event_surface.x);
+		float crest_patch = cloud_noise(water_world.xz * vec2(0.080, 0.21) + vec2(sim_time * 0.1));
+		float whitewater = upper * smoothstep(0.50, 0.80, crest_patch)
+			* smoothstep(0.03, 0.20, length(event_surface.yz)) * 0.32;
+		water = mix(water, vec3(0.47, 0.56, 0.59), whitewater);
+	}
+	float haze_rate = mix(0.00195, 0.00043, event_weight);
+	float haze = 1.0 - exp(-distance_to_eye * haze_rate);
 	ALBEDO = mix(water, horizon_color(), haze);
+	if (!FRONT_FACING) {
+		float underside = pow(abs(dot(normal, direction_to_eye)), 1.5);
+		vec3 filtered_light = mix(vec3(0.012, 0.052, 0.077), vec3(0.040, 0.165, 0.195), underside);
+		ALBEDO = mix(filtered_light, vec3(0.025, 0.085, 0.112),
+			1.0 - exp(-distance_to_eye * 0.072));
+	}
+	if (diagnostic_height) {
+		// Encode the actual interpolated mesh height into two 8-bit channels.
+		float encoded = floor(clamp((water_world.y + 4.0) / 64.0, 0.0, 1.0) * 65535.0 + 0.5);
+		vec3 packed_srgb = vec3(floor(encoded / 256.0), mod(encoded, 256.0), 0.0) / 255.0;
+		ALBEDO = mix(packed_srgb / 12.92, pow((packed_srgb + 0.055) / 1.055, vec3(2.4)),
+			step(vec3(0.04045), packed_srgb));
+	}
 }

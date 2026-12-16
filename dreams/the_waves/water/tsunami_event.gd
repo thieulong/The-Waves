@@ -1,0 +1,114 @@
+class_name TsunamiEvent
+extends RefCounted
+
+## Distances and elevations in metres, time in simulated seconds, and heading
+## in degrees clockwise from +Z towards +X. The lab reference is world XZ (0, 0).
+const BIRTH_SECONDS := 3.0
+const DEFAULTS := {
+	"crest_height": 24.0, "surge_height": 17.0, "start_distance": 2000.0,
+	"speed": 25.0, "width": 150.0, "leading_fraction": 0.53,
+	"surge_duration": 28.0, "recession_duration": 90.0, "heading_degrees": 0.0,
+}
+
+var crest_height: float = DEFAULTS.crest_height
+var surge_height: float = DEFAULTS.surge_height
+var start_distance: float = DEFAULTS.start_distance
+var speed: float = DEFAULTS.speed
+var width: float = DEFAULTS.width
+var leading_fraction: float = DEFAULTS.leading_fraction
+var surge_duration: float = DEFAULTS.surge_duration
+var recession_duration: float = DEFAULTS.recession_duration
+var heading_degrees: float = DEFAULTS.heading_degrees
+var start_time: float = 0.0
+var active: bool = false
+
+
+func reset_parameters() -> void:
+	for property: String in DEFAULTS:
+		set(property, DEFAULTS[property])
+
+
+func direction() -> Vector2:
+	var angle: float = deg_to_rad(heading_degrees)
+	return Vector2(sin(angle), cos(angle))
+
+
+func shape_parameters() -> Vector4:
+	return Vector4(crest_height, surge_height, width * leading_fraction, width * (1.0 - leading_fraction))
+
+
+func timing_parameters() -> Vector4:
+	return Vector4(start_time, start_distance, speed, surge_duration)
+
+
+func signed_distance(position_xz: Vector2, seconds: float) -> float:
+	var forward: Vector2 = direction()
+	var cross: Vector2 = Vector2(forward.y, -forward.x)
+	var lateral: float = cross.dot(position_xz)
+	var bend: float = 16.0 * sin(lateral * 0.012) + 6.0 * sin(lateral * 0.031)
+	return forward.dot(position_xz) - bend + start_distance - speed * (seconds - start_time)
+
+
+func phase_at(position_xz: Vector2, seconds: float) -> String:
+	if not active or seconds < start_time:
+		return "Ordinary ocean"
+	var distance: float = signed_distance(position_xz, seconds)
+	var shape: Vector4 = shape_parameters()
+	if distance > shape.z:
+		return "Approach"
+	if distance > 0.0:
+		return "Leading rise"
+	var wake: float = -distance - shape.w
+	if wake < 0.0:
+		return "Crest passing"
+	if wake < speed * surge_duration:
+		return "Sustained surge"
+	if wake < speed * (surge_duration + recession_duration):
+		return "Recession"
+	return "Ordinary ocean restored"
+
+
+## Returns displacement, X/Z gradients, and Eulerian vertical velocity.
+func sample(position_xz: Vector2, seconds: float) -> Vector4:
+	var age: float = seconds - start_time
+	if not active or age <= 0.0:
+		return Vector4.ZERO
+	var shape: Vector4 = shape_parameters()
+	var forward: Vector2 = direction()
+	var cross: Vector2 = Vector2(forward.y, -forward.x)
+	var lateral: float = cross.dot(position_xz)
+	var peak: float = shape.x + (shape.x - shape.y) * (0.17 * sin(lateral * 0.009)
+		+ 0.08 * sin(lateral * 0.021))
+	var peak_slope: float = (shape.x - shape.y) * (0.00153 * cos(lateral * 0.009)
+		+ 0.00168 * cos(lateral * 0.021))
+	var bend: float = 16.0 * sin(lateral * 0.012) + 6.0 * sin(lateral * 0.031)
+	var behind: float = bend - forward.dot(position_xz) - start_distance + speed * age
+	var hold_end: float = shape.w + speed * surge_duration
+	var height: float
+	var derivative: float
+	var lateral_derivative: float = 0.0
+	if behind < 0.0:
+		var rise: Vector2 = ramp(-behind, shape.z)
+		height = peak * (1.0 - rise.x)
+		derivative = peak * rise.y
+		lateral_derivative = peak_slope * (1.0 - rise.x)
+	elif behind < shape.w:
+		var shoulder: Vector2 = ramp(behind, shape.w)
+		height = lerpf(peak, shape.y, shoulder.x)
+		derivative = (shape.y - peak) * shoulder.y
+		lateral_derivative = peak_slope * (1.0 - shoulder.x)
+	else:
+		var fall: Vector2 = ramp(behind - hold_end, speed * recession_duration)
+		height = shape.y * (1.0 - fall.x)
+		derivative = -shape.y * fall.y
+
+	var birth: Vector2 = ramp(age, BIRTH_SECONDS)
+	var bend_slope: float = 0.192 * cos(lateral * 0.012) + 0.186 * cos(lateral * 0.031)
+	var gradient: Vector2 = birth.x * (derivative * (bend_slope * cross - forward) + lateral_derivative * cross)
+	return Vector4(height * birth.x, gradient.x, gradient.y,
+		derivative * birth.x * speed + height * birth.y)
+
+
+func ramp(distance: float, span: float) -> Vector2:
+	var u: float = clampf(distance / span, 0.0, 1.0)
+	return Vector2(u * u * (3.0 - 2.0 * u), 6.0 * u * (1.0 - u) / span)

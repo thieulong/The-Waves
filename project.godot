@@ -59,6 +59,11 @@ ocean_next_view={
 "events": [Object(InputEventKey,"physical_keycode":86)]
 }
 
+ocean_trigger={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":84)]
+}
+
 [rendering]
 
 renderer/rendering_method="forward_plus"

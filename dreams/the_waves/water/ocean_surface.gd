@@ -2,12 +2,15 @@ extends MeshInstance3D
 
 @export var state: OceanState
 
+const SECTORS := 256
+const RINGS := 310
+
 var water_material: ShaderMaterial
 
 
 func _ready() -> void:
 	water_material = material_override
-	mesh = build_radial_mesh(192, 124)
+	mesh = build_radial_mesh(SECTORS, RINGS)
 	water_material.set_shader_parameter("directions", state.directions)
 	water_material.set_shader_parameter("wave_numbers", state.wave_numbers)
 	water_material.set_shader_parameter("frequencies", state.frequencies)
@@ -18,8 +21,10 @@ func _ready() -> void:
 	water_material.set_shader_parameter("detail_fade_end", OceanState.DETAIL_FADE_END)
 	state.time_changed.connect(sync_time)
 	state.settings_changed.connect(sync_state)
+	state.event_changed.connect(sync_event)
 	sync_time()
 	sync_state()
+	sync_event()
 
 
 func sync_time() -> void:
@@ -34,6 +39,16 @@ func sync_state() -> void:
 	water_material.set_shader_parameter("cloud_coverage", state.cloud)
 
 
+func sync_event() -> void:
+	var event: TsunamiEvent = state.tsunami
+	water_material.set_shader_parameter("tsunami_active", event.active)
+	water_material.set_shader_parameter("tsunami_direction", event.direction())
+	water_material.set_shader_parameter("tsunami_shape", event.shape_parameters())
+	water_material.set_shader_parameter("tsunami_timing", event.timing_parameters())
+	water_material.set_shader_parameter("tsunami_recession", event.recession_duration)
+	water_material.set_shader_parameter("tsunami_birth_seconds", TsunamiEvent.BIRTH_SECONDS)
+
+
 func set_quality(tier: int) -> void:
 	water_material.set_shader_parameter("quality", tier)
 
@@ -45,7 +60,8 @@ func build_radial_mesh(sectors: int, rings: int) -> ArrayMesh:
 	var indices := PackedInt32Array()
 	var radii: float = 0.0
 	for ring: int in range(rings):
-		radii += 0.72 * pow(1.092, maxi(ring - 59, 0))
+		var cap: float = 18.0 if radii < 2800.0 else 38.0
+		radii += minf(0.72 * pow(1.092, maxi(ring - 59, 0)), cap)
 		for sector: int in range(sectors):
 			var radial := Vector2.from_angle(TAU * float(sector) / sectors) * radii
 			vertices.append(Vector3(radial.x, 0.0, radial.y))
@@ -63,5 +79,5 @@ func build_radial_mesh(sectors: int, rings: int) -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var surface := ArrayMesh.new()
 	surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	surface.custom_aabb = AABB(Vector3(-radii, -5.0, -radii), Vector3(radii * 2.0, 10.0, radii * 2.0))
+	surface.custom_aabb = AABB(Vector3(-radii, -5.0, -radii), Vector3(radii * 2.0, 62.0, radii * 2.0))
 	return surface

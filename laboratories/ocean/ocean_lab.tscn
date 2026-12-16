@@ -8,6 +8,8 @@
 [ext_resource type="Shader" path="res://dreams/the_waves/shaders/ocean_surface.gdshader" id="6"]
 [ext_resource type="Shader" path="res://dreams/the_waves/shaders/ocean_sky.gdshader" id="7"]
 
+[ext_resource type="Script" path="res://laboratories/ocean/tsunami_controls.gd" id="8"]
+
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 resource_local_to_scene = true
 shader = ExtResource("7")
@@ -118,7 +120,7 @@ script = ExtResource("2")
 environment = SubResource("Environment")
 
 [node name="CloudFilteredLight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-11, 40, 0)
+rotation_degrees = Vector3(-11, -140, 0)
 light_color = Color(1, 0.90, 0.77, 1)
 light_energy = 0.45
 light_angular_distance = 14.0
@@ -147,7 +149,7 @@ shape = SubResource("ObserverCapsule")
 [node name="Camera3D" type="Camera3D" parent="Observer"]
 position = Vector3(0, 0.70, 0)
 fov = 70.0
-far = 3300.0
+far = 5400.0
 current = true
 
 [node name="NearPlatform" type="StaticBody3D" parent="."]
@@ -300,90 +302,24 @@ theme_override_constants/separation = 11
 [node name="Title" type="Label" parent="HUD/Controls/Rows/TitleRow"]
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
-text = "Ocean controls"
+text = "Laboratory controls"
 
 [node name="Close" type="Button" parent="HUD/Controls/Rows/TitleRow"]
 unique_name_in_owner = true
 text = " Close "
 
-[node name="Sliders" type="GridContainer" parent="HUD/Controls/Rows"]
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 11
-columns = 3
 
-[node name="WindLabel" type="Label" parent="HUD/Controls/Rows/Sliders"]
-text = "Wind"
+[node name="Sections" type="HBoxContainer" parent="HUD/Controls/Rows"]
 
-[node name="Wind" type="HSlider" parent="HUD/Controls/Rows/Sliders"]
+[node name="OceanTab" type="Button" parent="HUD/Controls/Rows/Sections"]
 unique_name_in_owner = true
+text = "Ocean"
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(125, 25)
-min_value = 0.0
-max_value = 1.0
-step = 0.01
 
-[node name="WindValue" type="Label" parent="HUD/Controls/Rows/Sliders"]
+[node name="TsunamiTab" type="Button" parent="HUD/Controls/Rows/Sections"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 0)
-horizontal_alignment = 2
-
-[node name="SwellLabel" type="Label" parent="HUD/Controls/Rows/Sliders"]
-text = "Swell"
-
-[node name="Swell" type="HSlider" parent="HUD/Controls/Rows/Sliders"]
-unique_name_in_owner = true
+text = "Tsunami"
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(125, 25)
-min_value = 0.0
-max_value = 1.8
-step = 0.01
-
-[node name="SwellValue" type="Label" parent="HUD/Controls/Rows/Sliders"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 0)
-horizontal_alignment = 2
-
-[node name="ClarityLabel" type="Label" parent="HUD/Controls/Rows/Sliders"]
-text = "Water clarity"
-
-[node name="Clarity" type="HSlider" parent="HUD/Controls/Rows/Sliders"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-custom_minimum_size = Vector2(125, 25)
-min_value = 0.0
-max_value = 1.0
-step = 0.01
-
-[node name="ClarityValue" type="Label" parent="HUD/Controls/Rows/Sliders"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 0)
-horizontal_alignment = 2
-
-[node name="CloudLabel" type="Label" parent="HUD/Controls/Rows/Sliders"]
-text = "Cloud cover"
-
-[node name="Cloud" type="HSlider" parent="HUD/Controls/Rows/Sliders"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-custom_minimum_size = Vector2(125, 25)
-min_value = 0.0
-max_value = 1.0
-step = 0.01
-
-[node name="CloudValue" type="Label" parent="HUD/Controls/Rows/Sliders"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 0)
-horizontal_alignment = 2
-
-[node name="QualityRow" type="HBoxContainer" parent="HUD/Controls/Rows"]
-
-[node name="Label" type="Label" parent="HUD/Controls/Rows/QualityRow"]
-size_flags_horizontal = 3
-text = "Graphics quality"
-
-[node name="Quality" type="OptionButton" parent="HUD/Controls/Rows/QualityRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(152, 0)
 
 [node name="ViewRow" type="HBoxContainer" parent="HUD/Controls/Rows"]
 
@@ -395,15 +331,142 @@ text = "Observation point"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(152, 0)
 
-[node name="Actions" type="HBoxContainer" parent="HUD/Controls/Rows"]
+[node name="OceanSettings" type="VBoxContainer" parent="HUD/Controls/Rows"]
+unique_name_in_owner = true
+theme_override_constants/separation = 9
+
+[node name="Sliders" type="GridContainer" parent="HUD/Controls/Rows/OceanSettings"]
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 11
+columns = 3
+
+[node name="WindLabel" type="Label" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+text = "Wind"
+
+[node name="Wind" type="HSlider" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(125, 25)
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="WindValue" type="Label" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 0)
+horizontal_alignment = 2
+
+[node name="SwellLabel" type="Label" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+text = "Swell"
+
+[node name="Swell" type="HSlider" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(125, 25)
+min_value = 0.0
+max_value = 1.8
+step = 0.01
+
+[node name="SwellValue" type="Label" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 0)
+horizontal_alignment = 2
+
+[node name="ClarityLabel" type="Label" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+text = "Water clarity"
+
+[node name="Clarity" type="HSlider" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(125, 25)
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="ClarityValue" type="Label" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 0)
+horizontal_alignment = 2
+
+[node name="CloudLabel" type="Label" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+text = "Cloud cover"
+
+[node name="Cloud" type="HSlider" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(125, 25)
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="CloudValue" type="Label" parent="HUD/Controls/Rows/OceanSettings/Sliders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 0)
+horizontal_alignment = 2
+
+[node name="QualityRow" type="HBoxContainer" parent="HUD/Controls/Rows/OceanSettings"]
+
+[node name="Label" type="Label" parent="HUD/Controls/Rows/OceanSettings/QualityRow"]
+size_flags_horizontal = 3
+text = "Graphics quality"
+
+[node name="Quality" type="OptionButton" parent="HUD/Controls/Rows/OceanSettings/QualityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(152, 0)
+
+[node name="Actions" type="HBoxContainer" parent="HUD/Controls/Rows/OceanSettings"]
 theme_override_constants/separation = 10
 
-[node name="Pause" type="Button" parent="HUD/Controls/Rows/Actions"]
+[node name="Pause" type="Button" parent="HUD/Controls/Rows/OceanSettings/Actions"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 text = "Pause water"
 
-[node name="Reset" type="Button" parent="HUD/Controls/Rows/Actions"]
+[node name="Reset" type="Button" parent="HUD/Controls/Rows/OceanSettings/Actions"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 text = "Reset defaults"
+
+
+[node name="TsunamiSettings" type="VBoxContainer" parent="HUD/Controls/Rows"]
+unique_name_in_owner = true
+visible = false
+theme_override_constants/separation = 7
+script = ExtResource("8")
+
+[node name="Parameters" type="GridContainer" parent="HUD/Controls/Rows/TsunamiSettings"]
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 3
+
+[node name="Playback" type="HBoxContainer" parent="HUD/Controls/Rows/TsunamiSettings"]
+
+[node name="Label" type="Label" parent="HUD/Controls/Rows/TsunamiSettings/Playback"]
+text = "Simulation speed"
+size_flags_horizontal = 3
+
+[node name="Rate" type="OptionButton" parent="HUD/Controls/Rows/TsunamiSettings/Playback"]
+custom_minimum_size = Vector2(100, 0)
+
+[node name="EventActions" type="HBoxContainer" parent="HUD/Controls/Rows/TsunamiSettings"]
+theme_override_constants/separation = 6
+
+[node name="Trigger" type="Button" parent="HUD/Controls/Rows/TsunamiSettings/EventActions"]
+text = "Trigger tsunami"
+size_flags_horizontal = 3
+
+[node name="ResetEvent" type="Button" parent="HUD/Controls/Rows/TsunamiSettings/EventActions"]
+text = "Reset event"
+size_flags_horizontal = 3
+
+[node name="Pause" type="Button" parent="HUD/Controls/Rows/TsunamiSettings/EventActions"]
+text = "Pause"
+size_flags_horizontal = 3
+
+[node name="EventStatus" type="Label" parent="HUD"]
+unique_name_in_owner = true
+offset_left = 16
+offset_top = 60
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.09, 0.12, 1)
+theme_override_constants/outline_size = 5

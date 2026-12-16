@@ -59,3 +59,30 @@ The working checkout including the local engine and visual evidence was about 13
 ## M01.1 · Matched 1080p refinement run
 
 The same V-Sync-on harness, hardware, viewpoints and quality tiers reported 75.5–75.6 FPS across all eight cases. Medium and High used a measured 1920 × 1080 framebuffer. Frame p95 was 13.96–14.93 ms and GPU medians were 3.43–5.31 ms. M01 baseline reported 75.2–75.7 FPS under the same setup. Peak RSS remained 309.8 MiB, with macOS peak memory footprint about 879 MiB. Log `reports-local/m01_1/performance-vsync.txt`.
+
+## M02 · Event phases at 1080p
+
+Actual read-back framebuffer and internal 3D resolution were 1920 × 1080 throughout. High preset, Forward+ / Metal 4.0, V-Sync enabled on the M3 Pro 75 Hz display. Each case warmed for 1.2 seconds and then measured at least 3 seconds of live simulation. Near crest starts measuring at 78.5 s and covers the advancing face and passage. Screenshots and video were collected in separate runs.
+
+| Platform | Phase | FPS | Frame p50 / p95 (ms) | GPU p50 (ms) |
+| --- | --- | ---: | ---: | ---: |
+| Near | Ordinary | 75.5 | 13.35 / 14.53 | 5.69 |
+| Near | Distant | 75.6 | 13.36 / 14.08 | 5.67 |
+| Near | Mid distance | 75.6 | 13.32 / 14.17 | 5.38 |
+| Near | Near crest | 75.6 | 13.31 / 14.18 | 5.32 |
+| Near | Surge | 75.6 | 13.32 / 14.42 | 5.01 |
+| Near | Recession | 75.6 | 13.35 / 14.54 | 5.02 |
+| Elevated | Ordinary | 75.5 | 13.33 / 14.47 | 5.15 |
+| Elevated | Distant | 75.6 | 13.29 / 14.60 | 5.09 |
+| Elevated | Mid distance | 75.5 | 13.32 / 13.93 | 5.03 |
+| Elevated | Near crest | 75.5 | 13.31 / 14.19 | 6.18 |
+| Elevated | Surge | 75.7 | 13.32 / 14.61 | 8.26 |
+| Elevated | Recession | 75.6 | 13.32 / 14.65 | 8.39 |
+
+Peak RSS was 340,885,504 bytes (325.1 MiB). The macOS peak memory footprint was 801,309,992 bytes (764.2 MiB). GPU medians ranged from 5.01–8.39 ms. These short runs measured end-to-end rendering without isolating GPU frequency or thermal effects.
+
+```sh
+/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/ocean_evidence.gd -- --benchmark --event
+```
+
+The underlying log is `reports-local/m02/performance-vsync.txt`.

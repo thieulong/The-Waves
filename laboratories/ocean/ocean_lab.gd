@@ -13,6 +13,7 @@ extends Node3D
 var current_view: int = 0
 var quality: int = 1
 var last_cloud_time: float = -1.0
+var status_elapsed: float = 0.0
 
 
 func _ready() -> void:
@@ -30,6 +31,11 @@ func _ready() -> void:
 	pause_button.pressed.connect(toggle_pause)
 	%Reset.pressed.connect(reset_lab)
 	%Close.pressed.connect(toggle_panel)
+	%TsunamiSettings.configure(ocean_state)
+	%TsunamiSettings.pause.pressed.connect(toggle_pause)
+	%OceanTab.pressed.connect(show_settings.bind(false))
+	%TsunamiTab.pressed.connect(show_settings.bind(true))
+	ocean_state.event_changed.connect(sync_event_ui)
 	ocean_state.settings_changed.connect(sync_atmosphere)
 	ocean_state.time_changed.connect(update_cloud_time)
 	sync_controls()
@@ -45,6 +51,8 @@ func _input(event: InputEvent) -> void:
 		toggle_pause()
 	elif event.is_action_pressed("ocean_next_view"):
 		set_view(1 - current_view)
+	elif event.is_action_pressed("ocean_trigger"):
+		ocean_state.trigger_tsunami()
 	elif event.is_action_pressed("reset_lab"):
 		reset_lab()
 	elif panel.visible and event is InputEventMouseButton and event.pressed \
@@ -96,9 +104,7 @@ func set_quality(index: int) -> void:
 func toggle_pause() -> void:
 	ocean_state.paused = not ocean_state.paused
 	pause_button.text = "Resume water" if ocean_state.paused else "Pause water"
-	%Shortcuts.text = "Tab  Controls     V  View     P  Pause%s" % (
-		"     •  Paused" if ocean_state.paused else ""
-	)
+	sync_event_ui()
 
 
 func toggle_panel() -> void:
@@ -120,7 +126,7 @@ func sync_controls() -> void:
 	%Clarity.set_value_no_signal(ocean_state.clarity)
 	%Cloud.set_value_no_signal(ocean_state.cloud)
 	pause_button.text = "Pause water"
-	%Shortcuts.text = "Tab  Controls     V  View     P  Pause"
+	sync_event_ui()
 	sync_readouts()
 
 
@@ -129,3 +135,51 @@ func sync_readouts() -> void:
 	%SwellValue.text = "%.2f×" % ocean_state.swell
 	%ClarityValue.text = "%d%%" % roundi(ocean_state.clarity * 100.0)
 	%CloudValue.text = "%d%%" % roundi(ocean_state.cloud * 100.0)
+
+
+func show_settings(show_tsunami: bool) -> void:
+	%OceanSettings.visible = not show_tsunami
+	%TsunamiSettings.visible = show_tsunami
+	# A hidden VBox no longer contributes its minimum height.
+	panel.reset_size()
+
+
+func sync_event_ui() -> void:
+	pause_button.text = "Resume water" if ocean_state.paused else "Pause water"
+	%TsunamiSettings.sync()
+	var paused_hint := "   •   Paused" if ocean_state.paused else ""
+	%Shortcuts.text = "Tab  Controls     V  View     P  Pause     T  Trigger" + paused_hint
+
+
+func _process(delta: float) -> void:
+	var eye: Vector3 = observer.camera.global_position
+	var local_elevation: float = ocean_state.elevation_at(Vector2(eye.x, eye.z), ocean_state.sim_time)
+	var depth: float = local_elevation - eye.y
+	var environment: Environment = world_environment.environment
+	var fog_strength: float = smoothstep(-0.07, 0.65, depth) if ocean_state.tsunami.active else 0.0
+	environment.fog_enabled = fog_strength > 0.001
+	if environment.fog_enabled:
+		environment.fog_light_color = Color(0.163, 0.309, 0.355)
+		environment.fog_density = 0.095 * fog_strength
+		environment.fog_sky_affect = 1.0
+	status_elapsed += delta
+	if status_elapsed >= 0.15:
+		status_elapsed = 0.0
+		update_event_status(local_elevation, depth > 0.0)
+
+
+func update_event_status(local_elevation: float, submerged: bool) -> void:
+	var seconds: float = ocean_state.sim_time
+	var event: TsunamiEvent = ocean_state.tsunami
+	var phase: String = event.phase_at(Vector2.ZERO, seconds)
+	var status: String = "%6.1f s   •   %s   •   Water here %+.1f m" % [seconds, phase, local_elevation]
+	if event.active:
+		var distance: float = event.signed_distance(Vector2.ZERO, seconds)
+		if distance >= 0.0:
+			status += "\nReference (0, 0)   Crest %.0f m away   ETA %.1f sim s" % [
+				distance, distance / event.speed]
+		else:
+			status += "\nReference (0, 0)   Crest %.0f m past" % -distance
+	if submerged and event.active:
+		status += "\nSubmerged development viewpoint"
+	%EventStatus.text = status

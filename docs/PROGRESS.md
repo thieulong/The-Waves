@@ -22,3 +22,7 @@ The ocean lab is the default. It includes moving directional swells, wind-driven
 ## M01.1 · Ocean and atmosphere refinement
 
 M01 received technical acceptance and Paul confirmed that movement, scale and first-person handling were satisfactory. The visual refinement deepened ocean colour, varied the ripple field and established a cloudy late-afternoon light. Metal regressions, desktop interaction and matched captures are documented in the [refinement report](reports/M01_1_VISUAL_REFINEMENT_REPORT.md).
+
+## M02 · Tsunami Laboratory
+
+The default laboratory starts in the ordinary ocean and supports one replayable travelling tsunami, with time and reference arrival status, editable pre-trigger parameters, playback controls, and protected viewing from two fixed decks. The full phase sequence, motion clip, quantitative tests, and per-phase Metal measurements are documented in the [M02 report](reports/M02_TSUNAMI_REPORT.md). Final visual review is pending. M03 requires separate authorisation.

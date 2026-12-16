@@ -189,3 +189,7 @@ Keep the development toolchain local and removable. Manage source, original asse
 ## Late-afternoon visual reference
 
 The default The Waves atmosphere evokes a windy coastal afternoon around 5:30 PM. Use an overcast grey-blue sky, dark cloud undersides, a soft low directional light and restrained warm highlights. The water should stay clean and translucent in shallow areas, with blue-green crests, deeper blue troughs and sparse wind-driven whitecaps.
+
+## Laboratory surge reference
+
+For the first full event, use a 24 m main crest and a distinct 17 m sustained surge at the reference point. The player sees the wave approach, rise, pass and recede continuously. The laboratory camera may temporarily move below the simulated water surface while the observer remains safe. The final locations will depict protection through their own structures and detailed local water interactions.

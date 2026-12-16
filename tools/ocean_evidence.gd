@@ -4,8 +4,15 @@ const LAB := preload("res://laboratories/ocean/ocean_lab.tscn")
 const OUTPUT := "res://reports-local/m01"
 const SAMPLE_SECONDS := 3.0
 
+const EVENT_PHASES := [
+	["01-ordinary", 0.0], ["02-distant", 5.0], ["03-mid-distance", 46.0],
+	["04-leading-rise", 77.9], ["05-crest-passing", 80.5],
+	["06-surge", 94.0], ["07-recession", 153.0], ["08-restored", 206.0],
+]
+
 var lab: Node3D
 var state: OceanState
+var evidence_failed: bool = false
 
 
 func _initialize() -> void:
@@ -19,7 +26,9 @@ func run() -> void:
 		return
 	var user_args: PackedStringArray = OS.get_cmdline_user_args()
 	var output := OUTPUT
-	if user_args.has("--before"):
+	if user_args.has("--event"):
+		output = "res://reports-local/m02"
+	elif user_args.has("--before"):
 		output = "res://reports-local/m01_1/before"
 	elif user_args.has("--after"):
 		output = "res://reports-local/m01_1/after"
@@ -43,12 +52,20 @@ func run() -> void:
 		# Disable window stretch in the profiling harness so the read-back target
 		# is the requested resolution, independent of the user-facing UI stretch.
 		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-		await benchmark()
+		if user_args.has("--event"):
+			await benchmark_event()
+		else:
+			await benchmark()
+	elif user_args.has("--event"):
+		if user_args.has("--clip"):
+			await capture_event_clip(output_dir)
+		else:
+			await capture_event_views(output_dir)
 	elif user_args.has("--clip"):
 		await capture_clip(output_dir)
 	else:
 		await capture_views(output_dir)
-	quit()
+	quit(1 if evidence_failed else 0)
 
 
 func capture_views(output_dir: String) -> void:
@@ -89,6 +106,7 @@ func save_frame(path: String) -> void:
 	var image: Image = root.get_texture().get_image()
 	if image.save_png(path) != OK:
 		printerr("Could not save " + path)
+		evidence_failed = true
 		return
 	print("Captured %s (%s)" % [path, image.get_size()])
 
@@ -154,3 +172,80 @@ func sample_case(view: String, tier: String, viewport_rid: RID) -> void:
 
 func percentile(values: Array[float], quantile: float) -> float:
 	return values[clampi(ceili(quantile * values.size()) - 1, 0, values.size() - 1)]
+
+
+func set_event_age(seconds: float, freeze: bool) -> void:
+	state.reset_event()
+	if seconds > 0.0:
+		state.trigger_tsunami()
+	state.sim_time = seconds
+	state.paused = freeze
+	state.time_changed.emit()
+	lab.sync_event_ui()
+
+
+func capture_event_views(output_dir: String) -> void:
+	lab.set_quality(2)
+	await create_timer(2.0).timeout
+	for view: int in range(2):
+		lab.set_view(view)
+		var name: String = "near" if view == 0 else "elevated"
+		var observer: CharacterBody3D = lab.get_node("Observer")
+		observer.camera.rotation.x = deg_to_rad(-7.0)
+		for phase: Array in EVENT_PHASES:
+			set_event_age(phase[1], true)
+			await save_frame(output_dir.path_join("%s-%s.png" % [phase[0], name]))
+	# A closer above-water profile just before the crest overtakes the elevated eye.
+	lab.set_view(1)
+	var camera: Camera3D = lab.get_viewport().get_camera_3d()
+	camera.rotation.x = deg_to_rad(-4.0)
+	set_event_age(79.55, true)
+	await save_frame(output_dir.path_join("09-crest-face-elevated.png"))
+	lab.toggle_panel()
+	lab.show_settings(true)
+	await save_frame(output_dir.path_join("10-event-controls.png"))
+
+
+func capture_event_clip(output_dir: String) -> void:
+	var sequence := output_dir.path_join("clip-frames")
+	if DirAccess.make_dir_recursive_absolute(sequence) != OK:
+		printerr("Could not create " + sequence)
+		evidence_failed = true
+		return
+	lab.set_view(1)
+	lab.set_quality(2)
+	var camera: Camera3D = lab.get_viewport().get_camera_3d()
+	camera.rotation.x = deg_to_rad(-5.0)
+	set_event_age(4.0, true)
+	for index: int in range(510):
+		var time: float = index / 30.0
+		if index < 240:
+			state.sim_time = 4.0 + time * 9.0
+		else:
+			state.sim_time = 76.0 + (time - 8.0)
+		state.time_changed.emit()
+		await RenderingServer.frame_post_draw
+		var image: Image = root.get_texture().get_image()
+		if image.save_png(sequence.path_join("%04d.png" % index)) != OK:
+			printerr("Could not save event frame %d" % index)
+			evidence_failed = true
+			return
+	print("Captured 510 event frames: 8 s at 9×, followed by 9 s at 1×.")
+
+
+func benchmark_event() -> void:
+	var viewport_rid: RID = root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
+	print("V-Sync mode: %s (0 = disabled)" % DisplayServer.window_get_vsync_mode())
+	lab.set_quality(2)
+	var cases := [
+		["ordinary", 0.0], ["distant", 5.0], ["mid-distance", 46.0],
+		["near-crest", 77.3], ["surge", 94.0], ["recession", 153.0],
+	]
+	for view: int in range(2):
+		lab.set_view(view)
+		var observer: CharacterBody3D = lab.get_node("Observer")
+		observer.camera.rotation.x = deg_to_rad(-7.0)
+		for phase: Array in cases:
+			set_event_age(phase[1], false)
+			await sample_case("near" if view == 0 else "elevated", "high/" + phase[0], viewport_rid)
