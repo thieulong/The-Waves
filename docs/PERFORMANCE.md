@@ -131,3 +131,29 @@ High preset, Forward+ / Metal 4.0, Apple M3 Pro with 36 GB unified memory. The d
 Peak RSS was 353.2 MiB with V-Sync and 352.9 MiB uncapped. macOS reported peak memory footprints of 820.1 and 822.1 MiB respectively. The highway views had the highest GPU medians. The uncapped and GPU measurements show the tested views clear the 60 FPS target. Timings are aggregated by viewport and do not isolate individual shaders. The M03.1 run used a 75 Hz mode and 325.7 MiB peak RSS. Avoid using the change in display-limited FPS as a before-and-after speedup.
 
 Low sets the internal 3D scale to 70% and reduces water and glass quality. Medium and High render the full framebuffer. High adds FXAA, higher water/interaction quality and city SSAO. The raw logs are `reports-local/m04/performance-vsync.txt` and `performance-uncapped.txt`.
+
+## M04.1 · Continuous city
+
+High, actual 1920 × 1080, Forward+ / Metal. The final M04.1 timing logs are `reports-local/m04_1/performance-vsync-final.txt` and `performance-uncapped.txt`. The uncapped run ranged from 122.1 to 134.3 FPS. See the [M04.1 report](reports/M04_1_CITY_REFINEMENT_REPORT.md).
+
+## M05 · Rooftop and shared city at 1080p
+
+Apple M3 Pro with 36 GB unified memory, Forward+ / Metal 4.0, High. Both the read-back framebuffer and internal rendering scale were 1920 × 1080. Each case warmed for 1.2 s and sampled at least 3 s. The capped run used the active 120 Hz display mode. The other run explicitly recorded V-Sync mode 0.
+
+| View / phase | V-Sync FPS | Frame p50 / p95 (ms) | GPU p50 (ms) | Uncapped FPS | Frame p50 / p95 (ms) | GPU p50 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Apartment · room | 119.7 | 8.32 / 9.32 | 6.37 | 120.8 | 8.23 / 9.09 | 7.64 |
+| Apartment · highway | 120.7 | 8.31 / 9.38 | 7.73 | 123.0 | 8.15 / 9.37 | 7.65 |
+| Apartment · ocean | 120.4 | 8.31 / 9.38 | 6.59 | 132.1 | 7.73 / 9.13 | 6.91 |
+| Roof · ordinary | 120.3 | 8.36 / 9.42 | 5.79 | 130.7 | 7.80 / 10.28 | 5.77 |
+| Roof · distant crest | 120.7 | 8.32 / 9.53 | 5.79 | 132.2 | 7.61 / 10.61 | 5.76 |
+| Roof · urban flood | 119.7 | 8.36 / 9.56 | 5.77 | 128.4 | 7.82 / 10.88 | 5.90 |
+| Roof · peak | 120.6 | 8.22 / 9.62 | 5.59 | 135.7 | 7.64 / 10.08 | 5.62 |
+| Roof · hold | 120.3 | 8.25 / 9.57 | 5.80 | 133.3 | 7.71 / 9.71 | 6.08 |
+| Roof · recession | 120.6 | 8.30 / 9.65 | 5.48 | 141.4 | 7.09 / 10.65 | 4.86 |
+
+Process peak RSS was 366.8 MiB in the V-Sync run and 366.6 MiB uncapped. The corresponding macOS peak memory footprints were 827.6 and 831.9 MiB. Twelve switches during the active surge measured 8.13 ms median and 52.70 ms maximum to the next drawn frame with V-Sync, and 7.34 ms median and 35.43 ms maximum uncapped. This includes render scheduling and is not a measurement of selector code alone.
+
+Compared with M04 uncapped, the three matched apartment views (room, highway, ocean) went from 137.5 / 126.7 / 147.0 FPS to 120.8 / 123.0 / 132.1 FPS. GPU medians changed from 5.83 / 7.39 / 5.21 ms to 7.64 / 7.65 / 6.91 ms. These cases render a substantially denser shared city, with the additional rooftop building and local wave branch in place. M04.1 already increased the ocean view to 6.82 ms. These timings have no per-pass breakdown. Distant buildings use batched silhouettes, rooftop effects touch a limited area, and all measured High cases clear 60 FPS.
+
+Low retains its 70% internal resolution and reduced water and glass detail. Medium and High use full-resolution rendering. High adds FXAA, SSAO and higher water quality. Low also reduces the detail of the deck’s wet-surface normals. Logs are under `reports-local/m05/`.

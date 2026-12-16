@@ -118,7 +118,7 @@ A rooftop on a moderately tall building within a dense Hong Kong-inspired distri
 
 It is not the tallest building in the city.
 
-The rooftop may include concrete surfaces, parapets, ventilation units and a stairwell structure.
+The initial rooftop is a 33.89 m weathered concrete deck near XZ (127, 105) in an older residential neighbourhood. It has parapets, ventilation, drains and a stairwell structure. The player can switch to it from the apartment on the same timeline.
 
 The player watches the enormous wave approach from far away.
 

@@ -13,10 +13,10 @@ Each milestone ends with a runnable implementation, documented test evidence and
 | M03.1 · Apartment refinement | Level 11, charcoal carpet, TV, corrected road, and taller event | Verify sustained window coverage, dry room, exterior foam, empty post-event roads and deterministic reset |
 | M04 · Coastal city | Vintage Asian streets, residential blocks, moving six-lane highway, bridge and river | Demonstrate the continuous city layout, convincing scale, traffic and river-ocean connection. Measure performance at representative viewpoints |
 | M04.1 · Continuous city | Mainland, distant coastline, connected secondary roads and denser planted blocks | Verify dry streets, coherent coast-to-apartment flood timing, glass coverage and reset |
-| M05 · Rooftop | Elevated observation point and local overflow | See surrounding inundation, crest passage and temporary settled water. The observer and structure remain safe |
+| M05 · Rooftop | Protected deck, bounded crest deflection, local overflow and live apartment/roof selector | Verify controlled access, crest, hold and drainage. Switching preserves the shared state |
 | M06 · Ship | Moored wooden vessel, open pavilion, lateral impacts and buoyancy | See side impacts and controlled pitch and roll. The ship stays intact and moored |
 | M07 · Unified simulation | Shared timeline, ocean event, three perspectives, reset and adjustable parameters | Switch perspectives mid-event and verify preservation of state, consistent elevations and reproducible reset |
 | M08 · Immersion and polish | Audio, atmospheric polish, quality controls and profiling | Review the protected observation experience and measure frame rate and memory across viewpoints and water effects |
 | M09 · macOS release | Standalone macOS application | Run the release on target hardware without the editor. Verify launch, controls, export size and runtime performance |
 
-M00 through M03 are accepted. M03.1 is delivered in `f23e062`. M04 was accepted at `536ba2d`. The M04.1 geography correction precedes the authorised M05 rooftop.
+M00 through M03 are accepted. M03.1 is delivered in `f23e062`. M04 was accepted at `536ba2d`. The M04.1 geography correction landed in `c59021b`. The M05 rooftop is ready for creative and technical review. M06 requires separate authorisation.

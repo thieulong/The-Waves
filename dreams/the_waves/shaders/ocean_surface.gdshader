@@ -15,6 +15,12 @@ uniform bool dry_room_enabled = false;
 uniform vec4 dry_room_bounds;
 uniform vec2 dry_room_heights;
 
+// x/z centre, rooftop level, and enable flag. Disabled in every laboratory.
+uniform vec4 roof_shape = vec4(0.0);
+uniform vec2 roof_footprint;
+uniform vec2 roof_blend;
+varying float roof_relief;
+
 varying vec3 water_world;
 varying vec2 wave_gradient;
 varying vec3 event_surface;
@@ -23,6 +29,23 @@ void vertex() {
 	vec3 position_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	event_surface = tsunami_surface(position_world.xz, sim_time);
 	vec3 surface = ordinary_surface(position_world.xz) + event_surface;
+	roof_relief = 0.0;
+	if (roof_shape.w > 0.0 && tsunami_active && surface.x > roof_shape.z - 0.08) {
+		vec2 offset = position_world.xz - roof_shape.xy;
+		vec2 outside = max(abs(offset) - roof_footprint, vec2(0.0));
+		float distance_to_roof = length(outside);
+		if (distance_to_roof < roof_blend.y) {
+			float blend = clamp((distance_to_roof - roof_blend.x) / (roof_blend.y - roof_blend.x), 0.0, 1.0);
+			float local_weight = blend * blend * (3.0 - 2.0 * blend);
+			float excess = surface.x - roof_shape.z + 0.08;
+			roof_relief = excess * (1.0 - local_weight);
+			surface.x -= roof_relief;
+			vec2 outward = outside * sign(offset) / max(distance_to_roof, 0.001);
+			surface.yz = surface.yz * local_weight
+				+ outward * excess * (6.0 * blend * (1.0 - blend) / (roof_blend.y - roof_blend.x));
+		}
+	}
+
 	VERTEX.y += surface.x - position_world.y;
 	water_world = vec3(position_world.x, surface.x, position_world.z);
 	wave_gradient = surface.yz;
@@ -148,6 +171,18 @@ void fragment() {
 			float force = (0.12 + smoothstep(0.3, 5.1, rise) * 0.81) * mix(0.41, 1.0, incoming_face);
 			water = mix(water, vec3(0.74, 0.78, 0.76), lace * near_wall * contact * force);
 		}
+	}
+	if (roof_relief > 0.005) {
+		vec2 relative = water_world.xz - roof_shape.xy;
+		vec2 outside = max(abs(relative) - roof_footprint, vec2(0.0));
+		float rim = 1.0 - smoothstep(0.6, 19.0, length(outside));
+		float drive = max(0.0, -dot(tsunami_direction, event_surface.yz) * tsunami_timing.z);
+		float side = dot(relative, vec2(tsunami_direction.y, -tsunami_direction.x));
+		float down = dot(relative, tsunami_direction);
+		vec2 streak = vec2(side * 0.63, down * 1.25 - sim_time * 2.1);
+		float lace = smoothstep(0.44, 0.76, cloud_noise(streak) * 0.78 + 0.22 * cloud_noise(streak * 1.81));
+		water = mix(water, vec3(0.62, 0.72, 0.71), rim * lace *
+			(0.18 + smoothstep(0.0, 3.4, drive) * 0.52) * smoothstep(0.02, 1.1, roof_relief));
 	}
 	float haze_rate = mix(0.00195, 0.00043, event_weight);
 	float haze = 1.0 - exp(-distance_to_eye * haze_rate);

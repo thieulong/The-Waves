@@ -28,17 +28,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.screen_relative.x * mouse_sensitivity)
-		var limit: float = deg_to_rad(pitch_limit_degrees)
-		camera.rotation.x = clampf(
-			camera.rotation.x - event.screen_relative.y * mouse_sensitivity, -limit, limit
-		)
+		look_by(-event.screen_relative * mouse_sensitivity)
+
+
+func look_by(rotation_delta: Vector2) -> void:
+	rotate_y(rotation_delta.x)
+	var limit: float = deg_to_rad(pitch_limit_degrees)
+	camera.rotation.x = clampf(camera.rotation.x + rotation_delta.y, -limit, limit)
 
 
 func _physics_process(delta: float) -> void:
 	var movement: Vector2 = Vector2.ZERO
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		movement = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		var look: Vector2 = Input.get_vector("look_right", "look_left", "look_down", "look_up")
+		if look != Vector2.ZERO:
+			look_by(look * delta * 1.65)
 
 	var direction: Vector3 = global_basis * Vector3(movement.x, 0.0, movement.y)
 	velocity.x = direction.x * walk_speed

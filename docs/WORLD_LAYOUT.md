@@ -14,7 +14,7 @@ World coordinates are metres, with +Y up and normal sea level at y=0. The studio
 | Far city and coastline | Middle-distance residential and commercial blocks lead to port-side development at z≈−840 and the coast at −910. A low coastal park band west of the sight axis gives the sea a gap between taller groups |
 | River and bridge | x=−297 to −267 from z=−910 to −381. Two crossings at z≈−766 and −575. The port and river mouth empty directly into the ocean |
 | Future ship berth | Near XZ (−271, −856), at the east bank about 54 m inland from the river mouth |
-| Rooftop reservation | XZ (127, 105), about 1,015 m inland from the coast, near the older commercial neighbourhood |
+| Rooftop | XZ (127, 105), 1,015 m inland. Deck y=33.89, 16.4 × 20.0 m, spawn XZ (126.1, 105.4) facing about 11° west of −Z. Older buildings to the east and southeast include a roughly 45 m slab |
 
 The studio shares a 40 m crest, 33.93 m surge, 65 s hold and 120 s recession. The configuration uses the same evaluator as the laboratory’s 24 m crest and 17 m surge. The shared event reaches the coast before the inland city. Ordinary swell stays below grade, and the visible water rises over the same opaque terrain during the event.
 
@@ -28,8 +28,28 @@ flowchart TB
     Districts["Middle-distance city · Parks and collectors"]
     Studio["Level-11 apartment · x=0"]
     Highway["Highway · x=18"]
-    Roof["Rooftop reservation · (127, 105)"]
+    Roof["33.89 m rooftop · (127, 105)"]
     Sea --> Shore --> Districts --> Studio
     Shore --- Berth
     Studio --- Highway --- Roof
 ```
+
+### Rooftop layout
+
+Local −Z is the framed view towards the distant coast. The wave arrives at the ocean-facing parapet first under the default heading.
+
+```text
+                      −Z · ocean and city
+             x=118.8                       x=135.2
+z=95         ┌─ drains ───── observation ─────────┐
+             │                                   │
+             │     shallow wash at crest          │
+             │                           vent    │
+z=105        │          spawn ↖                  │
+             │  AC units                ┌──────┐ │
+             │  and service pipe        │stairs│ │
+z=115        └─ drains ─────────────────┴──────┴─┘
+                  +Z · housing and inland streets
+```
+
+The eye is approximately y=35.49 m. The sampled crest at the roof centre is 41.49 m near event age 83.73 s, and its measured sustained mean is 33.93 m. The 40 m value is the shared reference calibration at (0, 0). See the [roof and neighbours](../reports-local/m05/14-rooftop-site-and-taller-neighbours.png).

@@ -43,3 +43,7 @@ The apartment uses the existing project-local Godot 4.8 and lifecycle setup. Mes
 ## M04
 
 The two ambientCG colour maps and local road ambience are tracked game assets. Their origins, licenses and imported sizes are in [ASSETS.md](ASSETS.md). The downloaded archives were removed after extraction. The existing project-local engine imports the assets. The optional shared FFmpeg and FFprobe generate and verify the local video. Godot captures stills and benchmark logs into `reports-local/m04/`. The temporary PNG sequence is disposable after encoding, and the normal clean and uninstall previews cover the report directory. No global installation was needed.
+
+## M04.1 and M05
+
+The pinned engine captures the city and rooftop evidence into `reports-local/m04_1/` and `reports-local/m05/`. The existing shared FFmpeg and FFprobe tools encode and verify the rooftop video. The PNG sequence is removed after verification. No additional dependency or installation was needed. The clean/uninstall previews still list the locations of local imports, reports, runtime logs and the project-specific Application Support directory.

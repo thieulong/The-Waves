@@ -15,5 +15,6 @@ const RIVER_WEST := -297.0
 const RIVER_EAST := -267.0
 const RIVER_MOUTH_Z := COAST_Z
 const RIVER_INLAND_Z := -381.0
+const ROOFTOP_DECK_Y := 33.89
 const ROOFTOP_RESERVATION := Vector2(127.0, 105.0)
 const MOORING_RESERVATION := Vector2(-271.0, -856.0)

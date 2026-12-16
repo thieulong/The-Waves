@@ -42,3 +42,7 @@ The connected harbour, river crossings, commercial district, inland streets and 
 ## M04.1 · Continuous city correction
 
 M04 (`536ba2d`) and M03.1 (`f23e062`) received technical acceptance. The new mainland, road network, parks and relocated river are implemented and have passed all four existing headless and graphical suites. The apartment remains on its accepted calibration and measured 29.9% sustained coverage. The [city report](reports/M04_1_CITY_REFINEMENT_REPORT.md) contains matched evidence and 1080p timing. The oldest city and the new harbour remain primarily exterior scenery. Next, build the second observer on the reserved roof, connect it to the same live state, and validate local crest protection, overflow and switching.
+
+## M05 · The Rooftop
+
+M04.1 was committed locally as `c59021b`. M05 is ready for review, with a protected 33.89 m roof at (127, 105), shared-clock switching and local overflow. All five headless and Metal suites passed. Native play verified movement, switching at a fixed event time, recession and reset. The bounded wave deformation can appear as a depression when viewed from outside and some full-window tint transitions remain visible. The [M05 report](reports/M05_ROOFTOP_REPORT.md) records the results, evidence and how to find the local M05 review commit. Next step is creative and technical review. M06 remains outside the authorised scope.

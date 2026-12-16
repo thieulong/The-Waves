@@ -1,0 +1,52 @@
+shader_type spatial;
+
+uniform sampler2D concrete : source_color, filter_linear, repeat_enable;
+uniform vec2 footprint;
+uniform vec3 wash;
+uniform vec2 flow = vec2(0.0, 1.0);
+uniform float simulation_time;
+uniform int quality = 1;
+varying vec3 local_point;
+
+float irregular(vec2 p) {
+	return sin(p.x * 1.91 + cos(p.y * 0.83)) * sin(p.y * 1.61 + cos(p.x * 0.67));
+}
+
+void vertex() {
+	local_point = VERTEX;
+}
+
+void fragment() {
+	vec2 p = local_point.xz;
+	float pores = dot(texture(concrete, p * 0.67).rgb, vec3(0.22, 0.67, 0.11));
+	vec3 mineral = mix(vec3(0.27, 0.25, 0.213), vec3(0.52, 0.48, 0.39), pores);
+	float wall = max(abs(p.x) / footprint.x, abs(p.y) / footprint.y);
+	float seams = 1.0 - smoothstep(0.008, 0.023, min(abs(fract(p.x * 0.25 + 0.5) - 0.5),
+		abs(fract(p.y * 0.25 + 0.5) - 0.5)));
+	mineral *= 0.93 + irregular(p * 0.33) * 0.075 - seams * 0.17 - smoothstep(0.79, 0.99, wall) * 0.17;
+
+	vec2 right = vec2(flow.y, -flow.x);
+	vec2 run = vec2(dot(p, right), dot(p, flow));
+	float front = -(abs(flow.x) * footprint.x + abs(flow.y) * footprint.y);
+	float reach = 1.1 + wash.x * (5.9 + 1.9 * sin(run.x * 0.85));
+	float curtain = 1.0 - smoothstep(reach - 1.7, reach + 0.8, run.y - front);
+	float eddy = 0.54 + 0.42 * irregular(vec2(run.x * 0.78 + 0.3, run.y * 0.60 - simulation_time * 1.9));
+	float film = curtain * smoothstep(0.19, 0.69, eddy) * wash.x;
+	float pocket = smoothstep(0.27, 0.82, irregular(p * vec2(1.06, 1.41)))
+		* (smoothstep(0.39, 0.88, wall) * 0.68 + 0.22) * wash.z;
+	float wet = clamp(max(film, pocket + wash.z * curtain * 0.22), 0.0, 1.0);
+	float ripple = sin(run.y * 15.0 - simulation_time * 12.2 + sin(run.x * 4.7) * 1.5)
+		* cos(run.x * 7.3 + run.y * 4.2 - simulation_time * 2.9);
+	float caustic = smoothstep(0.22, 0.87, ripple) * film;
+	float turbulent = smoothstep(0.23, 0.71, irregular(vec2(run.x * 2.5, run.y * 5.0 - simulation_time * 8.0)));
+	float foam = turbulent * film * (wash.y * 0.95 + wash.x * 0.25);
+	float edge = smoothstep(0.18, 0.63, eddy) * (1.0 - smoothstep(0.1, 0.47, abs(run.y - front - reach + 1.25)));
+	foam += edge * wash.x * (0.22 + wash.y * 0.72);
+	ALBEDO = mix(mineral * (1.0 - 0.39 * wet), vec3(0.09, 0.19, 0.20), film * 0.49);
+	ALBEDO = mix(ALBEDO, vec3(0.66, 0.73, 0.70), clamp(foam * 0.82 + caustic * 0.21, 0.0, 0.85));
+	ROUGHNESS = mix(0.89, 0.37, wet);
+	SPECULAR = mix(0.28, 0.43, wet);
+	if (quality > 0) {
+		NORMAL_MAP = vec3(0.5 + ripple * 0.06 * film, 0.5 + sin(run.x * 7.1 + run.y * 4.0) * film * 0.05, 1.0);
+	}
+}

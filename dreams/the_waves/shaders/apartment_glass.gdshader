@@ -39,7 +39,7 @@ void fragment() {
 	int index = int(floor(param));
 	vec3 interaction = mix(samples[index], samples[index + 1], fract(param));
 	float wave_depth = interaction.x - world_position.y;
-	float submersion = smoothstep(-0.017, 0.026, wave_depth);
+	float submersion = smoothstep(-0.028, 0.095, wave_depth);
 	float impact = smoothstep(0.16, 3.2, max(interaction.y, 0.0))
 		* smoothstep(-0.14, 0.12, wave_depth);
 	float velocity_detail = smoothstep(0.02, 1.3, abs(interaction.y));
@@ -52,7 +52,7 @@ void fragment() {
 	float optical_path = max(wave_depth, 0.0) * mix(0.42, 1.30, graze);
 	float absorption = 1.0 - exp(-optical_path * 0.54);
 	vec3 tint = mix(vec3(0.040, 0.139, 0.146), vec3(0.017, 0.050, 0.062), absorption);
-	float alpha = mix(0.024 + 0.105 * graze, 0.55 + absorption * 0.32, submersion);
+	float alpha = mix(0.024 + 0.105 * graze, 0.48 + absorption * 0.30, submersion);
 
 	float scrawl = sin(p.x * 13.0 + p.y * 19.0 - sim_time * (4.0 + visual_flow))
 		* sin(p.x * 7.7 - p.y * 24.0 + sim_time * 3.3 + wall_seed);

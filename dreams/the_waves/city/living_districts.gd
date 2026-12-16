@@ -22,6 +22,7 @@ func build(blockout: Node3D) -> void:
 	build_local_network()
 	build_waterfront()
 	build_blocks()
+	build_rooftop_host()
 
 
 func build_mainland() -> void:
@@ -235,6 +236,36 @@ func build_blocks() -> void:
 	# A lower lane of old residences sits in front of the reserved rooftop.
 	for i: int in range(3):
 		shophouse(Vector2(124.0 + 9.0 * i, 70.0), 5 + i, true)
+
+
+func build_rooftop_host() -> void:
+	var site: Vector2 = CoastalLayout.ROOFTOP_RESERVATION
+	var roof_y: float = CoastalLayout.ROOFTOP_DECK_Y
+	var body_top: float = roof_y - 0.30
+	var base: float = CoastalLayout.GROUND_Y
+	var tone := Color("#ada28e")
+	city.cube("concrete", Vector3(site.x, (base + body_top) * 0.5, site.y), Vector3(16.30, body_top - base, 19.9), tone)
+	for i: int in range(10):
+		var y: float = base + 1.17 + i * 3.02
+		for side: float in [-1.0, 1.0]:
+			for bay: int in range(5):
+				var z: float = site.y + (bay - 2) * 3.39
+				city.cube("window", Vector3(site.x + side * 8.17, y + 0.38, z),
+					Vector3(0.09, 1.43, 1.93), Color("#647474").lightened((i + bay) % 4 * 0.06))
+				city.cube("fixture", Vector3(site.x + side * 8.24, y - 0.34, z + 0.55),
+					Vector3(0.37, 0.33, 0.57), tone.lightened(0.13))
+			city.cube("concrete", Vector3(site.x + side * 8.24, y - 0.56, site.y),
+				Vector3(0.42, 0.17, 19.9), tone.darkened(0.16))
+		for bay: int in range(4):
+			var x: float = site.x + (bay - 1.5) * 3.33
+			city.cube("window", Vector3(x, y + 0.37, site.y - 9.96),
+				Vector3(1.83, 1.51, 0.09), Color("#6b7773"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 592
+	city.apartment_block(Vector2(146, 113), 13.8, 10.4, 14, Color("#9d9d8b"), rng)
+	city.apartment_block(Vector2(128, 131), 10.2, 11.2, 7, Color("#b0a28d"), rng)
+	city.apartment_block(Vector2(146.0, 94.0), 10.1, 10.2, 8, Color("#a4917a"), rng)
+	planter(Vector2(137.0, 131.0), Vector2(3.2, 5.2), 1.18)
 
 
 func fill_blocks(axes: Array, rng: RandomNumberGenerator) -> void:
