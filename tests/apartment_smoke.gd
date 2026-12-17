@@ -306,6 +306,7 @@ func test_first_person(apartment: Node3D) -> void:
 
 
 func test_dry_rendering(apartment: Node3D) -> void:
+	var environment: Environment = use_linear_probe(apartment)
 	var state: OceanState = apartment.ocean_state
 	var material: ShaderMaterial = apartment.ocean.material_override
 	var observer: CharacterBody3D = apartment.observer
@@ -337,6 +338,7 @@ func test_dry_rendering(apartment: Node3D) -> void:
 	var external_height: float = (roundi(external.r * 255.0) * 256 + roundi(external.g * 255.0)) * 64.0 / 65535.0 - 4.0
 	check(absf(external_height - (floor_y + 2.72)) < 0.016, "Metal still renders the same water immediately outside the pane")
 	material.set_shader_parameter("diagnostic_height", false)
+	apartment.world_environment.environment = environment
 	state.sea_level = 0.0
 	apartment.reset_lab()
 
@@ -345,6 +347,16 @@ func center_pixel() -> Color:
 	await RenderingServer.frame_post_draw
 	var image: Image = root.get_texture().get_image()
 	return image.get_pixelv(image.get_size() / 2)
+
+
+func use_linear_probe(apartment: Node3D) -> Environment:
+	var display: Environment = apartment.world_environment.environment
+	var probe: Environment = display.duplicate()
+	# Packed diagnostic channels must reach the readback without a display curve.
+	probe.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	probe.tonemap_exposure = 1.0
+	apartment.world_environment.environment = probe
+	return display
 
 
 func press_key(key: Key) -> void:

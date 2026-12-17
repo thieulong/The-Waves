@@ -10,6 +10,7 @@ uniform float wind = 0.55;
 uniform float clarity = 0.72;
 uniform int quality = 1;
 uniform bool diagnostic_height = false;
+uniform bool diagnostic_flow = false;
 uniform bool dry_room_enabled = false;
 // xmin, zmin, xmax, zmax in the shared world. Height range in world metres.
 uniform vec4 dry_room_bounds;
@@ -47,10 +48,12 @@ varying float roof_relief;
 varying vec3 water_world;
 varying vec2 wave_gradient;
 varying vec3 event_surface;
+varying vec2 transport_velocity;
 
 void vertex() {
 	vec3 position_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	event_surface = tsunami_surface(position_world.xz, sim_time);
+	transport_velocity = tsunami_transport(position_world.xz, sim_time, event_surface.x);
 	vec3 surface = ordinary_surface(position_world.xz) + event_surface;
 	roof_relief = 0.0;
 	if (roof_shape.w > 0.0 && tsunami_active && surface.x > roof_shape.z - 0.08) {
@@ -132,6 +135,11 @@ void fragment() {
 		+ ripple(water_world.xz, vec2(0.14, 0.99), 8.1, 6.4) * 0.66;
 	if (quality > 0) {
 		detail += ripple(water_world.xz, vec2(-0.67, 0.74), 13.5, 7.8) * 0.42;
+		float transport_strength = length(transport_velocity);
+		if (transport_strength > 0.25) {
+			detail += ripple(water_world.xz, transport_velocity / transport_strength, 3.7,
+				2.7 + transport_strength) * smoothstep(0.4, 9.0, transport_strength) * 1.23;
+		}
 	}
 	if (quality > 1) {
 		detail += ripple(water_world.xz, vec2(0.97, -0.24), 21.5, 9.2) * 0.26;
@@ -256,10 +264,13 @@ void fragment() {
 		ALBEDO = mix(filtered_light, vec3(0.025, 0.085, 0.112),
 			1.0 - exp(-distance_to_eye * 0.072));
 	}
-	if (diagnostic_height) {
+	if (diagnostic_height || diagnostic_flow) {
 		// Encode the actual interpolated mesh height into two 8-bit channels.
 		float encoded = floor(clamp((water_world.y + 4.0) / 64.0, 0.0, 1.0) * 65535.0 + 0.5);
 		vec3 packed_srgb = vec3(floor(encoded / 256.0), mod(encoded, 256.0), 0.0) / 255.0;
+		if (diagnostic_flow) {
+			packed_srgb = vec3(clamp(transport_velocity / 32.0 + 0.5, vec2(0.0), vec2(1.0)), 0.0);
+		}
 		ALBEDO = mix(packed_srgb / 12.92, pow((packed_srgb + 0.055) / 1.055, vec3(2.4)),
 			step(vec3(0.04045), packed_srgb));
 	}

@@ -78,3 +78,39 @@ vec3 tsunami_surface(vec2 point, float seconds) {
 	}
 	return value;
 }
+
+vec2 tsunami_transport(vec2 point, float seconds, float event_height) {
+	if (!tsunami_active || event_height < 0.004) {
+		return vec2(0.0);
+	}
+	vec2 cross = vec2(tsunami_direction.y, -tsunami_direction.x);
+	float lateral = dot(cross, point);
+	float crest_grade = 0.192 * cos(lateral * 0.012) + 0.186 * cos(lateral * 0.031);
+	vec2 heading = normalize(tsunami_direction - cross * crest_grade);
+	float center_flow = 1.0;
+	float rest_depth = 12.0;
+	if (river_profile.z > 0.0) {
+		float reach = point.y - river_profile.y;
+		float phase = PI * clamp(reach / river_profile.z, 0.0, 1.0);
+		float s = sin(phase);
+		float width = 15.0 + 13.0 * s * s;
+		float across = abs(point.x - river_profile.x + river_profile.w * s);
+		float river = (1.0 - smoothstep(width - 3.0, width + 6.0, across))
+			* smoothstep(0.0, 38.0, reach) * (1.0 - smoothstep(river_profile.z - 35.0, river_profile.z, reach));
+		vec2 tangent = vec2(-PI * river_profile.w / river_profile.z * cos(phase), 1.0);
+		heading = normalize(mix(heading, normalize(tangent), river * 0.82));
+		center_flow = 1.0 - smoothstep(width * 0.36, width, across) * river * 0.58;
+		rest_depth = mix(12.0, 7.5, river);
+	}
+	vec2 mapped = routed_point(point);
+	float mapped_lateral = dot(cross, mapped);
+	float bend = 16.0 * sin(mapped_lateral * 0.012) + 6.0 * sin(mapped_lateral * 0.031);
+	float elapsed = seconds - tsunami_timing.x
+		+ (bend - dot(tsunami_direction, mapped) - tsunami_timing.y) / tsunami_timing.z;
+	float shoulder_time = tsunami_shape.w / tsunami_timing.z;
+	float hold_end = shoulder_time + tsunami_timing.w;
+	float transport = mix(1.0, 0.57, smoothstep(-0.7, shoulder_time + 3.0, elapsed));
+	transport = mix(transport, -0.30, smoothstep(hold_end - 4.0, hold_end + 22.0, elapsed));
+	float velocity = 1.25 * (sqrt(9.81 * (rest_depth + event_height)) - sqrt(9.81 * rest_depth));
+	return heading * velocity * transport * center_flow;
+}

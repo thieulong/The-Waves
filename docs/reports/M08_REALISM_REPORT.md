@@ -35,3 +35,20 @@ Godot 4.8 Forward+ / Metal rendered a 1920 × 1080 test matrix on the M3 Pro. Ex
 | Ultra with global volumetric fog | 65.2 / 15.41 | 46.1 / 21.99 |
 
 Global volumetric fog was dropped after adding little useful depth to the wet street while raising the GPU median by 2.88 ms. The Ultra wet-street sample had 22.00 ms p95 frame time. Peak RSS for the full matrix was 809 MiB and macOS reported zero swaps. Reflections through transparent glass still use the sky and the authored glass response. Global illumination beyond SSIL and the local probe remains unbaked. [Godot environment reference](https://docs.godotengine.org/en/4.8/classes/class_environment.html) · [Metal matrix](../../reports-local/m08/lighting-matrix.txt)
+
+## Water physics and production gate
+
+The detached Metal laboratory in `laboratories/water/` advances 2D depth and depth-integrated momentum with a first-order Rusanov flux, hydrostatic reconstruction and ping-pong storage buffers. Reflective faces represent solid obstructions. The 640 m coastal square rasterizes 149 actual exterior building footprints and the authored western river and shoreline. Grass, quay detail, fine drainage, bridge hydraulics and moving vessel dynamics are outside the raster model. The seaward ghost cells take their height from the shared event profile. [Hydrostatic reconstruction reference](https://publications.imp.fu-berlin.de/478/1/file_2004_siam.pdf)
+
+| Verification case | Measured result |
+| --- | --- |
+| Resting lake with bathymetry and dry cells | Sub-micrometre reported depth drift and 0.0000016 m/s maximum residual speed |
+| Dry-bed dam break | 4 cm contour travelled 36.88 m at 128² and 37.81 m at 256², versus 45.26 m analytically at the same contour. Integrated depth error decreased from 9.053 to 6.069 m² |
+| Reflective obstacle | Dry cells inside the obstacle and 0.577 m water on the bypass. The downstream centre was still dry at the sample |
+| Open inflow and outflow | 2554.87 m³ entered, 128.68 m³ exited and storage grew by 2426.18 m³. Relative budget residual 0.0000010 |
+| Coastal bend at 512² over 218 s | 1.25 m cells, 0.0060 s steps, 8.00 MiB buffers. 0.052 ms per step and 1.91 ms full readback. The berth peaked at 46.26 m at 133.77 s and retained 13.05 m after the target had returned to zero |
+| Coastal bend at 1024² over 35 s | 0.625 m cells, 0.0030 s steps, 32.01 MiB buffers. 0.281 ms per step and 7.99 ms full readback. Berth elevation was 27.14 m at the end versus the 33.93 m target |
+
+The isolated timings include submission and synchronization. Coast table CFL values were checked on the final grids, and no conservation or stability claim extends beyond the fixtures. The coarse coastal run showed substantial phase and drainage error, the early berth level was resolution-sensitive, and the fine run would consume roughly 12.5 ms per rendered frame at 8× playback and 60 FPS before rendering or readback. These results leave the solver outside production. [Raw Metal log](../../reports-local/m08/solver-metal.txt)
+
+The production build retains one authoritative elevation model. Two offshore directional, dispersive swells taper before the shoreline. The artistic arc-length river profile supplies elevation and shares a bounded transport estimate for directional water detail, roof wash and ship contact. That estimate follows the channel tangent, weakens near its banks and reverses during recession. A rendered Metal channel sample measured (−1.19, 15.25) m/s against the CPU estimate (−1.15, 15.26) m/s. These velocities drive effects and are never fed back into the height field.

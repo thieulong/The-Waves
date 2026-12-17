@@ -55,6 +55,11 @@ func run() -> void:
 		and not vessel.global_transform.is_equal_approx(ordinary), "ordinary waves create gentle sampled flotation")
 	state.reset()
 	state.trigger_tsunami()
+	var arriving_flow: Vector2 = state.horizontal_flow_at(site, time_crest - 0.65)
+	var receding_flow: Vector2 = state.horizontal_flow_at(site, time_crest + 131.0)
+	check(arriving_flow.length() > 3.0 and receding_flow.length() > 0.4
+		and arriving_flow.normalized().dot(receding_flow.normalized()) < -0.9,
+		"channel transport reverses during recession without changing the event height")
 	var highest: float = -100.0
 	var limits: bool = true
 	var max_pitch: float = 0.0
@@ -169,6 +174,7 @@ func test_moving_observer(world: Node3D, time_crest: float) -> void:
 
 
 func test_ship_surface(world: Node3D, time: float) -> void:
+	var environment: Environment = use_linear_probe(world)
 	var vessel: Node3D = world.ship
 	var state: OceanState = world.ocean_state
 	var material: ShaderMaterial = world.ocean.material_override
@@ -205,7 +211,15 @@ func test_ship_surface(world: Node3D, time: float) -> void:
 	var expected: float = state.elevation_at(sample, state.sim_time)
 	print("Curved channel render/sampler: %.2f / %.2f m" % [height, expected])
 	check(absf(height - expected) < 0.8, "refined river mesh follows the routed CPU elevation")
+	material.set_shader_parameter("diagnostic_flow", true)
+	var flow_pixel: Color = await center_pixel()
+	var rendered_flow := (Vector2(flow_pixel.r, flow_pixel.g) - Vector2.ONE * 0.5) * 32.0
+	var expected_flow: Vector2 = state.horizontal_flow_at(sample, state.sim_time)
+	print("Curved channel transport render/sampler: %s / %s m/s" % [rendered_flow, expected_flow])
+	check(rendered_flow.distance_to(expected_flow) < 0.55, "Metal matches the bounded CPU transport vector")
+	material.set_shader_parameter("diagnostic_flow", false)
 	material.set_shader_parameter("vessel_center", parameters)
 	material.set_shader_parameter("diagnostic_height", false)
+	world.world_environment.environment = environment
 	camera.queue_free()
 	world.reset_lab()

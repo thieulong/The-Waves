@@ -122,6 +122,7 @@ func test_roof_navigation(world: Node3D) -> void:
 
 
 func test_roof_render(world: Node3D, crest_time: float) -> void:
+	var environment: Environment = use_linear_probe(world)
 	var camera: Camera3D = world.observer.camera
 	var material: ShaderMaterial = world.ocean.material_override
 	var previous: Transform3D = camera.global_transform
@@ -160,6 +161,7 @@ func test_roof_render(world: Node3D, crest_time: float) -> void:
 		"the rooftop deformation leaves the rendered wave outside its local footprint unchanged")
 	material.set_shader_parameter("roof_shape", roof_shape)
 	material.set_shader_parameter("diagnostic_height", false)
+	world.world_environment.environment = environment
 	camera.top_level = false
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.global_transform = previous

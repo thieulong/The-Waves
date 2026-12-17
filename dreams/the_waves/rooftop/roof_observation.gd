@@ -193,8 +193,10 @@ func sync_surface() -> void:
 		contact = smoothstep(DECK_Y - 0.23, DECK_Y + 1.8, sample.x) * smoothstep(-0.5, 4.0, sample.w)
 		overflow = smoothstep(DECK_Y - 0.28, DECK_Y + 1.6, sample.x) * 0.83
 		wetness = maxf(overflow, residual * stored_water * 0.79)
-		deck_material.set_shader_parameter("flow", direction)
-		film_material.set_shader_parameter("flow", direction)
+		var flow: Vector2 = state.horizontal_flow_at(lip, time)
+		var film_direction: Vector2 = direction if flow.length_squared() < 0.09 else flow.normalized()
+		deck_material.set_shader_parameter("flow", film_direction)
+		film_material.set_shader_parameter("flow", film_direction)
 	deck_material.set_shader_parameter("simulation_time", time)
 	deck_material.set_shader_parameter("wash", Vector3(overflow, contact, wetness))
 	film.visible = overflow > 0.035

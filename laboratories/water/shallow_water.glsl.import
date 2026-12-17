@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bihf0b33vvyv5"
+path="res://.godot/imported/shallow_water.glsl-94fb3b2d65eb0d188c85638ad8a88f2e.res"
+
+[deps]
+
+source_file="res://laboratories/water/shallow_water.glsl"
+dest_files=["res://.godot/imported/shallow_water.glsl-94fb3b2d65eb0d188c85638ad8a88f2e.res"]
+
+[params]
+

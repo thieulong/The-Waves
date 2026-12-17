@@ -12,6 +12,9 @@ uniform float sea_level;
 uniform float sim_time;
 uniform float swell;
 uniform vec4 sheltered_swell;
+uniform vec2 offshore_wavelengths;
+uniform vec2 offshore_amplitudes;
+uniform vec2 offshore_headings[2];
 
 vec3 ordinary_surface(vec2 position_xz) {
 	vec3 surface = vec3(sea_level, 0.0, 0.0);
@@ -37,6 +40,19 @@ vec3 ordinary_surface(vec2 position_xz) {
 		surface.x += amplitude * weight * shape;
 		surface.yz += amplitude * (weight * slope * wave_numbers[index] * directions[index]
 			+ shape * (weight_slope * radial_direction + inlet_gradient));
+	}
+	if (river_profile.z > 0.0 && position_xz.y < river_profile.y) {
+		float offshore = clamp((river_profile.y - position_xz.y) / 325.0, 0.0, 1.0);
+		float weight = offshore * offshore * (3.0 - 2.0 * offshore);
+		float weight_gradient = -6.0 * offshore * (1.0 - offshore) / 325.0;
+		for (int index = 0; index < 2; index++) {
+			float k = TAU / offshore_wavelengths[index];
+			vec2 heading = offshore_headings[index];
+			float phase = dot(heading, position_xz) * k - sqrt(9.81 * k) * sim_time + float(index) * 2.3;
+			float lift = offshore_amplitudes[index] * swell * sin(phase);
+			float slope = offshore_amplitudes[index] * swell * weight * cos(phase);
+			surface += vec3(lift * weight, slope * k * heading + vec2(0.0, lift * weight_gradient));
+		}
 	}
 	return surface;
 }

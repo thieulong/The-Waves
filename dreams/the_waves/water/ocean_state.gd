@@ -20,6 +20,9 @@ const DEFAULT_WIND := 0.55
 const DEFAULT_SWELL := 1.0
 const DEFAULT_CLARITY := 0.72
 const DEFAULT_CLOUD := 0.72
+const OFFSHORE_WAVELENGTHS := Vector2(108.0, 176.0)
+const OFFSHORE_AMPLITUDES := Vector2(0.38, 0.24)
+const OFFSHORE_HEADINGS := [Vector2(0.342020, 0.939693), Vector2(-0.573576, 0.819152)]
 
 var sim_time: float = 0.0
 var paused: bool = false
@@ -118,6 +121,12 @@ func vertical_velocity_at(position_xz: Vector2, seconds: float) -> float:
 	return surface_and_velocity_at(position_xz, seconds).w
 
 
+func horizontal_flow_at(position_xz: Vector2, seconds: float) -> Vector2:
+	if not tsunami.active:
+		return Vector2.ZERO
+	return tsunami.transport_at(position_xz, seconds, tsunami.sample(position_xz, seconds).x)
+
+
 func surface_and_velocity_at(position_xz: Vector2, seconds: float) -> Vector4:
 	var surface := Vector4(sea_level, 0.0, 0.0, 0.0)
 	var radius: float = position_xz.length()
@@ -145,4 +154,18 @@ func surface_and_velocity_at(position_xz: Vector2, seconds: float) -> Vector4:
 		surface.y += gradient.x
 		surface.z += gradient.y
 		surface.w -= amplitude * weight * slope * frequencies[index]
+	if tsunami.river_profile.z > 0.0 and position_xz.y < tsunami.river_profile.y:
+		var offshore: float = clampf((tsunami.river_profile.y - position_xz.y) / 325.0, 0.0, 1.0)
+		var weight: float = offshore * offshore * (3.0 - 2.0 * offshore)
+		var weight_gradient: float = -6.0 * offshore * (1.0 - offshore) / 325.0
+		for index: int in range(2):
+			var k: float = TAU / OFFSHORE_WAVELENGTHS[index]
+			var angular_speed: float = sqrt(9.81 * k)
+			var heading: Vector2 = OFFSHORE_HEADINGS[index]
+			var phase: float = heading.dot(position_xz) * k - angular_speed * seconds + index * 2.3
+			var amplitude: float = OFFSHORE_AMPLITUDES[index] * swell
+			var lift: float = amplitude * sin(phase)
+			var slope: float = amplitude * weight * cos(phase)
+			surface += Vector4(lift * weight, slope * k * heading.x,
+				slope * k * heading.y + lift * weight_gradient, -slope * angular_speed)
 	return surface + tsunami.sample(position_xz, seconds)

@@ -84,3 +84,9 @@ The evening controller reads the clock, rain and exposure from the shared sessio
 ## M07 entry and preferences
 
 The single player entry inherits the active world and adds a canvas layer for title, pause and settings. Selecting a live observation moves the one observer. Entering a screen suppresses player input and holds the authoritative clock. Ordinary settings use a small ConfigFile in the exact project runtime directory already registered for clean uninstall. The six technical suites exercise the world directly, and the unified suite exercises the production entry and isolated test preferences.
+
+## M08 water verification and shared sampling
+
+Production playback reads elevation and space/time derivatives from `OceanState`, including offshore dispersive components and the curved-channel remap. `horizontal_flow_at` adds an approximate velocity response for the existing interaction layer. Its Metal counterpart drives directional surface detail. Both derive transport from the same event phase and use the authored river tangent and bank fade. Event timing, heave and flood depths remain anchored to the elevation field.
+
+The detached `laboratories/water/solver_benchmark.gd` runs numerical fixtures and a rectilinear coastal grid through the pinned Metal RenderingDevice. The benchmark evaluates mass change against logged inlet and outlet flux. It has no production listeners, textures or readbacks. Full results and the integration decision are in the [M08 realism report](reports/M08_REALISM_REPORT.md).

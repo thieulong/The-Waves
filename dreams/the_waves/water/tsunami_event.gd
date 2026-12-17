@@ -110,6 +110,40 @@ func local_direction(position_xz: Vector2, seconds: float) -> Vector2:
 	return Vector2(x, z).normalized()
 
 
+## Bounded transport estimate for local interaction and shading. Metres per
+## second, with no feedback into the calibrated height field.
+func transport_at(point: Vector2, seconds: float, event_height: float) -> Vector2:
+	if not active or event_height < 0.004:
+		return Vector2.ZERO
+	var forward: Vector2 = direction()
+	var cross := Vector2(forward.y, -forward.x)
+	var lateral: float = cross.dot(point)
+	var crest_grade: float = 0.192 * cos(lateral * 0.012) + 0.186 * cos(lateral * 0.031)
+	var heading: Vector2 = (forward - cross * crest_grade).normalized()
+	var river: float = 0.0
+	var center_flow: float = 1.0
+	var rest_depth: float = 12.0
+	if river_profile.z > 0.0:
+		var reach: float = point.y - river_profile.y
+		var phase: float = PI * clampf(reach / river_profile.z, 0.0, 1.0)
+		var s: float = sin(phase)
+		var width: float = 15.0 + 13.0 * s * s
+		var across: float = absf(point.x - river_profile.x + river_profile.w * s)
+		river = (1.0 - smoothstep(width - 3.0, width + 6.0, across)) \
+			* smoothstep(0.0, 38.0, reach) * (1.0 - smoothstep(river_profile.z - 35.0, river_profile.z, reach))
+		var tangent := Vector2(-PI * river_profile.w / river_profile.z * cos(phase), 1.0)
+		heading = heading.lerp(tangent.normalized(), river * 0.82).normalized()
+		center_flow = 1.0 - smoothstep(width * 0.36, width, across) * river * 0.58
+		rest_depth = lerpf(12.0, 7.5, river)
+	var elapsed: float = -signed_distance(point, seconds) / speed
+	var shoulder_time: float = shape_parameters().w / speed
+	var hold_end: float = shoulder_time + surge_duration
+	var transport: float = lerpf(1.0, 0.57, smoothstep(-0.7, shoulder_time + 3.0, elapsed))
+	transport = lerpf(transport, -0.30, smoothstep(hold_end - 4.0, hold_end + 22.0, elapsed))
+	var velocity: float = 1.25 * (sqrt(9.81 * (rest_depth + event_height)) - sqrt(9.81 * rest_depth))
+	return heading * velocity * transport * center_flow
+
+
 func sample_profile(position_xz: Vector2, seconds: float) -> Vector4:
 	var age: float = seconds - start_time
 	if not active or age <= 0.0:

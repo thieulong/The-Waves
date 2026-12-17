@@ -92,8 +92,10 @@ func update_contact(seconds: float, deck_y: float, frame: Basis) -> void:
 			var side: float = -1.0 if i == 0 else 1.0
 			var sample: Vector2 = CENTER + Vector2(side * 7.25, -6.0).rotated(-CoastalLayout.SHIP_YAW)
 			var local: Vector4 = state.surface_and_velocity_at(sample, seconds)
-			var incidence: float = absf(state.tsunami.local_direction(sample, seconds).dot(
-				Vector2.RIGHT.rotated(-CoastalLayout.SHIP_YAW)))
+			var hull_normal: Vector2 = Vector2.RIGHT.rotated(-CoastalLayout.SHIP_YAW)
+			var flow: Vector2 = state.horizontal_flow_at(sample, seconds)
+			var incidence: float = lerpf(absf(state.tsunami.local_direction(sample, seconds).dot(hull_normal)),
+				absf(flow.normalized().dot(hull_normal)), 0.30)
 			var rise: float = smoothstep(0.17, 5.1, local.w) * (0.85 + incidence * 0.32)
 			var head: float = smoothstep(0.4, 13.0, local.x - state.sea_level)
 			var near_hull: float = smoothstep(-6.0, -1.0, local.x - deck_y)
