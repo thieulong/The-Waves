@@ -7,6 +7,7 @@ var world: Node3D
 var material: ShaderMaterial
 var rain_audio: AudioStreamPlayer
 var exposure: float
+var reduced_motion := false
 
 
 func configure(city: Node3D) -> void:
@@ -51,7 +52,7 @@ func _process(delta: float) -> void:
 		var on_deck: Vector3 = world.ship.to_local(world.observer.global_position)
 		var edge: float = maxf(absf(on_deck.x) / 4.8, absf(on_deck.z - 1.7) / 10.5)
 		exposure = lerpf(0.19, 1.0, smoothstep(0.72, 1.04, edge))
-	material.set_shader_parameter("exposure", exposure)
+	material.set_shader_parameter("exposure", exposure * (0.27 if reduced_motion else 1.0))
 	material.set_shader_parameter("sim_time", world.ocean_state.sim_time)
 	material.set_shader_parameter("wind", world.ocean_state.wind)
 	material.set_shader_parameter("quality", world.quality)

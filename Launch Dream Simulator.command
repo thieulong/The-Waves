@@ -5,6 +5,7 @@ source "$project_dir/tools/find_godot.sh"
 find_godot
 isolate_godot
 case "${1:-}" in
+    --apartment) shift; set -- "$@" -- --apartment ;;
     --ship) shift; set -- "$@" -- --ship ;;
     --rooftop) shift; set -- "$@" -- --rooftop ;;
     --foundation) shift; set -- res://laboratories/foundation/foundation.tscn "$@" ;;

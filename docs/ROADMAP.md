@@ -15,8 +15,9 @@ Each milestone ends with a runnable implementation, documented test evidence and
 | M04.1 · Continuous city | Mainland, distant coastline, connected secondary roads and denser planted blocks | Verify dry streets, coherent coast-to-apartment flood timing, glass coverage and reset |
 | M05 · Rooftop | Protected deck, bounded crest deflection, local overflow and live apartment/roof selector | Verify controlled access, crest, hold and drainage. Switching preserves the shared state |
 | M06 · Ship | Moored timber vessel, open pavilion and sampled buoyancy in the same city | Verify controlled heave and tilt, live first-person collision, lateral interaction and shared three-location switching |
-| M07 · Unified simulation | Shared timeline, ocean event, three perspectives, reset and adjustable parameters | Switch perspectives mid-event and verify preservation of state, consistent elevations and reproducible reset |
+| M06.1 · Final environments | Rainy coastal evening, organic blocks, central ladder, inland tall ship and curved river | Validate shared weather, guided crest and protected perspectives |
+| M07 · Unified experience | Title, pause, cinematic view and persistent ordinary settings | Test the three perspectives on one clock, menu navigation, preference round-trip and evidence retention |
 | M08 · Immersion and polish | Audio, atmospheric polish, quality controls and profiling | Review the protected observation experience and measure frame rate and memory across viewpoints and water effects |
 | M09 · macOS release | Standalone macOS application | Run the release on target hardware without the editor. Verify launch, controls, export size and runtime performance |
 
-M00 through M03 are accepted. M03.1 is delivered in `f23e062`. M04 was accepted at `536ba2d`. The M04.1 geography correction landed in `c59021b`. M05 was accepted at `2f49bb8`. M05.1 environmental work landed in `8ba8e09`. M06 is at the review checkpoint. M07 requires separate authorisation.
+M00 through M03 are accepted. M03.1 is delivered in `f23e062`. M04 was accepted at `536ba2d`. The M04.1 geography correction landed in `c59021b`. M05 was accepted at `2f49bb8`. M05.1 environmental work landed in `8ba8e09`. M06 is accepted at `143da8b`. M06.1 landed in `29f665b`, and M07 is ready for review. M08 requires separate authorisation.

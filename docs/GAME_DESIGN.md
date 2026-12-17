@@ -58,12 +58,12 @@ Avoid futuristic cyberpunk architecture, excessively modern glass towers, abando
 
 Default environmental conditions:
 
-- Cloudy afternoon.
+- Cloudy coastal evening around 6 PM.
 - Strong wind.
 - Soft, diffused natural lighting.
 - Moving clouds.
 - Cinematic, slightly desaturated colour grading.
-- No heavy rain by default.
+- Light steady rain, wet exterior materials and reduced rain beneath shelter.
 
 The water is dark blue-grey, with slate troughs and locally translucent blue water against the glass. Use white impact foam, irregular bubbles, sky reflections, depth-dependent absorption and refraction.
 
@@ -137,7 +137,7 @@ The building remains structurally intact.
 
 ### Dream 03 — The Ship
 
-A large, old wooden vessel moored about 54 m inland from the western river mouth, centred at XZ (−281.2, −856). The roughly 50.5 m hull supports an open timber pavilion and looks directly towards the ocean.
+A three-masted historical wooden ship moored beyond a bend in the western river at XZ (−332, −603). Its 60 m hull has a raised stern, secured canvas and a sheltered first-person deck. The bow view leads into the curved urban channel.
 
 The ship is not travelling offshore.
 

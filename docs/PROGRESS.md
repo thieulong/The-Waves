@@ -58,3 +58,7 @@ M05.1 landed in `8ba8e09`. M06 is ready for review. The ship is playable at the 
 ## M06.1 · Final environment refinement
 
 M06 (`143da8b`) and M05.1 (`8ba8e09`) are accepted. M06.1 replaces the active environment with fewer local roads, a central lower ladder, rainy evening, the curved western river, and the relocated three-mast ship. The routed CPU/GPU graph, 8× ship movement and viewpoint regressions passed. Next, integrate the player-facing menu, pause and settings without instantiating a second simulation, then audit generated historical media and finish M07 playback and performance QA.
+
+## M07 · Unified experience
+
+M06.1 landed in `29f665b` and M07 is ready for review. The title, pause, cinematic controls, settings and one-scene location selector are implemented. All seven headless and Metal suites passed, and direct native play verified the menu and guided ship crest. Captures, measured 1080p performance and the evidence inventory are recorded in the [M07 report](reports/M07_UNIFIED_EXPERIENCE_REPORT.md). Consolidation removed 176 verified regenerable files and retained the latest video and selected baselines. Technical limits include the authored river remap and local spray. Next step is Paul and the technical architect’s review. M08 requires separate authorisation.

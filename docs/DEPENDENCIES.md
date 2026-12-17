@@ -51,3 +51,7 @@ The pinned engine captures the city and rooftop evidence into `reports-local/m04
 ## M06
 
 The project-local Godot runtime loads the vessel, shaders and two tracked PCM clips. The clips use Godot’s built-in WAV importer. Captures, FFmpeg video, smoke results and timing logs are in ignored `reports-local/m06/`. The pre-existing FFmpeg and FFprobe binaries handled encoding and decode validation. The PNG sequence is removed after the final encode. The setup, clean and uninstall workflows use the previously verified pinned installation and target project-owned paths.
+
+## M07 preferences and evidence
+
+User settings live at `~/Library/Application Support/Godot/app_userdata/Dream-Simulator/settings.cfg`. The prescribed uninstall runtime-data option already targets this exact project directory. Ordinary cleaning preserves preferences. Captures and two media-prune inventories remain under the existing ignored `reports-local/` lifecycle path. No new runtime or package is required.

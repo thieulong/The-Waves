@@ -178,3 +178,22 @@ The capped ordinary ship case averaged 57.6 FPS with a 14.72 ms frame p95. Its u
 Fifteen switches during the event took a median 12.76 ms and maximum 50.48 ms to the next drawn frame with V-Sync. The uncapped measurements were 6.51 ms and 35.19 ms. Peak RSS was 386.7 MiB capped and 387.8 MiB uncapped, versus 366.6 MiB for the M05 uncapped run. macOS peak memory footprint was 823.6 MiB capped and 857.1 MiB uncapped.
 
 The uncapped M05 apartment and roof ordinary cases measured 120.8 and 130.7 FPS. M06 recorded 139.7 and 150.8 FPS at the equivalent camera poses. The GPU medians changed from 7.64 and 5.77 ms to 7.03 and 6.33 ms. The busier roof draw cost about 0.56 ms more GPU time in the sampled run. Display cadence and concurrent load differed, so these short timings do not isolate the cost of the new location. Mesh refinement and spray are bounded to the berth. Low retains reduced water quality, 70% internal scale and attenuated side spray. Medium and High retain full resolution, and High still adds SSAO and FXAA. Raw logs are in `reports-local/m06/`.
+
+## M07 · Rainy coast and unified experience
+
+Apple M3 Pro, Forward+ over Metal 4.0, High, actual 1920 × 1080 framebuffer and internal resolution. The world samples warmed for 1.2 s and sampled for at least 3 s. The repeat ordinary ship case ran without another Godot window. The uncapped run reported V-Sync mode 0 yet stayed near the 75 Hz window cadence across this checkpoint. Both modes are reported as measured.
+
+| View or phase | V-Sync FPS | Frame p50 / p95 (ms) | GPU p50 (ms) | V-Sync disabled FPS | Frame p50 / p95 (ms) | GPU p50 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Apartment · ordinary | 75.6 | 13.34 / 15.73 | 6.94 | 75.8 | 13.33 / 18.43 | 6.69 |
+| Roof · ordinary | 75.6 | 13.34 / 15.75 | 6.13 | 75.8 | 13.28 / 17.70 | 6.08 |
+| Ship · ordinary | 75.4 | 13.31 / 14.80 | 7.51 | 76.0 | 13.30 / 17.52 | 7.57 |
+| Ship · distant | 75.5 | 13.33 / 14.77 | 7.22 | 75.7 | 13.35 / 17.75 | 7.18 |
+| Ship · rise | 75.6 | 13.33 / 14.83 | 8.78 | 75.7 | 13.29 / 16.32 | 8.51 |
+| Ship · lateral impact | 75.7 | 13.33 / 15.19 | 11.40 | 75.7 | 13.03 / 18.32 | 10.97 |
+| Ship · sustained | 75.6 | 13.23 / 16.93 | 11.57 | 75.7 | 13.12 / 18.15 | 11.10 |
+| Ship · recession | 75.7 | 13.22 / 16.03 | 11.65 | 75.7 | 13.07 / 16.48 | 11.28 |
+
+Title selection to the first drawn world frame was 12.88 ms with V-Sync and 12.68 ms with it disabled. Fifteen switches during the event measured median 11.80 / 11.94 ms and maximum 45.09 / 32.90 ms respectively. Peak RSS was 439.8 / 438.5 MiB. macOS peak memory footprint was 1,020.7 / 1,019.2 MiB.
+
+M06's capped ordinary ship sample averaged 57.6 FPS, with 7.42 ms GPU median. In the comparable latest capped case it measured 75.4 FPS and 7.51 ms. Post-bend ship views are more expensive than the former straight-channel views, with capped GPU medians up to 11.65 ms versus 6.88 ms in M06. Those phases include denser riverside geometry, curved water shading and the rain presentation. The benchmark records viewport totals and cannot isolate their individual costs. The capped sampled cases clear 60 FPS. Raw logs are under `reports-local/m07/`.

@@ -13,7 +13,7 @@ Paul’s referenced photograph was not present among the supplied files for this
 ## Validation
 
 The numerical ship crest is 56.90 s, and the default sweep reached 43.70 m deck elevation. Metal sampled 39.27 m in the bend against the CPU’s 39.29 m. At 8× the protected observer rose about 34.11 m with 0.028 m drift in deck coordinates. The apartment suite retained 29.9% sustained window coverage and the rooftop suite retained its existing location, dry observation and rise envelope. Headless and native Metal tests cover all six existing suites, the curved river, weather shelter and terrain, and the changed deck.
- 
+
 [Current city, ladder, shelter and river captures](../../reports-local/m06_1). Compare the matched window images with `reports-local/m04_1/03-front-window.png`, `04-highway-window.png` and `05-ocean-window.png`. The M05.1 ladder comparison is `reports-local/m05_1/06-red-access-ladder.png`. The M06.1 captures use deterministic poses. See the M07 report for direct play, timings and consolidated evidence.
 
 ```sh

@@ -1,0 +1,94 @@
+extends "res://tests/ship_smoke.gd"
+
+const THE_WAVES := preload("res://dreams/the_waves/scenes/the_waves.tscn")
+
+
+func run() -> void:
+	var world: Node3D = THE_WAVES.instantiate()
+	var menu: CanvasLayer = world.get_node("ExperienceMenu")
+	var fixture := "user://m07-settings-%d.cfg" % OS.get_process_id()
+	menu.settings_path = fixture
+	root.add_child(world)
+	await process_frame
+	var state: OceanState = world.ocean_state
+	var all_controls: Array[Node] = menu.get_node("MenuSurface").find_children("*", "Button", true, false)
+	check(menu.screen == menu.Screen.TITLE and all_controls.size() == 5 and state.paused
+		and world.controls_blocked and not world.hud_visible,
+		"title menu owns three observations, Settings and Quit while holding the new world")
+	(all_controls[2] as Button).pressed.emit()
+	await physics_frame
+	check(world.current_view == 0 and menu.screen == menu.Screen.GAME and not state.tsunami.active,
+		"a real title card starts the apartment in ordinary conditions")
+	state.reset_event()
+	state.trigger_tsunami()
+	seek_roof(state, 59.25)
+	var vessel_pose: Transform3D = world.ship.global_transform
+	menu.paused_before_menu = false
+	menu.show_screen(menu.Screen.PAUSE)
+	menu.start_location(2)
+	check(world.ocean_state == state and state.tsunami.active and state.sim_time == 59.25
+		and world.current_view == 2 and world.ship.global_transform.is_equal_approx(vessel_pose),
+		"pause selector boards the moving ship without rebuilding its session")
+	seek_roof(state, 59.25)
+	world.set_view(1)
+	check(world.rooftop.local_height == state.elevation_at(CoastalLayout.ROOFTOP_RESERVATION, state.sim_time),
+		"rooftop stays synchronized with the same routed event")
+	menu.show_screen(menu.Screen.PAUSE)
+	menu.open_settings(menu.Screen.PAUSE)
+	menu.change_setting(2, "quality")
+	menu.change_setting(0.65, "rain")
+	menu.change_setting(0.0045, "sensitivity")
+	menu.change_setting(true, "reduced_motion")
+	menu.change_setting(0.42, "volume")
+	menu.options = menu.DEFAULTS.duplicate()
+	menu.load_options()
+	check(menu.options.quality == 2 and is_equal_approx(menu.options.rain, 0.65)
+		and is_equal_approx(menu.options.sensitivity, 0.0045) and menu.options.reduced_motion
+		and is_equal_approx(menu.options.volume, 0.42), "ordinary settings persist in the project runtime path")
+	menu.resume()
+	seek_roof(state, 150.0)
+	world.reset_lab()
+	check(state.sim_time == 0.0 and not state.tsunami.active and world.current_view == 1
+		and world.quality == 2 and is_equal_approx(state.rain, 0.65)
+		and world.coast.visible_vehicle_count == world.coast.vehicle_origins.size(),
+		"reset restores water and traffic while keeping selected location and ordinary preferences")
+	menu.return_to_title()
+	menu.start_location(2)
+	check(world.current_view == 2 and not state.tsunami.active and world.ship.global_position.y < 6.0,
+		"returning to title and selecting a card opens a fresh observation")
+	if DisplayServer.get_name() != "headless":
+		await verify_keyboard(world, menu)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture))
+	world.apartment_audio.stop_all()
+	await create_timer(0.21).timeout
+	world.queue_free()
+	await world.tree_exited
+	await process_frame
+	if failures == 0:
+		print("PASS: unified smoke test")
+	quit(1 if failures > 0 else 0)
+
+
+func verify_keyboard(world: Node3D, menu: CanvasLayer) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	await create_timer(0.10).timeout
+	press_key(KEY_ESCAPE)
+	await create_timer(0.12).timeout
+	check(menu.screen == menu.Screen.GAME and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,
+		"first Escape releases captured mouse without opening a competing panel")
+	press_key(KEY_ESCAPE)
+	await process_frame
+	check(menu.screen == menu.Screen.PAUSE and world.ocean_state.paused,
+		"second Escape opens the pause screen")
+	press_key(KEY_ESCAPE)
+	await process_frame
+	check(menu.screen == menu.Screen.GAME and not world.ocean_state.paused, "Escape resumes from pause")
+	world.toggle_hud(true)
+	press_key(KEY_C)
+	await process_frame
+	check(menu.cinematic and not world.hud_visible and not world.panel.visible, "cinematic control hides gameplay HUD and controls")
+	press_key(KEY_C)
+	await process_frame
+	press_key(KEY_H)
+	await process_frame
+	check(not menu.cinematic and world.hud_visible, "cinematic mode releases the normal HUD controls")

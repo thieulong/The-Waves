@@ -1,5 +1,7 @@
 # M01 Ocean Laboratory report
 
+> M07 retention note. This report records its original capture paths. Selected comparison stills and logs are retained. Superseded local media can be regenerated using the milestone commit and commands recorded here. See [current evidence and retention](M07_UNIFIED_EXPERIENCE_REPORT.md#consolidation-and-storage).
+
 ## 1. Result
 
 The Ocean Laboratory is the default launch experience. It has rolling blue swells, wind-dependent surface ripples, moving overcast cloud layers, and two protected first-person platforms. The original M00 laboratory is available through the same launcher. Engineering validation is complete. Final aesthetic approval remains with Paul and the technical architect.

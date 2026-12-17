@@ -16,3 +16,4 @@ Paul owns the project and has final creative and scope authority. ChatGPT handle
 - Maintain the recorded coastal bearings and shared coordinates when extending The Waves. Consult the rooftop and ship reservations in `docs/WORLD_LAYOUT.md` before adding a perspective. Record imported assets and validate the ordinary, inundated, post-event and reset states together.
 - Keep perspective changes within the active shared world. Validate the actually rendered water surface at a protected observation point alongside the authoritative, unrestricted wave sample.
 - When extending a moving observation point, check the physics deck, rendered water and shared sampler through ordinary motion, crest, pause, accelerated playback and reset. Apply platform motion once.
+- Keep one active production implementation per location and retain only current review media and selected historical comparisons. Verify generated-file ownership and dependency references before pruning.

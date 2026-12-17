@@ -1,5 +1,7 @@
 # M02 Tsunami Laboratory report
 
+> M07 retention note. This report records its original capture paths. Selected comparison stills and logs are retained. Superseded local media can be regenerated using the milestone commit and commands recorded here. See [current evidence and retention](M07_UNIFIED_EXPERIENCE_REPORT.md#consolidation-and-storage).
+
 ## 1. Executive summary
 
 The default laboratory opens on the ordinary ocean. Triggering the event creates a continuous advancing crest, a sustained surge and a smooth return to ordinary water. Both first-person platforms share the same event and stay playable throughout. The approved M01 water motion, M01.1 late-afternoon art and project-local development setup carry forward. Final aesthetic review is pending.

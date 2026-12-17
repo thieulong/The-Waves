@@ -1,5 +1,7 @@
 # M04.1 · Continuous coastal city
 
+> M07 retention note. This report records its original capture paths. Selected comparison stills and logs are retained. Superseded local media can be regenerated using the milestone commit and commands recorded here. See [current evidence and retention](M07_UNIFIED_EXPERIENCE_REPORT.md#consolidation-and-storage).
+
 The level-11 studio now sits inside a continuous mainland, with the coast 910 m away along its existing −Z view. The ordinary sea no longer divides the roads and the host building from surrounding blocks. The river now cuts the western waterfront from z=−910 to −381. It connects directly to the harbour and keeps a future berth near (−271, −856). The east-facing front and +Z highway bearings stay in place. [World layout and diagram](../WORLD_LAYOUT.md)
 
 ## Implementation and validation

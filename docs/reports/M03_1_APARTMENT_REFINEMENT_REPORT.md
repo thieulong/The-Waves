@@ -1,5 +1,7 @@
 # M03.1 apartment refinement
 
+> M07 retention note. This report records its original capture paths. Selected comparison stills and logs are retained. Superseded local media can be regenerated using the milestone commit and commands recorded here. See [current evidence and retention](M07_UNIFIED_EXPERIENCE_REPORT.md#consolidation-and-storage).
+
 ## Design and implementation
 
 The apartment moves to level 11 at 33 m. Room dimensions remain 6 × 6 m with a 3 m ceiling and a 2.84 m glazing opening. The host, spawn, glass, water mask and fixtures use the shared floor definition. The interior has a charcoal carpet, a television facing the bed, a bag, magazines, socks, a charger and cable. The material shader's original hard-edged lattice produced visible grain. Smooth interpolation, smaller contrast and a footprint filter reduce it while retaining textile and wood variation.

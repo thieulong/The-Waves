@@ -55,3 +55,7 @@ The new greenery, houses, recessed ladder, hull, pavilion and mooring guides are
 | --- | --- | ---: |
 | `hull_water.wav` | Project-owned band-shaped noise and varying wave envelope | 217,344 bytes |
 | `timber_creak.wav` | Project-owned modulated partials and decay envelope | 88,244 bytes |
+
+## M06.1 and M07
+
+The three masts, secured canvas, rigging, curved banks and refined wet surfaces are project-authored. The new `weather/light_rain.wav` is a 176,444-byte project-owned synthesised PCM loop. The menu’s three JPEGs are cropped from current Godot viewport captures and resized to 512 px width. Their source screenshots are retained under `reports-local/m06_1/`. No external reference photo is embedded.

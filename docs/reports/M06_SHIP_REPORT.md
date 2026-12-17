@@ -1,5 +1,7 @@
 # M06 · The Ship
 
+> M07 retention note. This report records its original capture paths. Selected comparison stills and logs are retained. Superseded local media can be regenerated using the milestone commit and commands recorded here. See [current evidence and retention](M07_UNIFIED_EXPERIENCE_REPORT.md#consolidation-and-storage).
+
 The third first-person observation point is playable in the shared city. The Apartment remains the default. **V** cycles Apartment → Rooftop → Ship. The **Observation point** menu in **Tab** also selects each location. M05.1 landed separately in `8ba8e09`. [Environment refinement report](M05_1_ENVIRONMENT_REFINEMENT_REPORT.md)
 
 ## Berth and vessel

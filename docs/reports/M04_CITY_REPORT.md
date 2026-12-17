@@ -1,5 +1,7 @@
 # M04 · Living Coastal City
 
+> M07 retention note. This report records its original capture paths. Selected comparison stills and logs are retained. Superseded local media can be regenerated using the milestone commit and commands recorded here. See [current evidence and retention](M07_UNIFIED_EXPERIENCE_REPORT.md#consolidation-and-storage).
+
 M04 is ready for Paul and the technical architect’s review. It builds on apartment refinement commit `f23e062` and accepted M03 commit `9655c14`. The default launch is still The Apartment. For the local review commit, run `git log -1 -- docs/reports/M04_CITY_REPORT.md`.
 
 ## City and event

@@ -1,5 +1,7 @@
 # M05.1 · Residential greenery and weathered roof
 
+> M07 retention note. This report records its original capture paths. Selected comparison stills and logs are retained. Superseded local media can be regenerated using the milestone commit and commands recorded here. See [current evidence and retention](M07_UNIFIED_EXPERIENCE_REPORT.md#consolidation-and-storage).
+
 The nearest untrafficked local roads flanking the apartment highway were x=−10 m and x=+34 m. Their local longitudinal asphalt and markings are now planted pedestrian corridors, with varying tree heights, shrubs, paths and small houses. The two end collectors and coastal approaches stay connected. The six-lane highway and its traffic use the original geometry and state.
 
 The rooftop now has charcoal concrete, fine irregular cracks, damp stains, weathered parapets and faded equipment. The red steel ladder is bracketed against the stairwell side of an actual recessed access shaft. The shaft reaches 2.9 m below deck. Raised curbs and a collidable guard keep the landing outside the playable area. The roof film masks the opening. This is an architectural feature with an enclosed shaft, without climbing controls.

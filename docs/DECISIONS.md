@@ -34,3 +34,6 @@
 | M06 | Use five shared-water samples for damped flotation, with fixed X/Z mooring and visible floating guides | Heave follows the actual wave and the caps bound pitch and roll. A timestamped filter preserves the same pose across switching and seeking |
 | M06 | Refine the one ocean mesh locally at the berth and blend deformation around the moving hull | Keeps the water continuous outside the hull and avoids a stationary dry volume. The global event and existing roof and studio protections retain their semantics |
 | M06 | Carry the first-person observer once with the vessel and solve locomotion in the deck plane | Maintains a natural upright eye height through the accelerated rise. Collision remains active against the deck, rails and pavilion |
+| M06.1 | Route the shared crest through a curved western river with a local coordinate remap | A single wave sample drives both ship and rendering. The channel blends to the global crest and hold without a second clock |
+| M06.1 | Use shared evening values and local rain treatments | Preserves visibility and a dry apartment while exposed rooftops and ship deck appear damp |
+| M07 | Use a player-facing overlay on the one live shared world and persist ordinary preferences | Keeps active event controls in their original locations and avoids duplicate simulation scenes |

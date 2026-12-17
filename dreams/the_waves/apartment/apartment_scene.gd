@@ -14,6 +14,9 @@ const LOCATION_NAMES := ["The Apartment", "The Rooftop", "The Ship"]
 var weather: CanvasLayer
 var hud_visible: bool = false
 var closing: bool = false
+var controls_blocked := false
+var cinematic_view := false
+var preferred_quality := 1
 
 
 func _enter_tree() -> void:
@@ -86,6 +89,11 @@ func set_rain(level: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if controls_blocked:
+		return
+	if cinematic_view and (event.is_action_pressed("apartment_hud") or event.is_action_pressed("ocean_panel")):
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("apartment_hud"):
 		toggle_hud(not hud_visible)
 		get_viewport().set_input_as_handled()
@@ -124,7 +132,7 @@ func carry_ship_observer(carry: Transform3D) -> void:
 func reset_lab() -> void:
 	ocean_state.reset()
 	sync_controls()
-	set_quality(1)
+	set_quality(preferred_quality)
 	set_view(current_view)
 
 
@@ -172,9 +180,14 @@ func _process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready() and not closing:
-		closing = true
-		apartment_audio.stop_all()
-		# The mixer releases playback references on its next update.
-		await get_tree().create_timer(0.09).timeout
-		get_tree().quit()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		quit_session()
+
+
+func quit_session() -> void:
+	if closing:
+		return
+	closing = true
+	apartment_audio.stop_all()
+	await get_tree().create_timer(0.15).timeout
+	get_tree().quit()

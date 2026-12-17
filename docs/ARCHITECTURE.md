@@ -74,3 +74,13 @@ The scene adds a third protected spawn on a collidable timber vessel at the exis
 The single ocean disk gains an eight-way local subdivision at the berth. Boundary fans match the refined edge vertices. The deforming surface uses the moving deck plane and hull width, blends outside the hull and masks residual over-deck intersections. Exterior foam, side spray and limited deck wash use short-lived local samples, while retained wetness follows the event age. These changes are local render approximations. The shared evaluator has no calculated wake, water-volume transfer or solved horizontal current.
 
 The observer receives the vessel transform delta once. Ship colliders are on their own layer and automatic platform velocity is excluded for that layer. The body stays upright and its vertical motion is kept at deck level even at 8×. Movement and railing or column contact still use the first-person character collision solver. No ship state is reset by entering or leaving its perspective. The two floating guides travel with the vessel under a fixed X/Z constraint.
+
+## M06.1 river and weather
+
+The canonical west waterfront uses ruled bank strips based on the curve shared by `CoastalLayout` and the tsunami profile. CPU and shader map the same river coordinates to a delayed, oblique copy of the global profile, with a fade by the mouth, head and banks. They sample one blended coordinate and transform its gradients with the same finite-difference Jacobian. The elsewhere-global plateau and event parameters are shared. The ship samples that same field.
+
+The evening controller reads the clock, rain and exposure from the shared session. A bounded camera-layer rain shader serves exposed locations, with a separate exterior pane treatment and damp materials. Wetness from rain is distinct from event contact and drainage. The ship reduces visible rain under its pavilion. The audio layer reuses the persisting clock and applies a location volume and pitch treatment.
+
+## M07 entry and preferences
+
+The single player entry inherits the active world and adds a canvas layer for title, pause and settings. Selecting a live observation moves the one observer. Entering a screen suppresses player input and holds the authoritative clock. Ordinary settings use a small ConfigFile in the exact project runtime directory already registered for clean uninstall. The six technical suites exercise the world directly, and the unified suite exercises the production entry and isolated test preferences.

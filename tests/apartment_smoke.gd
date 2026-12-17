@@ -10,8 +10,8 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(ProjectSettings.get_setting("application/run/main_scene") == STUDIO_SCENE.resource_path,
-		"The Apartment is the default project scene")
+	check(ProjectSettings.get_setting("application/run/main_scene") == "res://dreams/the_waves/scenes/the_waves.tscn",
+		"The Waves menu is the default project entry")
 	var apartment: Node3D = STUDIO_SCENE.instantiate()
 	root.add_child(apartment)
 	await create_timer(0.38).timeout

@@ -1,5 +1,7 @@
 # M05 · The Rooftop
 
+> M07 retention note. This report records its original capture paths. Selected comparison stills and logs are retained. Superseded local media can be regenerated using the milestone commit and commands recorded here. See [current evidence and retention](M07_UNIFIED_EXPERIENCE_REPORT.md#consolidation-and-storage).
+
 M05 is ready for Paul and the technical architect’s review. It builds on the accepted M04 implementation (`536ba2d`) and the geographically continuous city in the separate M04.1 commit (`c59021b`). The Apartment is the default start. **V** toggles The Apartment and The Rooftop, or select an observation point from **Tab**.
 
 ## Location and water behaviour

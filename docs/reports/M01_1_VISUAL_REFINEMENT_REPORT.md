@@ -1,5 +1,7 @@
 # M01.1 ocean and atmosphere refinement
 
+> M07 retention note. This report records its original capture paths. Selected comparison stills and logs are retained. Superseded local media can be regenerated using the milestone commit and commands recorded here. See [current evidence and retention](M07_UNIFIED_EXPERIENCE_REPORT.md#consolidation-and-storage).
+
 The approved M01 wave evaluator and clock remain unchanged. The visible ocean uses darker blue-green base scattering, darker trough response, depth-dependent attenuation with shallow turquoise transmission, and the existing Fresnel and bounded screen-space refraction. A spatial gust field and offset ripple phases break up uniform highlight bands. Sparse whitecaps depend on wind, positive crest lift, surface slope and drifting patches. Low quality omits the whitecap pass.
 
 The default sky is an artistic 5:30 PM coastal preset. An approximately 11° soft light, a thicker grey-blue cloud deck and muted warm light openings replace the brighter M01 atmosphere. The sky and reflections share the cloud field and light direction. This preset uses no astronomical clock.
