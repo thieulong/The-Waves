@@ -146,19 +146,23 @@ float channel_weight(vec2 point) {
 		* smoothstep(0.0, 0.07, reach) * (1.0 - smoothstep(0.93, 1.0, reach));
 }
 
-// Multi-scale domain-warped churning foam turbulence (avoids smooth/stretched marbling).
+// Multi-scale domain-warped sea-foam lace and wind-sheared streaks.
 float churn_foam(vec2 pos, float detail_fade) {
 	vec2 warp = vec2(
-		cloud_noise(pos * 0.44 + vec2(3.1, 7.4)),
-		cloud_noise(pos * 0.44 + vec2(19.7, 2.3))
+		cloud_noise(pos * 0.55 + vec2(3.1, 7.4)),
+		cloud_noise(pos * 0.55 + vec2(19.7, 2.3))
 	) - 0.5;
-	vec2 p = pos + warp * 1.45;
-	float coarse = cloud_noise(p * 0.78);
-	float ridge = 1.0 - abs(cloud_noise(p * 3.2 - warp * 1.9 + vec2(coarse * 1.3, -coarse)) * 2.0 - 1.0);
-	float body = coarse * 0.48 + ridge * ridge * 0.42;
+	vec2 p = pos + warp * 0.72;
+	float coarse = cloud_noise(p * 1.15);
+	float mid_ridge = 1.0 - abs(cloud_noise(p * 4.4 - warp * 1.7 + vec2(coarse * 1.2, -coarse * 0.9)) * 2.0 - 1.0);
+	float web = pow(mid_ridge, 2.3);
+	float body = coarse * 0.44 + web * 0.52;
 	if (detail_fade > 0.02) {
-		float fine = cloud_noise(p * 9.2 + vec2(ridge * 2.1, coarse * 1.7));
-		body = mix(body, body * 0.72 + fine * 0.34, detail_fade);
+		// Anisotropic wind-sheared threads and fine micro-froth speckles at close range.
+		float thread = 1.0 - abs(cloud_noise(vec2(p.x * 11.5 + web * 1.4, p.y * 4.8 - coarse * 1.2)) * 2.0 - 1.0);
+		float micro = cloud_noise(p * 22.0 + vec2(thread * 2.4, -web * 2.1));
+		float crisp_lace = clamp(pow(thread, 1.9) * 0.62 + micro * 0.46, 0.0, 1.0);
+		body = mix(body, body * (0.48 + 0.76 * crisp_lace) + crisp_lace * 0.24, detail_fade);
 	}
 	return clamp(body, 0.0, 1.0);
 }
@@ -299,26 +303,38 @@ void fragment() {
 		float slope_mag = length(event_surface.yz);
 		float upper_lip = smoothstep(tsunami_shape.x * 0.72, tsunami_shape.x * 0.97, event_surface.x);
 		float mid_face = smoothstep(tsunami_shape.x * 0.36, tsunami_shape.x * 0.84, event_surface.x) * leading_face;
+		float across_coord = dot(water_world.xz, across);
+		float along_coord = dot(water_world.xz, tsunami_direction);
+		// Wind-sheared & gravity-stretched coordinates along the steep wave face.
 		vec2 flow_uv = vec2(
-			dot(water_world.xz, across) * 0.19,
-			dot(water_world.xz, tsunami_direction) * 0.24 - water_world.y * 0.34
+			across_coord * 0.34,
+			along_coord * 0.18 - water_world.y * 0.30
 		) - transport_velocity * 0.055;
 		float churn = churn_foam(flow_uv, foam_detail_fade);
-		float fine_lace = foam_detail_fade > 0.05
-			? churn_foam(flow_uv * 2.25 + vec2(0.0, -sim_time * 0.35), foam_detail_fade * 0.7)
-			: churn;
+		float close_fade = 1.0 - smoothstep(18.0, 115.0, distance_to_eye);
+		float streak_lace = churn;
+		if (close_fade > 0.02) {
+			vec2 streak_uv = vec2(
+				across_coord * 0.92 + churn * 0.85,
+				along_coord * 0.24 - water_world.y * 0.42 - sim_time * 0.42
+			);
+			float s1 = 1.0 - abs(cloud_noise(streak_uv * 2.6) * 2.0 - 1.0);
+			float s2 = cloud_noise(streak_uv * 7.8 + vec2(s1 * 1.9, -churn * 1.5));
+			streak_lace = mix(churn, clamp(pow(s1, 2.2) * 0.72 + s2 * 0.42, 0.0, 1.0), close_fade * 0.82);
+		}
 		// Aerated dark-teal turbulent subsurface band directly under the breaking lip.
-		float aerated = (upper_lip * 0.72 + mid_face * 0.42)
-			* smoothstep(0.42, 0.76, churn) * smoothstep(0.03, 0.20, slope_mag);
-		water = mix(water, vec3(0.038, 0.122, 0.136) * (1.0 - storm * 0.22), aerated * 0.55);
-		// High-contrast churning whitewater along the breaking crest lip and lacy veins down the dark face.
-		float lip_foam = upper_lip * smoothstep(0.51, 0.71, churn * 0.55 + fine_lace * 0.45)
+		float aerated = (upper_lip * 0.68 + mid_face * 0.38)
+			* smoothstep(0.40, 0.74, churn) * smoothstep(0.03, 0.20, slope_mag);
+		water = mix(water, vec3(0.034, 0.114, 0.128) * (1.0 - storm * 0.22), aerated * 0.52);
+		// Crisp lacy whitewater along the breaking crest lip and fine wind-sheared streaks down the dark face.
+		float lip_mask = churn * (0.58 + 0.64 * streak_lace);
+		float lip_foam = upper_lip * smoothstep(0.49, 0.66, lip_mask)
 			* smoothstep(0.025, 0.18, slope_mag);
-		float face_veins = mid_face * smoothstep(0.62, 0.80, fine_lace * 0.65 + churn * 0.35)
-			* smoothstep(0.10, 0.30, slope_mag) * 0.48;
-		float whitewater = clamp(lip_foam * 0.86 + face_veins, 0.0, 0.90);
-		vec3 foam_color = mix(vec3(0.56, 0.66, 0.68), vec3(0.76, 0.83, 0.84),
-			smoothstep(0.56, 0.84, fine_lace)) * (1.0 - storm * 0.18);
+		float face_streaks = mid_face * smoothstep(0.56, 0.72, streak_lace * 0.72 + churn * 0.34)
+			* smoothstep(0.10, 0.30, slope_mag) * 0.50;
+		float whitewater = clamp(lip_foam * 0.88 + face_streaks, 0.0, 0.90);
+		vec3 foam_color = mix(vec3(0.54, 0.64, 0.67), vec3(0.79, 0.85, 0.86),
+			smoothstep(0.52, 0.78, streak_lace)) * (1.0 - storm * 0.18);
 		water = mix(water, foam_color, whitewater);
 	}
 	if (within_city && stirring > 0.004) {
