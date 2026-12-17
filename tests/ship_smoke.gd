@@ -9,6 +9,16 @@ func run() -> void:
 	var vessel: Node3D = world.ship
 	var site: Vector2 = CoastalLayout.SHIP_CENTER
 	var bank: Vector2 = CoastalLayout.river_section(site.y)
+	var hull_clear: bool = true
+	for local_z: float in [-28.0, -17.0, 0.0, 17.0, 28.0]:
+		var beam: float = 4.3 if absf(local_z) > 20.0 else 7.7
+		for local_x: float in [-beam, beam]:
+			var edge: Vector2 = site + Vector2(local_x, local_z).rotated(-CoastalLayout.SHIP_YAW)
+			hull_clear = hull_clear and edge.x > CoastalLayout.river_bank(edge.y, -1.0)
+			hull_clear = hull_clear and edge.x < CoastalLayout.river_bank(edge.y, 1.0)
+	for local_z: float in [-13.8, 14.1]:
+		var guide: Vector2 = site + Vector2(-10.4, local_z).rotated(-CoastalLayout.SHIP_YAW)
+		hull_clear = hull_clear and guide.x > CoastalLayout.river_bank(guide.y, -1.0)
 	var time_crest: float = state.tsunami.signed_distance(site, 0.0) / state.tsunami.speed
 	var observer: CharacterBody3D = world.observer
 	state.reset()
@@ -16,8 +26,13 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	check(vessel.global_position.x == site.x and vessel.global_position.z == site.y
-		and site.x - 8.0 > bank.x - bank.y and site.x + 9.5 < bank.x + bank.y
-		and site.y - CoastalLayout.COAST_Z > 250.0, "hull and floating guide fit the connected western berth")
+		and hull_clear and site.x < bank.x - bank.y * 0.35 and CoastalLayout.MOORING_SIDE == -1.0
+		and site.y - CoastalLayout.COAST_Z > 250.0, "hull and mirrored guides fit the opposite-bank berth")
+	var before_bend: Vector2 = Vector2(CoastalLayout.river_section(-760.0).x, -760.0)
+	var after_bend: Vector2 = Vector2(CoastalLayout.river_section(-540.0).x, -540.0)
+	check(state.tsunami.local_direction(before_bend, 0.0).angle_to(
+		state.tsunami.local_direction(after_bend, 0.0)) > 0.24,
+		"shared approach heading turns through the stronger channel bend")
 	check((-observer.global_basis.z).dot(Vector3.FORWARD) > 0.94
 		and absf(vessel.to_local(observer.camera.global_position).y - 1.65) < 0.15 and observer.is_on_floor(),
 		"ship spawns facing the river mouth with standing eye and deck collision")

@@ -17,7 +17,13 @@ Each milestone ends with a runnable implementation, documented test evidence and
 | M06 · Ship | Moored timber vessel, open pavilion and sampled buoyancy in the same city | Verify controlled heave and tilt, live first-person collision, lateral interaction and shared three-location switching |
 | M06.1 · Final environments | Rainy coastal evening, organic blocks, central ladder, inland tall ship and curved river | Validate shared weather, guided crest and protected perspectives |
 | M07 · Unified experience | Title, pause, cinematic view and persistent ordinary settings | Test the three perspectives on one clock, menu navigation, preference round-trip and evidence retention |
-| M08 · Immersion and polish | Audio, atmospheric polish, quality controls and profiling | Review the protected observation experience and measure frame rate and memory across viewpoints and water effects |
+| M08.0 · Geography | Coastal skyline clusters, rooftop neighbourhood and opposite-bank berth | Validate the approach sightlines, revised river path and protection across all viewpoints |
+| M08.1 · Environment | Detail geometry, materials and foliage | Inspect rendered close views and register active asset provenance and size |
+| M08.2 · Rendering | Light, rain, wetness and four quality tiers | Verify visible trade-offs and actual feature behaviour on Forward+ Metal |
+| M08.3 · Water physics | Benchmark terrain-aware shallow-water research and establish production coupling | Verify numerical behaviour, then integrate only a validated result within frame-time and shared-state limits |
+| M08.4 · Water rendering | Region-dependent water, whitewater, spray and observer interactions | Inspect ocean, river, city and local impacts while preserving the three protected locations |
+| M08.5 · Audio | Event-driven location mixes and recorded layers | Verify transitions, gain and scope of listening validation |
+| M08.6 · Integrated review | Matched evidence and performance review | Profile High and Ultra while inspecting sustained play and distinct phase transitions |
 | M09 · macOS release | Standalone macOS application | Run the release on target hardware without the editor. Verify launch, controls, export size and runtime performance |
 
-M00 through M03 are accepted. M03.1 is delivered in `f23e062`. M04 was accepted at `536ba2d`. The M04.1 geography correction landed in `c59021b`. M05 was accepted at `2f49bb8`. M05.1 environmental work landed in `8ba8e09`. M06 is accepted at `143da8b`. M06.1 landed in `29f665b`, and M07 is ready for review. M08 requires separate authorisation.
+M00 through M03 are accepted. M03.1 is delivered in `f23e062`. M04 was accepted at `536ba2d`. The M04.1 geography correction landed in `c59021b`. M05 was accepted at `2f49bb8`. M05.1 environmental work landed in `8ba8e09`. M06 is accepted at `143da8b`. M06.1 and M07 are accepted at `29f665b` and `e75c96e`. Paul authorised the remaining stages in order through M09.

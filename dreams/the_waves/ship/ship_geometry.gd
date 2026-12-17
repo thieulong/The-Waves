@@ -142,14 +142,15 @@ func build_pavilion(beam: ShaderMaterial, trim: ShaderMaterial, roof: ShaderMate
 
 
 func build_berth_fittings(wooden: ShaderMaterial, steel: StandardMaterial3D) -> void:
+	var side: float = CoastalLayout.MOORING_SIDE
 	for z: float in [-13.8, 14.1]:
-		box(Vector3(4.89, 0.31, z), Vector3(0.32, 0.63, 0.31), steel, true)
-		box(Vector3(4.89, 0.59, z), Vector3(0.55, 0.18, 0.17), steel)
+		box(Vector3(side * 4.89, 0.31, z), Vector3(0.32, 0.63, 0.31), steel, true)
+		box(Vector3(side * 4.89, 0.59, z), Vector3(0.55, 0.18, 0.17), steel)
 		# Buoyant guide floats follow the vessel. Their connection lives at the waterline.
-		box(Vector3(9.28, -4.45, z), Vector3(2.20, 1.48, 4.85), wooden)
-		box(Vector3(9.30, -3.63, z), Vector3(1.99, 0.16, 4.57), steel)
-		beam_between(Vector3(5.90, -3.28, z), Vector3(9.0, -3.28, z), Vector2(0.23, 0.24), steel)
-		box(Vector3(8.83, -3.14, z), Vector3(0.34, 1.23, 0.34), steel)
+		box(Vector3(side * 9.28, -4.45, z), Vector3(2.20, 1.48, 4.85), wooden)
+		box(Vector3(side * 9.30, -3.63, z), Vector3(1.99, 0.16, 4.57), steel)
+		beam_between(Vector3(side * 5.90, -3.28, z), Vector3(side * 9.0, -3.28, z), Vector2(0.23, 0.24), steel)
+		box(Vector3(side * 8.83, -3.14, z), Vector3(0.34, 1.23, 0.34), steel)
 
 
 func build_rigging(beam: ShaderMaterial, trim: ShaderMaterial, steel: StandardMaterial3D) -> void:

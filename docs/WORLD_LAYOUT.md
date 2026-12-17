@@ -6,15 +6,15 @@ World coordinates are metres, with +Y up and normal sea level at y=0. The studio
 | --- | --- |
 | Studio | X and Z each −3 to +3. Carpet y=33.00, ceiling y=36.00, glazing at +X, +Z and −Z. Clear glazing spans y=33.08 to 35.92 |
 | Studio spawn | (0.22, 33.91, −1.26) body centre, eye about 1.60 m above carpet |
-| Mainland | x≈−410 to +413, z=−910 to +508. Ground y=1.75 and local asphalt y=1.87. The river cuts the western waterfront only |
+| Mainland | x=−450 to +413, z=−910 to +508. Ground y=1.75 and local asphalt y=1.87. The river cuts the western waterfront only |
 | Modern residential blocks | White towers across the road at (45, −13), (46, 10), (65, 39), and along the inland corridor. Near streets and parks surround the host building |
 | Main highway | x=18, y=2.65, z=−351 to +452. Six lanes, median and barriers. Ramps reach transverse collectors at z=−370 and +470 |
 | Secondary roads | Longitudinal grid roads flank the highway and share connected transverse collectors on either end. West collector x=−241 and the east collector x=+34 connect city to waterfront |
 | Park and foreground | Planted blocks near XZ (−20, −6), smaller trees and planting at streets. Low residential blocks between the glazing and coastal skyline |
-| Far city and coastline | Middle-distance residential and commercial blocks lead to port-side development at z≈−840 and the coast at −910. A low coastal park band west of the sight axis gives the sea a gap between taller groups |
+| Far city and coastline | Middle-distance blocks lead to 14 coastal towers at z=−891 to −850. Tower bodies are 46–184 m above grade, with mast tips reaching roughly 197 m. Two clusters frame a lower strip from approximately x=−100 to +50 |
 | River and bridge | Curves west between z=−910 and −381. The two crossings are at z=−515 and −438 |
-| Ship and berth | Hull centre XZ (−332, −603), with an oblique bearing in the wider east-bank reach |
-| Rooftop | XZ (127, 105), 1,015 m inland. Deck y=33.89, 16.4 × 20.0 m, spawn XZ (126.1, 105.4) facing about 11° west of −Z. Older buildings to the east and southeast include a roughly 45 m slab |
+| Ship and berth | Hull centre XZ (−396, −624), moored alongside the west bank with an oblique bearing |
+| Rooftop | XZ (127, 105), 1,015 m inland. Deck y=33.89, 16.4 × 20.0 m, spawn XZ (126.1, 105.4) facing about 11° west of −Z. Eight authored neighbours on both sides range from roughly 16 to 56 m above sea level. The front lane stays low to preserve the approach view |
 
 The studio shares a 40 m crest, 33.93 m surge, 65 s hold and 120 s recession. The configuration uses the same evaluator as the laboratory’s 24 m crest and 17 m surge. The shared event reaches the coast before the inland city. Ordinary swell stays below grade, and the visible water rises over the same opaque terrain during the event.
 
@@ -60,8 +60,8 @@ The local longitudinal corridors at x=−10 and +34 now carry pedestrian paths, 
 
 ### Curved western river and vessel
 
-The river connects to the ocean at (−282, −910), turns west about 65 m at mid-reach, then returns east before the head at z=−381. Its width varies from 30 m at the mouth to approximately 56 m at mid-reach. Bridges are inland of the berth at z=−515 and −438. The ship centre is (−332, −603), about 307 m inland along Z and roughly 326 m along the curved route. It lies alongside the eastern bank. The ship is fixed horizontally with floating guides and is yawed about 13° from the −Z axis. Its sheltered spawn looks diagonally towards the bend.
+The 30 m mouth at (−282, −910) connects directly to the ocean. The western curve reaches x=−385 at z≈−646, where the channel is 56 m wide, then returns east before the head at z=−381. Bridges and landward road connections cross at z=−515 and −438. The berth is 286 m inland along Z. A segmented quay and floating guides follow the west bank. At the berth the ship is about 14 m from the bank and the bow points about 15.5° east of seaward. The sheltered spawn looks out towards the bend.
 
-The hull is 60.1 × 15.0 m, with three masts, a raised stern and a weathered sheltered deck about 4.63 m above ordinary water. The channel remap blends back into the original travelling field near the banks. The same water state drives the observer’s motion and the curved river’s rendered crest.
+The hull is 60.1 × 15.0 m, with three masts, a raised stern and a weathered sheltered deck about 4.63 m above ordinary water. CPU and GPU use the same channel remap with approximate arc length and oblique cross-channel arrival. The remap blends back into the original field at the mouth, inland head and margins.
 
 The oldest studio bearings, highway and inland ground remain fixed. Offset cross streets serve larger blocks on the coast-facing side. The roof access is recessed near the middle of the deck and has low coping.

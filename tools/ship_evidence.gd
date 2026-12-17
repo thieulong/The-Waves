@@ -1,11 +1,11 @@
 extends "res://tools/rooftop_evidence.gd"
 
-const OUTPUT_M06 := "res://reports-local/m06_1"
+const SHIP_EVIDENCE_OUTPUT := "res://reports-local/m08"
 const BOW := [Vector3(0.40, 1.66, -5.1), Vector3(-20.0, 2.72, -64.0), 71.0]
 const PAVILION := [Vector3(2.20, 1.68, 9.1), Vector3(-0.75, 2.85, -15.0), 75.0]
 const SIDE := [Vector3(3.10, 1.68, -1.9), Vector3(12.2, -2.4, -10.1), 73.0]
 const WASH_VIEW := [Vector3(-1.95, 1.67, 3.25), Vector3(-5.5, 0.10, -3.0), 68.0]
-const BERTH_VIEW := [Vector3(-358.0, 31.0, -548.0), Vector3(-332.0, 9.5, -611.0), 60.0]
+const BERTH_VIEW := [Vector3(46.0, 32.0, 54.0), Vector3(0.0, 9.5, -8.0), 60.0]
 var crest_age: float
 
 
@@ -13,7 +13,7 @@ func run() -> void:
 	if DisplayServer.get_name() == "headless":
 		quit(1)
 		return
-	var output: String = ProjectSettings.globalize_path(OUTPUT_M06)
+	var output: String = ProjectSettings.globalize_path(SHIP_EVIDENCE_OUTPUT)
 	if DirAccess.make_dir_recursive_absolute(output) != OK:
 		quit(1)
 		return
@@ -52,7 +52,9 @@ func ship_pose(view: Array) -> void:
 
 
 func fixed_pose(view: Array) -> void:
-	world_pose(view[0], view[1], view[2])
+	var site: Vector2 = CoastalLayout.SHIP_CENTER
+	var origin := Vector3(site.x, 0.0, site.y)
+	world_pose(origin + view[0], origin + view[1], view[2])
 
 
 func capture_ship_views(output: String) -> void:
@@ -62,16 +64,16 @@ func capture_ship_views(output: String) -> void:
 		["01-wooden-ship-and-river", BERTH_VIEW, 0.0, false],
 		["02-open-pavilion", PAVILION, 0.0, true],
 		["03-bow-and-ocean", BOW, 0.0, true],
-		["04-floating-guides-and-quay", [Vector3(-309.5, 9.3, -630.0), Vector3(-334.0, 5.8, -599.0), 63.0], 0.0, false],
+		["04-floating-guides-and-quay", [Vector3(-31.0, 15.3, -27.0), Vector3(-4.0, 5.8, 4.0), 63.0], 0.0, false],
 		["05-ordinary-deck-roll", SIDE, 6.2, true],
 		["06-distant-wave-from-bow", BOW, 22.0, true],
-		["07-leading-rise", [Vector3(-276.0, 62.0, -563.0), Vector3(-332.0, 23.5, -606.0), 61.0], crest_age - 1.55, false],
+		["07-leading-rise", [Vector3(68.0, 62.0, 44.0), Vector3(0.0, 23.5, -12.0), 61.0], crest_age - 1.55, false],
 		["08-crest-aboard", BOW, crest_age - 0.58, true],
 		["09-side-impact-and-foam", SIDE, crest_age - 0.85, true],
 		["10-deck-wash", WASH_VIEW, crest_age - 0.77, true],
-		["11-sustained-floating-ship", [Vector3(-279.0, 70.0, -558.0), Vector3(-332.0, 42.0, -606.0), 67.0], crest_age + 28.0, false],
+		["11-sustained-floating-ship", [Vector3(56.0, 70.0, 45.0), Vector3(0.0, 42.0, -3.0), 67.0], crest_age + 28.0, false],
 		["12-flooded-pavilion-outlook", PAVILION, crest_age + 27.0, true],
-		["13-recession-at-berth", [Vector3(-277.0, 52.0, -560.0), Vector3(-332.0, 19.0, -603.0), 60.0], crest_age + 134.0, false],
+		["13-recession-at-berth", [Vector3(55.0, 52.0, 43.0), Vector3(0.0, 19.0, 0.0), 60.0], crest_age + 134.0, false],
 		["14-ordinary-berth-after-recession", BERTH_VIEW, 307.0, false],
 	]:
 		var elapsed: float = shot[2]
@@ -120,8 +122,20 @@ func capture_ship_views(output: String) -> void:
 	view_camera.rotation_degrees = Vector3(-90, 0, 0)
 	await save_frame(output.path_join("23-urban-plan.png"))
 	view_camera.size = 610.0
-	view_camera.global_position = Vector3(-301, 580, -655)
+	view_camera.global_position = Vector3(-345, 580, -655)
 	await save_frame(output.path_join("24-curved-river-plan.png"))
+	view_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	lab.weather.show()
+	lab.world_environment.environment.fog_enabled = true
+	lab.set_view(1)
+	select_pose(1, DECK)
+	await save_frame(output.path_join("25-rooftop-neighbours.png"))
+	select_pose(1, ROOF)
+	await save_frame(output.path_join("26-rooftop-approach-corridor.png"))
+	lab.set_view(0)
+	seek(58.0)
+	pose(OCEAN)
+	await save_frame(output.path_join("27-wave-between-coastal-towers.png"))
 
 
 func benchmark_ship() -> void:
@@ -182,7 +196,7 @@ func capture_ship_walkthrough(output: String) -> void:
 	await create_timer(0.65).timeout
 	lab.set_view(2)
 	state.trigger_tsunami()
-	var late_pose := [Vector3(-277.0, 63.0, -562.0), Vector3(-333.0, 28.0, -615.0), 61.0]
+	var late_pose := [Vector3(58.0, 63.0, 44.0), Vector3(0.0, 28.0, -12.0), 61.0]
 	for frame: int in range(960):
 		var clip: float = frame / 30.0
 		var age: float

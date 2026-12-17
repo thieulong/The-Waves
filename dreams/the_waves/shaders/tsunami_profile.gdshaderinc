@@ -56,12 +56,16 @@ vec2 routed_point(vec2 point) {
 		return point;
 	}
 	float reach = point.y - river_profile.y;
-	float s = sin(PI * reach / river_profile.z);
+	float phase = PI * reach / river_profile.z;
+	float s = sin(phase);
 	float across = point.x - (river_profile.x - river_profile.w * s);
 	float width = 15.0 + 13.0 * s * s;
 	float influence = (1.0 - smoothstep(width - 5.0, width + 52.0, abs(across)))
 		* smoothstep(0.0, 65.0, reach) * (1.0 - smoothstep(river_profile.z - 63.0, river_profile.z, reach));
-	return mix(point, vec2(river_profile.x, river_profile.y + reach * 1.064 + across * 0.46), influence);
+	float grade = PI * river_profile.w / river_profile.z;
+	float path = reach + grade * grade * 0.25 * (reach + river_profile.z * sin(2.0 * phase) / TAU);
+	float cross_grade = 0.42 + grade * cos(phase);
+	return mix(point, vec2(river_profile.x, river_profile.y + path + across * cross_grade), influence);
 }
 
 vec3 tsunami_surface(vec2 point, float seconds) {

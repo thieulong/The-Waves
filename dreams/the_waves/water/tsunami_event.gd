@@ -46,12 +46,19 @@ func routed_point(point: Vector2) -> Vector2:
 	if river_profile.z <= 0.0 or point.y <= river_profile.y or point.y >= river_profile.y + river_profile.z:
 		return point
 	var reach: float = point.y - river_profile.y
-	var s: float = sin(PI * reach / river_profile.z)
+	var phase: float = PI * reach / river_profile.z
+	var s: float = sin(phase)
 	var across: float = point.x - (river_profile.x - river_profile.w * s)
 	var width: float = 15.0 + 13.0 * s * s
 	var influence: float = (1.0 - smoothstep(width - 5.0, width + 52.0, absf(across))) \
 		* smoothstep(0.0, 65.0, reach) * (1.0 - smoothstep(river_profile.z - 63.0, river_profile.z, reach))
-	return point.lerp(Vector2(river_profile.x, river_profile.y + reach * 1.064 + across * 0.46), influence)
+	# Second-order arc length of the sinusoidal channel. The cross-channel
+	# offset leaves an oblique arrival across the moored hull.
+	var grade: float = PI * river_profile.w / river_profile.z
+	var path: float = reach + grade * grade * 0.25 * (
+		reach + river_profile.z * sin(2.0 * phase) / TAU)
+	var cross_grade: float = 0.42 + grade * cos(phase)
+	return point.lerp(Vector2(river_profile.x, river_profile.y + path + across * cross_grade), influence)
 
 
 func signed_distance(position_xz: Vector2, seconds: float) -> float:

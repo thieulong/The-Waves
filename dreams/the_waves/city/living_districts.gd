@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Dry land and streets share stated elevations. The only cut in the mainland
 ## is the river, well west of the apartment and terminating inland at -381 m.
-const WEST := -410.0
+const WEST := -450.0
 const EAST := 413.0
 const NORTH := 508.0
 const HALF_ROAD := 3.3
@@ -39,16 +39,27 @@ func build_mainland() -> void:
 		bank(EAST, first.x + first.y, last.x + last.y, z0, z1)
 	for z: float in [-515.0, -438.0]:
 		waterfront_crossing(z)
-	var berth: Vector2 = CoastalLayout.MOORING_RESERVATION
-	var bank_at_berth: Vector2 = CoastalLayout.river_section(berth.y)
-	city.cube("promenade", Vector3(bank_at_berth.x + bank_at_berth.y + 1.4, 1.56, berth.y),
-		Vector3(6.2, 0.55, 37.0), Color("#968674"))
-	for i: int in range(6):
-		city.cube("rail", Vector3(bank_at_berth.x + bank_at_berth.y - 0.50, 1.83, berth.y - 16.0 + i * 6.4),
-			Vector3(0.32, 1.2, 0.32), Color("#565951"))
+	build_mooring_quay()
 	for index: int in range(4):
 		var x: float = -180.0 + index * 30.0
 		city.cube("promenade", Vector3(x, 1.3, mouth - 12), Vector3(11.0, 1.55, 25.0), Color("#9e9482"))
+
+
+func build_mooring_quay() -> void:
+	var side: float = CoastalLayout.MOORING_SIDE
+	for i: int in range(8):
+		var z: float = CoastalLayout.SHIP_CENTER.y + (i - 3.5) * 7.0
+		var x: float = CoastalLayout.river_bank(z, side)
+		var tangent := Vector3(CoastalLayout.river_bank(z + 3.5, side)
+			- CoastalLayout.river_bank(z - 3.5, side), 0.0, 7.0)
+		var frame := Basis.looking_at(-tangent.normalized())
+		city.cube("promenade", Vector3(x + side * 2.5, 1.67, z),
+			Vector3(5.9, 0.52, tangent.length() + 0.16), Color("#968674"), frame)
+		city.cube("rail", Vector3(x - side * 0.43, 1.90, z),
+			Vector3(0.30, 1.16, 0.30), Color("#565951"))
+		if i in [1, 6]:
+			city.cube("fixture", Vector3(x + side * 1.10, 2.19, z),
+				Vector3(0.51, 0.55, 0.53), Color("#686558"))
 
 
 func bank(outer: float, x0: float, x1: float, z0: float, z1: float) -> void:
@@ -250,7 +261,7 @@ func build_waterfront() -> void:
 	for z: float in [-515.0, -438.0]:
 		var channel: Vector2 = CoastalLayout.river_section(z)
 		road_x(channel.x + channel.y, -241.0 - HALF_ROAD, z)
-	# Distant waterfront and skyline are solid low-detail silhouettes.
+		road_x(WEST + 5.0, channel.x - channel.y - 8.0, z)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 67011
 	for row: int in range(WATERFRONT_AXES.size() - 1):
@@ -265,14 +276,43 @@ func build_waterfront() -> void:
 			var span: float = absf(x - 6.0)
 			var height: float = rng.randf_range(8.0, 28.0) if span < 39.0 else rng.randf_range(12.0, 47.0)
 			distant_building(Vector2(x, z + rng.randf_range(-13.0, 13.0)), height, rng)
-	for index: int in range(27):
-		var x: float = -236.0 + 22.0 * index
-		if x > -109.0 and x < -28.0:
-			coastal_green(Vector2(x, -882.0))
-			continue
-		var prominent: bool = x < -109.0 or x > 53.0
-		var height: float = rng.randf_range(26.0, 67.0) if prominent else rng.randf_range(6.0, 14.0)
-		distant_building(Vector2(x, -881.0 + rng.randf_range(-12.0, 8.0)), height, rng)
+	for x: float in [-90.0, -66.0, -42.0, -18.0, 6.0, 30.0]:
+		coastal_green(Vector2(x, -882.0))
+		distant_building(Vector2(x + 5.0, -857.0), rng.randf_range(7.0, 14.0), rng)
+	for tower: Vector3 in CoastalLayout.COASTAL_TOWERS:
+		coastal_tower(tower, rng)
+
+
+func coastal_tower(tower: Vector3, rng: RandomNumberGenerator) -> void:
+	var site := Vector2(tower.x, tower.y)
+	var height: float = tower.z
+	var base: float = CoastalLayout.GROUND_Y
+	var width: float = rng.randf_range(13.0, 19.0) + height * 0.075
+	var depth: float = rng.randf_range(15.0, 23.0)
+	var tone := Color("#a1a098").lerp(Color("#586b74"), rng.randf())
+	var shaft: float = height * rng.randf_range(0.72, 0.89)
+	city.cube("concrete", Vector3(site.x, base + 4.1, site.y), Vector3(width + 4.2, 8.2, depth + 2.6), tone)
+	city.cube("distant", Vector3(site.x, base + shaft * 0.5, site.y), Vector3(width, shaft, depth), tone)
+	city.cube("distant", Vector3(site.x + width * 0.07, base + (shaft + height) * 0.5, site.y - 1.2),
+		Vector3(width * 0.74, height - shaft, depth * 0.78), tone.lightened(0.14))
+	for floor_y: int in range(9, int(height) - 1, 4):
+		var upper: bool = floor_y >= shaft
+		var facade_width: float = width * (0.74 if upper else 1.0)
+		var front_z: float = site.y - 1.2 + depth * 0.39 if upper else site.y + depth * 0.5
+		var bias: float = width * 0.07 if upper else 0.0
+		for bay: float in [-0.32, -0.11, 0.11, 0.32]:
+			var glass: Color = Color("#526a70").lerp(Color("#819294"), rng.randf())
+			if rng.randf() < 0.075:
+				glass = Color("#ab946e")
+			city.cube("window", Vector3(site.x + bias + facade_width * bay, base + floor_y, front_z + 0.08),
+				Vector3(facade_width * 0.15, 2.22, 0.17), glass)
+		if floor_y % 12 == 1:
+			city.cube("concrete", Vector3(site.x + bias, base + floor_y - 1.5, front_z - 0.16),
+				Vector3(facade_width + 0.40, 0.31, 0.69), tone.lightened(0.08))
+	if height > 140.0:
+		var mast: float = 9.0 if site.x < 0 else 13.0
+		city.cube("rail", Vector3(site.x + width * 0.15, base + height + mast * 0.5, site.y),
+			Vector3(0.63, mast, 0.63), Color("#a79f91"))
 
 
 func coastal_green(at: Vector2) -> void:
@@ -357,9 +397,26 @@ func build_rooftop_host() -> void:
 				Vector3(1.83, 1.51, 0.09), Color("#6b7773"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 592
-	city.apartment_block(Vector2(146, 113), 13.8, 10.4, 14, Color("#9d9d8b"), rng)
-	city.apartment_block(Vector2(128, 131), 10.2, 11.2, 7, Color("#b0a28d"), rng)
-	city.apartment_block(Vector2(146.0, 94.0), 10.1, 10.2, 8, Color("#a4917a"), rng)
+	var neighbours := [
+		[Vector2(145, 115), 14, 10.4, 17, Color("#9d9d8b")],
+		[Vector2(128, 131), 10.2, 11.2, 8, Color("#b0a28d")],
+		[Vector2(144, 94), 11, 10, 12, Color("#a4917a")],
+		[Vector2(125, 90), 7.5, 10.0, 5, Color("#b3a992")],
+		[Vector2(146, 133), 8.8, 10.5, 10, Color("#8b9991")],
+		[Vector2(105, 107), 12.5, 8.4, 11, Color("#a59b89")],
+		[Vector2(97, 87), 8.0, 13.5, 9, Color("#aaa996")],
+		[Vector2(149, 48), 17, 12.4, 15, Color("#939d9b")],
+	]
+	for building: Array in neighbours:
+		var at: Vector2 = building[0]
+		var roof: float = 0.65 + float(building[3]) * 3.12
+		city.apartment_block(at, building[1], building[2], building[3], building[4], rng)
+		city.cube("fixture", Vector3(at.x - 2.6, roof + 0.98, at.y + 1.6),
+			Vector3(1.64, 1.64, 2.16), Color("#858776"))
+		city.cube("rail", Vector3(at.x + 2.3, roof + 2.04, at.y + 2.9),
+			Vector3(0.095, 3.77, 0.095), Color("#7f786b"))
+		city.cube("rail", Vector3(at.x + 2.3, roof + 3.64, at.y + 2.9),
+			Vector3(2.19, 0.069, 0.069), Color("#7f786b"))
 	planter(Vector2(137.0, 131.0), Vector2(3.2, 5.2), 1.18)
 
 

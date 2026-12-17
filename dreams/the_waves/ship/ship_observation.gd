@@ -51,7 +51,7 @@ func set_quality(tier: int) -> void:
 
 
 func spawn_pose() -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, 0.23), to_global(Vector3(0.40, 0.97, -1.15)))
+	return Transform3D(Basis(Vector3.UP, 0.03), to_global(Vector3(0.40, 0.97, -1.15)))
 
 
 func damped_height(sample: Vector2, seconds: float) -> float:

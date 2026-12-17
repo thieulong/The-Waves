@@ -71,8 +71,15 @@ func test_city_layout(apartment: Node3D) -> void:
 		river_open = river_open and not covers(coast.land_footprints, Vector2(section.x, z))
 		river_open = river_open and covers(coast.land_footprints, Vector2(section.x - section.y - 6.0, z))
 	check(river_open and covers(coast.land_footprints, Vector2(-282.0, -380.0))
-		and CoastalLayout.river_section(-645.0).x < -340.0,
+		and CoastalLayout.river_section(-645.0).x < -380.0,
 		"curved river connects to the distant harbour with continuous banks and an inland head")
+	var coastal_landmarks: int = 0
+	var coastal_gap: bool = true
+	for tower: Vector3 in CoastalLayout.COASTAL_TOWERS:
+		coastal_gap = coastal_gap and (tower.x < -103.0 or tower.x > 53.0)
+		if tower.z >= 150.0 and tower.z <= 200.0 and tower.y < -850.0:
+			coastal_landmarks += 1
+	check(coastal_gap and coastal_landmarks >= 2, "coastal skyline frames a low wave approach corridor")
 	var city_dry: bool = true
 	var state: OceanState = apartment.ocean_state
 	# Bound each ordinary component at the top of the supported swell slider.
