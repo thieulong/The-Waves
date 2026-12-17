@@ -71,3 +71,5 @@ Use `./tools/export_macos.sh --replace` to rebuild an existing local app. Clean 
 For the tested M3 Pro, start with High, 1920 × 1080, V-Sync enabled and FPS limit Unlimited. On macOS, a fixed FPS limit controls pacing by itself. [Display and performance details](docs/PERFORMANCE.md)
 
 [M09 final release report](docs/reports/M09_FINAL_RELEASE_REPORT.md) · [M08 realism and matched renders](docs/reports/M08_REALISM_REPORT.md) · [Shared world layout](docs/WORLD_LAYOUT.md) · [Game design](docs/GAME_DESIGN.md) · [Dependency register](docs/DEPENDENCIES.md)
+
+[M10 project handover](docs/handover/START_HERE.md) · [M10 performance and validation](docs/handover/PERFORMANCE_AND_VALIDATION.md)

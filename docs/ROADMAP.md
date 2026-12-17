@@ -25,5 +25,9 @@ Each milestone ends with a runnable implementation, documented test evidence and
 | M08.5 · Audio | Event-driven location mixes and recorded layers | Verify transitions, gain and scope of listening validation |
 | M08.6 · Integrated review | Matched evidence and performance review | Profile High and Ultra while inspecting sustained play and distinct phase transitions |
 | M09 · macOS release | Standalone macOS application | Run the release on target hardware without the editor. Verify launch, controls, export size and runtime performance |
+| M10.0 · Performance recovery | Pacing, pixel budget, city submissions and eye motion | Compare normal-speed player input and event phases, then validate and rebuild the native app |
+| M10.1 · Multi-AI handover | Ten source-checked onboarding pages and a portable local ZIP | Verify relative links, current architecture, benchmark evidence and the final package |
 
 M00 through M03 are accepted. M03.1 is delivered in `f23e062`. M04 was accepted at `536ba2d`. The M04.1 geography correction landed in `c59021b`. M05 was accepted at `2f49bb8`. M05.1 environmental work landed in `8ba8e09`. M06 is accepted at `143da8b`. M06.1 and M07 are accepted at `29f665b` and `e75c96e`. Paul authorised the remaining stages in order through M09.
+
+M09 is the accepted functional baseline at `release/v1.0.0` (`e7401a4`). M10.0 is in `fc88679`. M10.1 completes the authorized performance and onboarding assignment. New visual development or simulation work requires separate scope. [Current handover and proposals](handover/CURRENT_STATUS_AND_FUTURE_ROADMAP.md)
