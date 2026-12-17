@@ -18,7 +18,7 @@ func run() -> void:
 		"rooftop spawn stands naturally on the protected 33.89 m deck")
 	check((-camera.global_basis.z).z < -0.94 and CoastalLayout.COAST_Z - site.y < -1000.0,
 		"roof faces the distant coastline across the same city")
-	check(world.apartment_audio.exposed and world.apartment_audio.rooftop == roof,
+	check(world.soundscape.exposed and world.soundscape.rooftop == roof,
 		"the exposed audio profile uses the selected roof interaction")
 	check(roof.overflow == 0.0 and roof.wetness == 0.0 and not roof.film.visible,
 		"ordinary rooftop starts dry")
@@ -31,7 +31,7 @@ func run() -> void:
 	check(hit.get("collider") == gate, "guard collision blocks access to the recessed ladder shaft")
 	var camera_y: float = camera.global_position.y
 	world.set_view(0)
-	check(not world.apartment_audio.exposed, "returning indoors restores the apartment audio profile")
+	check(not world.soundscape.exposed, "returning indoors restores the apartment audio profile")
 	state.reset()
 	state.trigger_tsunami()
 	var rising_seen: bool = false
@@ -80,7 +80,7 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		await test_roof_navigation(world)
 		await test_roof_render(world, lead_seconds)
-	world.apartment_audio.stop_all()
+	world.soundscape.stop_all()
 	await create_timer(0.12).timeout
 	if failures == 0:
 		print("PASS: rooftop smoke test")

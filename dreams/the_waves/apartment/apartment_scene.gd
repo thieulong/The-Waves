@@ -9,7 +9,7 @@ const LOCATION_NAMES := ["The Apartment", "The Rooftop", "The Ship"]
 @onready var studio: Node3D = $Studio
 @onready var coast: Node3D = $CoastalBlockout
 @onready var glass: Node3D = $GlassInteraction
-@onready var apartment_audio: Node = $ApartmentAudio
+@onready var soundscape: Node = $Soundscape
 
 var weather: CanvasLayer
 var hud_visible: bool = false
@@ -53,7 +53,7 @@ func _ready() -> void:
 	rooftop.configure(ocean_state, ocean.water_material)
 	ship.configure(ocean_state, ocean.water_material)
 	ship.pose_changed.connect(carry_ship_observer)
-	apartment_audio.configure(ocean_state, glass, coast)
+	soundscape.configure(self)
 	var environment: Environment = world_environment.environment
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
@@ -85,7 +85,6 @@ func _ready() -> void:
 	weather = EVENING.new()
 	add_child(weather)
 	weather.configure(self)
-	apartment_audio.weather_audio = weather.rain_audio
 
 
 func set_rain(level: float) -> void:
@@ -123,7 +122,7 @@ func set_view(index: int) -> void:
 	else:
 		var yaw := Basis(Vector3.UP, ApartmentLayout.LOOK_FRONT)
 		observer.set_spawn_pose(Transform3D(yaw, ApartmentLayout.SPAWN), deg_to_rad(-4.0))
-	apartment_audio.set_location_profile(index, rooftop, ship)
+	soundscape.set_location_profile(index, rooftop, ship)
 	view_select.select(index)
 	get_node("HUD/Controls/Rows/TitleRow/Title").text = LOCATION_NAMES[index] + " controls"
 	sync_event_ui()
@@ -208,6 +207,6 @@ func quit_session() -> void:
 	if closing:
 		return
 	closing = true
-	apartment_audio.stop_all()
+	soundscape.stop_all()
 	await get_tree().create_timer(0.15).timeout
 	get_tree().quit()

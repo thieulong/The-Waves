@@ -36,7 +36,7 @@ func run() -> void:
 	select_pose(1, WASH)
 	seek(83.73)
 	await save_frame(output.path_join("07-roof-crest.png"))
-	lab.apartment_audio.stop_all()
+	lab.soundscape.stop_all()
 	await create_timer(0.18).timeout
 	lab.queue_free()
 	await lab.tree_exited

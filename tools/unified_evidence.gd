@@ -35,6 +35,10 @@ func run() -> void:
 		ui.start_location(2)
 		lab.set_quality(2)
 		await capture_ship_walkthrough(out)
+	elif args.has("--audio-check"):
+		ui.start_location(0)
+		lab.set_quality(2)
+		await capture_audio_check()
 	else:
 		await save_frame(out.path_join("01-the-waves-menu.png"))
 		ui.open_settings(ui.Screen.TITLE)
@@ -54,9 +58,28 @@ func run() -> void:
 		await save_frame(out.path_join("05-rooftop-shared.png"))
 		ship_pose(PAVILION)
 		await save_frame(out.path_join("06-ship-shared.png"))
-	lab.apartment_audio.stop_all()
+	lab.soundscape.stop_all()
 	await create_timer(0.19).timeout
 	lab.queue_free()
 	await lab.tree_exited
 	await process_frame
 	quit(1 if evidence_failed else 0)
+
+
+func capture_audio_check() -> void:
+	lab.set_view(0)
+	pose(GLASS)
+	seek(0.0, false)
+	await create_timer(3.0).timeout
+	seek(77.1, false)
+	await create_timer(5.5).timeout
+	lab.set_view(1)
+	select_pose(1, LIP)
+	await create_timer(4.5).timeout
+	lab.set_view(2)
+	seek(crest_age - 5.2, false)
+	var follow: Callable = func() -> void: ship_pose(SIDE)
+	state.time_changed.connect(follow)
+	await create_timer(7.0).timeout
+	state.time_changed.disconnect(follow)
+	print("Recorded natural-speed apartment, roof and ship layers at sampled event ages.")

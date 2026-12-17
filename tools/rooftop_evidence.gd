@@ -32,8 +32,8 @@ func run() -> void:
 		await capture_rooftop_clip(output)
 	else:
 		await capture_rooftop_views(output)
-	lab.apartment_audio.set_process(false)
-	lab.apartment_audio.stop_all()
+	lab.soundscape.set_process(false)
+	lab.soundscape.stop_all()
 	await create_timer(0.15).timeout
 	lab.queue_free()
 	await lab.tree_exited

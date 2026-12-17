@@ -12,6 +12,7 @@ const LOCATIONS := ["The Apartment", "The Rooftop", "The Ship"]
 const DETAILS := ["Level 11 · Residential district", "Weathered deck · Above the city", "Timber pavilion · Western river"]
 const RESOLUTIONS := [Vector2i.ZERO, Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const DEFAULTS := {"quality": 1, "resolution": 0, "fullscreen": false, "volume": 0.80,
+	"environment_volume": 0.84, "effects_volume": 0.86,
 	"sensitivity": 0.0025, "rain": 0.38, "reduced_motion": false}
 
 var options: Dictionary = DEFAULTS.duplicate()
@@ -192,6 +193,8 @@ func build_settings() -> void:
 	select_option(panel, "Window resolution", "resolution", ["Keep current size", "1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440"])
 	switch_option(panel, "Fullscreen", "fullscreen")
 	slider_option(panel, "Master volume", "volume", 0.0, 1.0, 0.01)
+	slider_option(panel, "Environment volume", "environment_volume", 0.0, 1.0, 0.01)
+	slider_option(panel, "Water and effects", "effects_volume", 0.0, 1.0, 0.01)
 	slider_option(panel, "Mouse sensitivity", "sensitivity", 0.0005, 0.008, 0.0001)
 	slider_option(panel, "Rain intensity", "rain", 0.0, 1.0, 0.01)
 	switch_option(panel, "Reduced rain motion", "reduced_motion")
@@ -333,6 +336,8 @@ func load_options() -> void:
 	options.quality = clampi(options.quality, 0, 3)
 	options.resolution = clampi(options.resolution, 0, RESOLUTIONS.size() - 1)
 	options.volume = clampf(options.volume, 0.0, 1.0)
+	options.environment_volume = clampf(options.environment_volume, 0.0, 1.0)
+	options.effects_volume = clampf(options.effects_volume, 0.0, 1.0)
 	options.rain = clampf(options.rain, 0.0, 1.0)
 	options.sensitivity = clampf(options.sensitivity, 0.0005, 0.008)
 
@@ -352,14 +357,20 @@ func apply_options(apply_display: bool) -> void:
 	world.set_rain(options.rain)
 	world.observer.mouse_sensitivity = options.sensitivity
 	world.weather.reduced_motion = options.reduced_motion
-	var volume: float = options.volume
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.001, volume)))
-	AudioServer.set_bus_mute(0, volume == 0.0)
+	set_bus_level(&"Master", options.volume)
+	set_bus_level(&"Environment", options.environment_volume)
+	set_bus_level(&"Water Effects", options.effects_volume)
 	if apply_display and DisplayServer.get_name() != "headless":
 		var window: Window = get_window()
 		window.mode = Window.MODE_FULLSCREEN if options.fullscreen else Window.MODE_WINDOWED
 		if not options.fullscreen and options.resolution > 0:
 			window.size = RESOLUTIONS[options.resolution]
+
+
+func set_bus_level(bus_name: StringName, volume: float) -> void:
+	var bus: int = AudioServer.get_bus_index(bus_name)
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(0.001, volume)))
+	AudioServer.set_bus_mute(bus, volume == 0.0)
 
 
 func build_theme() -> Theme:

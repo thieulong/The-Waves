@@ -92,3 +92,9 @@ Next step is M08.4. Use the validated transport vector with a derived city proxi
 Water physics checkpoint `a4ebbab` is committed. The shared ocean now has denser coastal and rooftop geometry, a texture derived from current city footprints, and different open-water, channel and floodplain optical response. Six clock-driven GPU droplet emitters replace the ship spray sheets and add local glass and roof contact. Ultra stills cover the ocean, approach, city, river, contacts and recession. Detailed scene lines can still streak on steep water and coarse first-order water motion remains an artistic approximation. The protected roof transition and 29.9% sustained glass coverage were checked in the live renderer and regression harness.
 
 Next step is M08.5. Acquire a small verified set of CC0 field recordings, replace the active foundation mix with continuous filtered environmental and event layers, and verify directional impacts, transitions and recorded output. M08.6 and M09 remain pending.
+
+## M08.5 · Soundscape
+
+Water rendering checkpoint `e819c7d` is committed. The single Soundscape now uses seven CC0 field recordings, eight derived loops and two project-authored short accents. Environment and water effects are separately controllable. Closed-glass filtering and exposure blend continuously while water, waves and hull contacts use positional audio. Old loops were removed after a reference audit. Unified transition checks passed headlessly and on Metal. The 21.13 s gameplay audio check decoded successfully with two 48 kHz channels and no clipped PCM samples. Subjective listening was unavailable to the model. Downloaded previews and transcode staging were removed after the processed versions were verified.
+
+Next step is M08.6. Capture matched M07 and current camera poses from the actual builds, profile the whole active event at High and Ultra, perform native play checks and refine obvious artifacts. M09 remains pending.

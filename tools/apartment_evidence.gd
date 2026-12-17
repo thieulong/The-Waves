@@ -46,7 +46,7 @@ func run() -> void:
 		await capture_walkthrough(output_dir)
 	else:
 		await capture_apartment(output_dir)
-	lab.apartment_audio.stop_all()
+	lab.soundscape.stop_all()
 	await create_timer(0.08).timeout
 	quit(1 if evidence_failed else 0)
 

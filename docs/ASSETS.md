@@ -73,3 +73,20 @@ Source is ambientCG by Lennart Demes under [CC0 1.0](https://docs.ambientcg.com/
 | [Planks 009](https://ambientcg.com/view?id=Planks009) | 2K colour, normal and roughness on the stained furniture, ship hull and deck | 22,279,827 | 12,960,135 | 11,185,020 |
 
 City silhouettes, tapered tree branches, garment folds, curved hull panels and additional ship fittings are project-authored geometry.
+
+## M08.5 · Field recordings and soundscape
+
+Each source listing identifies the recording as CC0 1.0. Attribution is optional and game redistribution is permitted. The active WAVs in `dreams/the_waves/assets/soundscape/` are editorial cuts from the public high-quality MP3 previews. Each cut was filtered, resampled to 44.1 kHz, peak matched and crossfaded into a loop. Godot imports the sounds as QOA. The original sizes below refer to the downloaded previews.
+
+| Active asset | Recordist and source | Edit and use | Preview / active WAV / imported bytes |
+| --- | --- | --- | ---: |
+| `exposed-wind.wav` | [Wind – Low Frequency, Warm and Strong, bassimat](https://freesound.org/people/bassimat/sounds/861757/) | 8 s offset, 43 s stereo cut, 2 s wrap. Shared wind | 1,608,648 / 7,232,478 / 1,461,080 |
+| `roof-rain.wav` | [Light rain on roof, xkeril](https://freesound.org/people/xkeril/sounds/669484/) | 9 s offset, 43 s stereo cut, 2 s wrap. Exposed rain | 1,108,152 / 7,232,478 / 1,461,080 |
+| `window-rain.wav` | [Rain under the Window, HOrvi64](https://freesound.org/people/HOrvi64/sounds/832060/) | 6 s offset, 36 s stereo cut, 2 s wrap. Closed glass and sheltered ship | 1,153,776 / 5,997,678 / 1,211,680 |
+| `city-traffic.wav` | [Berlin balcony, danner](https://freesound.org/people/danner/sounds/427932/) | 23 s offset, 66 s stereo cut, 3 s wrap. Shared exterior city and traffic | 6,131,520 / 11,113,278 / 2,244,800 |
+| `rigging.wav` | [Moored sailboat interior in strong breeze, AugustSandberg](https://freesound.org/people/AugustSandberg/sounds/265553/) | 39 s offset, 77 s stereo cut, 3 s wrap. Rope, rigging and timber | 8,850,624 / 13,053,678 / 2,636,680 |
+| `breaking-surf.wav` | [North Sea Waves 2, derjuli](https://freesound.org/people/derjuli/sounds/824105/) | 8 s offset, 58 s mono cut, 2 s wrap. Distant surf and advancing rush | 1,695,840 / 4,939,278 / 999,860 |
+| `wave-rumble.wav` | [North Sea Waves 2, derjuli](https://freesound.org/people/derjuli/sounds/824105/) | Same loop slowed to 80% and band-limited to 28–155 Hz. Approaching event rumble | Shared preview / 6,174,078 / 1,249,700 |
+| `runoff.wav` | [Small Boat Wake on River lapping under Wooden Boardwalk, Alex_hears_things](https://freesound.org/people/Alex_hears_things/sounds/758858/) | 19 s offset, 42 s mono cut, 2 s wrap. Runoff and hull contact | 2,496,576 / 3,528,078 / 714,308 |
+
+The project’s synthesised soft impact and short timber creak remain as event accents. The older wind, water, rain, traffic and hull loops are recoverable from the M07 Git tree.

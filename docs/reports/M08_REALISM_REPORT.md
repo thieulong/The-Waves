@@ -63,3 +63,11 @@ Position- and time-seeded instanced droplets run on the GPU. There are three gla
 
 - [Offshore wave](../../reports-local/m08/water/offshore-wave.png) · [Coastal impact](../../reports-local/m08/water/coastal-impact.png) · [Urban inundation](../../reports-local/m08/water/urban-inundation.png)
 - [Apartment impact](../../reports-local/m08/water/glass-impact.png) · [Rooftop overflow](../../reports-local/m08/water/roof-overflow.png) · [Ship lateral impact](../../reports-local/m08/water/ship-lateral-impact.png)
+
+## Environmental audio
+
+Seven CC0 recordings supply wind, roof and window rain, city traffic, rigging, surf and runoff. The surf has a separate edited low-frequency layer. Eight short loops sit alongside two existing synthesised accents. Environment and water effects feed separate buses with interpolated low-pass filters and independent volume controls. The active listener changes exposure when moving among the three locations. Water and drainage emit from world-space positions, and the vessel plays port and starboard contact through two spatial sources.
+
+The mix follows wave separation, sampled displacement and velocity, retained wetness, traffic and vessel contact. Approach rumble gives way to local rushing water and then drainage. Headless and Metal unified checks verified the transitions, closed-window cutoff and rooftop exposure. The video sampler captured the actual stereo game mix at 48 kHz. Peak was −5.83 dBFS with zero clipped samples. RMS ranged from −51.98 dBFS in the ordinary apartment to −29.95 dBFS during the roof segment. Those findings are objective. The available media channel could not present audio to the reviewing model for subjective listening.
+
+- [Audio-enabled gameplay check](../../reports-local/m08/audio-check.mp4) · [Level measurements](../../reports-local/m08/audio-levels.txt) · [Asset sources](../ASSETS.md)

@@ -36,7 +36,7 @@ func run() -> void:
 	check((-observer.global_basis.z).dot(Vector3.FORWARD) > 0.94
 		and absf(vessel.to_local(observer.camera.global_position).y - 1.65) < 0.15 and observer.is_on_floor(),
 		"ship spawns facing the river mouth with standing eye and deck collision")
-	check(world.apartment_audio.aboard and vessel.wash == 0.0, "ordinary ship uses its own quiet audio profile and deck starts dry")
+	check(world.soundscape.aboard and vessel.wash == 0.0, "ordinary ship uses its own quiet audio profile and deck starts dry")
 	world.set_rain(0.57)
 	await process_frame
 	var sheltered: bool = world.weather.exposure < 0.4
@@ -123,7 +123,7 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		await test_moving_observer(world, time_crest)
 		await test_ship_surface(world, masking_time)
-	world.apartment_audio.stop_all()
+	world.soundscape.stop_all()
 	await create_timer(0.14).timeout
 	if failures == 0:
 		print("PASS: ship smoke test")

@@ -46,9 +46,8 @@ func run() -> void:
 		await capture_water(output)
 	else:
 		await capture_ship_views(output)
-	lab.weather.stop()
-	lab.apartment_audio.set_process(false)
-	lab.apartment_audio.stop_all()
+	lab.soundscape.set_process(false)
+	lab.soundscape.stop_all()
 	await create_timer(0.16).timeout
 	lab.queue_free()
 	await lab.tree_exited

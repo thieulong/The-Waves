@@ -25,7 +25,7 @@ func run() -> void:
 	check(ResourceLoader.exists("res://laboratories/foundation/foundation.tscn")
 		and ResourceLoader.exists("res://laboratories/ocean/ocean_lab.tscn"),
 		"foundation and ocean/tsunami laboratory scenes are available")
-	apartment.apartment_audio.stop_all()
+	apartment.soundscape.stop_all()
 	await create_timer(0.08).timeout
 	if failures == 0:
 		print("PASS: apartment smoke test")
@@ -55,7 +55,7 @@ func test_room(apartment: Node3D) -> void:
 	check(not apartment.hud_visible and not apartment.panel.visible,
 		"apartment launches with the HUD and controls hidden")
 	check(has_above_water_environment(apartment), "dry interior starts without underwater fog")
-	var audio: Node = apartment.apartment_audio
+	var audio: Node = apartment.soundscape
 	check(audio.wind_player.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD
 		and audio.rush_player.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
 		"wind and muffled rush loops are loaded")

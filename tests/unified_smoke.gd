@@ -53,6 +53,24 @@ func run() -> void:
 		and is_equal_approx(state.rain, 0.65)
 		and world.coast.visible_vehicle_count == world.coast.vehicle_origins.size(),
 		"reset restores water and traffic while keeping selected location and ordinary preferences")
+	var soundscape: Node3D = world.soundscape
+	world.set_view(0)
+	state.trigger_tsunami()
+	var crest: float = state.tsunami.signed_distance(Vector2.ZERO, 0.0) / state.tsunami.speed
+	seek_roof(state, crest - 10.0)
+	state.paused = false
+	soundscape._process(0.6)
+	check(soundscape.approach > 0.35 and soundscape.environment_filter.cutoff_hz < 4500.0,
+		"closed-room mix filters the environment and anticipates the sampled front")
+	seek_roof(state, crest + 25.0)
+	state.paused = false
+	soundscape._process(0.6)
+	check(soundscape.local_rush > 0.12 and soundscape.approach == 0.0,
+		"the hold replaces approach rumble with local rushing water")
+	world.set_view(1)
+	soundscape._process(1.1)
+	check(soundscape.exposure > 0.95 and soundscape.environment_filter.cutoff_hz > 11500.0,
+		"switching onto the roof opens the same soundscape filter")
 	menu.return_to_title()
 	menu.start_location(2)
 	check(world.current_view == 2 and not state.tsunami.active and world.ship.global_position.y < 6.0,
@@ -60,7 +78,7 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		await verify_keyboard(world, menu)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture))
-	world.apartment_audio.stop_all()
+	world.soundscape.stop_all()
 	await create_timer(0.21).timeout
 	world.queue_free()
 	await world.tree_exited
