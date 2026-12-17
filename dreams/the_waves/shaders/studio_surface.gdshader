@@ -1,10 +1,16 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://dreams/the_waves/shaders/surface_normals.gdshaderinc"
+
 uniform vec4 base_color : source_color = vec4(0.4, 0.4, 0.4, 1.0);
 uniform float roughness = 0.9;
 uniform int detail_kind = 0;
+uniform sampler2D surface_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D surface_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D surface_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 local_point;
+varying vec3 local_normal;
 
 float studio_hash(vec3 cell) {
 	cell = fract(cell * 0.1031);
@@ -25,26 +31,31 @@ float studio_noise(vec3 point) {
 
 void vertex() {
 	local_point = VERTEX;
+	local_normal = NORMAL;
 }
 
 void fragment() {
-	vec3 scale = vec3(9.0);
-	float contrast = 0.038;
-	if (detail_kind == 1) {
-		scale = vec3(67.0, 13.0, 70.0);
-		contrast = 0.16;
-	} else if (detail_kind == 2) {
-		scale = vec3(26.0, 2.1, 31.0);
-		contrast = 0.14;
-	} else if (detail_kind == 3) {
-		scale = vec3(47.0);
-		contrast = 0.065;
+	if (detail_kind != 0) {
+		vec3 alignment = abs(local_normal);
+		vec2 axes = alignment.y > 0.58 ? local_point.xz :
+			(alignment.x > alignment.z ? local_point.zy : local_point.xy);
+		vec2 uv = axes * (detail_kind == 2 ? vec2(1.8, 0.65) :
+			(detail_kind == 1 ? vec2(5.6) : vec2(4.2)));
+		vec3 shade = texture(surface_color, uv).rgb;
+		float value = dot(shade, vec3(0.2126, 0.7152, 0.0722));
+		float wear = studio_noise(local_point * 1.8);
+		float tint = detail_kind == 1 ? 0.88 + value * 0.23 : 0.68 + value * 0.82;
+		ALBEDO = base_color.rgb * (tint + wear * 0.09);
+		ROUGHNESS = clamp(mix(roughness, texture(surface_roughness, uv).r, 0.38), 0.35, 1.0);
+		NORMAL = projected_normal(NORMAL, VERTEX, uv, texture(surface_normal, uv).rgb, 0.50);
+		SPECULAR = 0.21;
+	} else {
+		vec3 grain = local_point * 9.0;
+		float band_limit = 1.0 - smoothstep(0.27, 1.02, length(fwidth(grain)));
+		float micro = (studio_noise(grain) - 0.5) * band_limit;
+		float coarse = (studio_noise(local_point * 4.0) - 0.5) * 0.042;
+		ALBEDO = base_color.rgb * (1.0 + micro * 0.038 + coarse);
+		ROUGHNESS = roughness;
+		SPECULAR = 0.23;
 	}
-	vec3 grain = local_point * scale;
-	float band_limit = 1.0 - smoothstep(0.27, 1.02, length(fwidth(grain)));
-	float micro = (studio_noise(grain) - 0.5) * band_limit;
-	float coarse = (studio_noise(local_point * 4.0) - 0.5) * 0.042;
-	ALBEDO = base_color.rgb * (1.0 + micro * contrast + coarse);
-	ROUGHNESS = roughness;
-	SPECULAR = 0.23;
 }

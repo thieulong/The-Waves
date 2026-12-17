@@ -5,6 +5,21 @@ const SURFACE_SHADER := preload("res://dreams/the_waves/shaders/studio_surface.g
 const GLASS_SHADER := preload("res://dreams/the_waves/shaders/apartment_glass.gdshader")
 const WINDOW_WIDTH := ApartmentLayout.HALF_WIDTH * 2.0
 const WINDOW_HEIGHT := ApartmentLayout.WINDOW_TOP - ApartmentLayout.WINDOW_SILL
+const FABRIC_MAPS := [
+	preload("res://dreams/the_waves/assets/pbr/Fabric030_Color.jpg"),
+	preload("res://dreams/the_waves/assets/pbr/Fabric030_NormalGL.jpg"),
+	preload("res://dreams/the_waves/assets/pbr/Fabric030_Roughness.jpg"),
+]
+const CARPET_MAPS := [
+	preload("res://dreams/the_waves/assets/pbr/Carpet009_Color.jpg"),
+	preload("res://dreams/the_waves/assets/pbr/Carpet009_NormalGL.jpg"),
+	preload("res://dreams/the_waves/assets/pbr/Carpet009_Roughness.jpg"),
+]
+const TIMBER_MAPS := [
+	preload("res://dreams/the_waves/assets/pbr/Planks009_Color.jpg"),
+	preload("res://dreams/the_waves/assets/pbr/Planks009_NormalGL.jpg"),
+	preload("res://dreams/the_waves/assets/pbr/Planks009_Roughness.jpg"),
+]
 
 var windows: Array[MeshInstance3D] = []
 
@@ -89,10 +104,10 @@ func build_bed(teak: Material, dark_teak: Material) -> void:
 		pillow.rotation.y = -0.10 + index * 0.19
 	var cloth := SurfaceTool.new()
 	cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for row: int in range(30):
-		for column: int in range(34):
-			var a := Vector2(float(row) / 30.0, float(column) / 34.0)
-			var b := a + Vector2(1.0 / 30.0, 1.0 / 34.0)
+	for row: int in range(72):
+		for column: int in range(64):
+			var a := Vector2(float(row) / 72.0, float(column) / 64.0)
+			var b := a + Vector2(1.0 / 72.0, 1.0 / 64.0)
 			for uv: Vector2 in [a, Vector2(a.x, b.y), b, a, b, Vector2(b.x, a.y)]:
 				cloth.set_uv(uv)
 				cloth.add_vertex(blanket_point(uv))
@@ -107,6 +122,9 @@ func blanket_point(uv: Vector2) -> Vector3:
 	var x: float = lerpf(-2.16, -0.48, uv.x) + sin(uv.y * 11.0) * 0.052 * (1.0 - uv.x)
 	var y: float = 0.649 + sin(uv.x * 20.0 + uv.y * 12.0) * 0.021 \
 		+ cos(uv.y * 22.0 - uv.x * 5.0) * 0.018 - edge * (0.14 + sin(uv.x * 18.0) * 0.024)
+	var fold: float = uv.y - 0.62 + 0.11 * sin(uv.x * 5.9)
+	var gathered: float = exp(-fold * fold * 52.0) * smoothstep(0.1, 0.7, uv.x)
+	y += gathered * (0.030 + 0.027 * sin(uv.x * 36.0 + uv.y * 46.0))
 	var z: float = lerpf(-0.48, 1.04, uv.y) + sin(uv.x * 17.0) * edge * 0.031
 	return Vector3(x, y, z)
 
@@ -218,6 +236,11 @@ func surface(color: Color, roughness: float, detail: int) -> ShaderMaterial:
 	material.set_shader_parameter("base_color", color)
 	material.set_shader_parameter("roughness", roughness)
 	material.set_shader_parameter("detail_kind", detail)
+	if detail > 0:
+		var maps: Array = [CARPET_MAPS, TIMBER_MAPS, FABRIC_MAPS][detail - 1]
+		material.set_shader_parameter("surface_color", maps[0])
+		material.set_shader_parameter("surface_normal", maps[1])
+		material.set_shader_parameter("surface_roughness", maps[2])
 	return material
 
 

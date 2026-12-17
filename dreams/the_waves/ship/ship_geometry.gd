@@ -33,6 +33,7 @@ func build(root: Node3D) -> void:
 	build_berth_fittings(beam, steel)
 	build_rigging(beam, trim, steel)
 	build_stern(beam, trim, roof)
+	build_deck_fittings(beam, trim, steel)
 	build_water_effects()
 
 
@@ -47,7 +48,19 @@ func build_hull(material: ShaderMaterial, trim: ShaderMaterial) -> void:
 				var b: Vector3 = hull_point(index + 1, ring, side)
 				var c: Vector3 = hull_point(index + 1, ring + 1, side)
 				var d: Vector3 = hull_point(index, ring + 1, side)
-				quad(surface, a, b, c, d, side < 0.0)
+				var previous: int = maxi(0, index - 1)
+				var next: int = mini(SECTIONS.size() - 1, index + 2)
+				for segment: int in range(4):
+					var start: float = segment * 0.25
+					var end: float = start + 0.25
+					var bottom_before: Vector3 = hull_point(previous, ring, side)
+					var bottom_after: Vector3 = hull_point(next, ring, side)
+					var top_before: Vector3 = hull_point(previous, ring + 1, side)
+					var top_after: Vector3 = hull_point(next, ring + 1, side)
+					quad(surface, a.cubic_interpolate(b, bottom_before, bottom_after, start),
+						a.cubic_interpolate(b, bottom_before, bottom_after, end),
+						d.cubic_interpolate(c, top_before, top_after, end),
+						d.cubic_interpolate(c, top_before, top_after, start), side < 0.0)
 	for end: int in [0, SECTIONS.size() - 1]:
 		for ring: int in range(STRAKES.size() - 1):
 			var a: Vector3 = hull_point(end, ring, -1.0)
@@ -202,6 +215,29 @@ func build_stern(beam: ShaderMaterial, trim: ShaderMaterial, roof: ShaderMateria
 	beam_between(Vector3(-4.43, 0.81, 15.28), Vector3(-4.43, 2.36, 18.06), Vector2(0.13, 0.14), beam)
 
 
+func build_deck_fittings(beam: Material, trim: Material, steel: Material) -> void:
+	var rope := solid(Color("#82735c"), 0.91)
+	for side: float in [-1.0, 1.0]:
+		var at := Vector3(side * 5.48, 0.081, -8.3 + side * 0.36)
+		for turn: int in range(4):
+			var coil := TorusMesh.new()
+			coil.inner_radius = 0.13 + turn * 0.087
+			coil.outer_radius = coil.inner_radius + 0.059
+			coil.rings = 18
+			coil.ring_segments = 8
+			coil.material = rope
+			mesh_node(coil).position = at + Vector3(0, turn * 0.013, 0)
+		var chest := Vector3(side * 4.65, 0.36, -15.0)
+		box(chest, Vector3(0.96, 0.70, 1.14), beam, true)
+		for runner: float in [-0.31, 0.31]:
+			box(chest + Vector3(runner, 0.37, 0.0), Vector3(0.10, 0.076, 1.20), trim)
+		box(chest + Vector3(0.0, 0.14, -0.58), Vector3(0.14, 0.16, 0.05), steel)
+		for pin_z: float in [-10.82, -10.59, -10.37, -10.12]:
+			var pin := Vector3(side * 4.39, 0.91, pin_z)
+			timber_between(pin, pin + Vector3.UP * 0.29, 0.033, 0.055, trim)
+		box(Vector3(side * 4.39, 0.96, -10.48), Vector3(0.32, 0.09, 1.12), beam)
+
+
 func timber_between(a: Vector3, b: Vector3, start: float, end: float, material: Material) -> void:
 	var cylinder := CylinderMesh.new()
 	cylinder.radial_segments = 8
@@ -302,6 +338,9 @@ func wood(tint: Color, boards: int = 0) -> ShaderMaterial:
 	material.shader = WOOD
 	material.set_shader_parameter("timber", tint)
 	material.set_shader_parameter("boards", boards)
+	material.set_shader_parameter("wood_color", preload("res://dreams/the_waves/assets/pbr/Planks009_Color.jpg"))
+	material.set_shader_parameter("wood_normal", preload("res://dreams/the_waves/assets/pbr/Planks009_NormalGL.jpg"))
+	material.set_shader_parameter("wood_roughness", preload("res://dreams/the_waves/assets/pbr/Planks009_Roughness.jpg"))
 	return material
 
 

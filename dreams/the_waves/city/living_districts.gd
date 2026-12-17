@@ -337,8 +337,19 @@ func distant_building(site: Vector2, height: float, rng: RandomNumberGenerator) 
 	city.cube("roof", Vector3(site.x + width * 0.12, base + height + 1.3, site.y),
 		Vector3(width * 0.56, 2.6, depth * 0.61), tone.darkened(0.12))
 	for index: int in range(int(height / 5.5)):
-		city.cube("window", Vector3(site.x, base + 3.9 + index * 5.5, site.y + depth * 0.5 + 0.017),
-			Vector3(width * 0.81, 1.75, 0.052), tone.darkened(0.41))
+		var y: float = base + 3.9 + index * 5.5
+		for bay: int in [-1, 0, 1]:
+			var tint: Color = tone.darkened(0.29 + 0.18 * fposmod(float(index + bay * 3) * 0.38, 1.0))
+			if (index + bay * 7 + int(absf(site.x))) % 19 == 0:
+				tint = Color("#a19370")
+			for side: float in [-1.0, 1.0]:
+				city.cube("window", Vector3(site.x + bay * width * 0.28, y, site.y + side * (depth * 0.5 + 0.024)),
+					Vector3(width * 0.198, 1.75, 0.08), tint)
+			city.cube("window", Vector3(site.x - width * 0.5 - 0.025, y, site.y + bay * depth * 0.27),
+				Vector3(0.09, 1.61, depth * 0.16), tint)
+		if index % 2 == 0:
+			city.cube("concrete", Vector3(site.x, y - 1.31, site.y + depth * 0.5),
+				Vector3(width * 0.92, 0.29, 0.52), tone.lightened(0.04))
 
 
 func build_blocks() -> void:

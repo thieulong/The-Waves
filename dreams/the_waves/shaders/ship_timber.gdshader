@@ -1,6 +1,11 @@
 shader_type spatial;
 
+#include "res://dreams/the_waves/shaders/surface_normals.gdshaderinc"
+
 uniform vec4 timber : source_color = vec4(0.29, 0.16, 0.10, 1.0);
+uniform sampler2D wood_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wood_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wood_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform int boards = 0; // 1: decking, 2: hull strakes, 3: tile roof
 uniform float spray = 0.0;
 uniform float voyage_time = 0.0;
@@ -33,13 +38,17 @@ void fragment() {
 	float wide_grain = sin(p.x * 37.0 - sin(p.y * 0.63) * 1.8 + knot * 4.0);
 	float exposure = 0.80 + 0.29 * timber_hash(vec2(row, floor(p.y * 0.32)));
 	float mark = boards == 0 ? 0.0 : seam * 0.28 + joint * 0.12;
-	vec3 tone = timber.rgb * (exposure - mark + grain * 0.10 + wide_grain * 0.085);
+	vec2 uv = p * vec2(1.13, 0.36);
+	vec3 sampled = texture(wood_color, uv).rgb;
+	float wood_value = dot(sampled, vec3(0.213, 0.715, 0.072));
+	vec3 tone = timber.rgb * (0.48 + 1.32 * wood_value)
+		* (exposure - mark + grain * 0.044 + wide_grain * 0.035);
 	float wet_band = smoothstep(0.42, 0.82, abs(plank_point.x) / 6.5) * spray;
 	float runoff = sin(p.y * 8.0 - voyage_time * 7.0 + sin(p.x * 6.2));
 	ALBEDO = mix(tone, tone * 0.48 + vec3(0.019, 0.027, 0.032), wet_band);
-	ROUGHNESS = mix(0.83, 0.30, wet_band);
+	ROUGHNESS = mix(mix(0.83, texture(wood_roughness, uv).r, 0.52), 0.30, wet_band);
 	SPECULAR = mix(0.20, 0.38, wet_band);
-	if (boards == 1) {
-		NORMAL_MAP = vec3(0.5 + wet_band * runoff * 0.039, 0.5, 1.0);
-	}
+	vec3 relief = texture(wood_normal, uv).rgb;
+	relief.x += wet_band * runoff * 0.039;
+	NORMAL = projected_normal(NORMAL, VERTEX, uv, relief, mix(0.56, 0.31, wet_band));
 }

@@ -24,6 +24,8 @@ func _ready() -> void:
 	deck_material = ShaderMaterial.new()
 	deck_material.shader = DECK_SHADER
 	deck_material.set_shader_parameter("concrete", CONCRETE)
+	deck_material.set_shader_parameter("relief_map", preload("res://dreams/the_waves/assets/pbr/Concrete034_NormalGL.jpg"))
+	deck_material.set_shader_parameter("roughness_map", preload("res://dreams/the_waves/assets/pbr/Concrete034_Roughness.jpg"))
 	deck_material.set_shader_parameter("footprint", HALF_SIZE)
 	deck_material.set_shader_parameter("center", site)
 	var hatch: Rect2 = CoastalLayout.ROOF_ACCESS

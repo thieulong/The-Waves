@@ -13,7 +13,10 @@ func run() -> void:
 	if DisplayServer.get_name() == "headless":
 		quit(1)
 		return
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	var output: String = ProjectSettings.globalize_path(SHIP_EVIDENCE_OUTPUT)
+	if arguments.has("--environment"):
+		output = output.path_join("environment")
 	if DirAccess.make_dir_recursive_absolute(output) != OK:
 		quit(1)
 		return
@@ -26,12 +29,13 @@ func run() -> void:
 	crest_age = state.tsunami.signed_distance(CoastalLayout.SHIP_CENTER, 0.0) / state.tsunami.speed
 	print("Renderer: %s / %s / %s" % [RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()])
-	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	if arguments.has("--benchmark"):
 		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 		await benchmark_ship()
 	elif arguments.has("--clip"):
 		await capture_ship_walkthrough(output)
+	elif arguments.has("--environment"):
+		await capture_environment(output)
 	else:
 		await capture_ship_views(output)
 	lab.weather.stop()
@@ -42,6 +46,24 @@ func run() -> void:
 	await lab.tree_exited
 	await process_frame
 	quit(1 if evidence_failed else 0)
+
+
+func capture_environment(output: String) -> void:
+	await create_timer(1.0).timeout
+	for shot: Array in [
+		["apartment", ROOM], ["mattress-and-blanket", BED],
+		["opposite-residences", FRONT], ["coastal-skyline", OCEAN], ["highway", RIGHT],
+	]:
+		pose(shot[1])
+		await save_frame(output.path_join(shot[0] + ".png"))
+	lab.set_view(1)
+	select_pose(1, DECK)
+	await save_frame(output.path_join("rooftop.png"))
+	lab.set_view(2)
+	fixed_pose(BERTH_VIEW)
+	await save_frame(output.path_join("ship-exterior.png"))
+	ship_pose(PAVILION)
+	await save_frame(output.path_join("ship-pavilion.png"))
 
 
 func ship_pose(view: Array) -> void:

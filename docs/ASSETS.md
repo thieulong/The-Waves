@@ -59,3 +59,17 @@ The new greenery, houses, recessed ladder, hull, pavilion and mooring guides are
 ## M06.1 and M07
 
 The three masts, secured canvas, rigging, curved banks and refined wet surfaces are project-authored. The new `weather/light_rain.wav` is a 176,444-byte project-owned synthesised PCM loop. The menu’s three JPEGs are cropped from current Godot viewport captures and resized to 512 px width. Their source screenshots are retained under `reports-local/m06_1/`. No external reference photo is embedded.
+
+## M08.1 · Surface materials
+
+Source is ambientCG by Lennart Demes under [CC0 1.0](https://docs.ambientcg.com/license/). Attribution is optional and redistribution is permitted. The source packages were acquired separately. The active JPEG maps in `dreams/the_waves/assets/pbr/` are byte-identical extracts with the resolution suffix removed from their names. The game uses metre-based projection, tint and wetness where applicable. Imported maps use mipmaps and GPU texture compression.
+
+| Asset | Maps and active use | Original ZIP bytes | Active source bytes | Imported S3TC bytes |
+| --- | --- | ---: | ---: | ---: |
+| [Asphalt 012](https://ambientcg.com/view?id=Asphalt012) | 1K normal and roughness for streets and highways. Reuses the original city colour map | 8,507,722 | 2,894,003 | 2,097,296 |
+| [Concrete 034](https://ambientcg.com/view?id=Concrete034) | 2K normal and roughness for facades and rooftop. Reuses the original city colour map | 10,598,720 | 4,204,536 | 4,194,464 |
+| [Carpet 009](https://ambientcg.com/view?id=Carpet009) | 2K colour, normal and roughness on charcoal carpet | 37,523,401 | 18,385,424 | 11,185,020 |
+| [Fabric 030](https://ambientcg.com/view?id=Fabric030) | 2K colour, normal and roughness on the bedding, curtain and several small textiles | 38,032,768 | 20,857,301 | 11,185,020 |
+| [Planks 009](https://ambientcg.com/view?id=Planks009) | 2K colour, normal and roughness on the stained furniture, ship hull and deck | 22,279,827 | 12,960,135 | 11,185,020 |
+
+City silhouettes, tapered tree branches, garment folds, curved hull panels and additional ship fittings are project-authored geometry.

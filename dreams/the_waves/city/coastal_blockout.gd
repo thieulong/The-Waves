@@ -8,6 +8,10 @@ const DISTRICTS := preload("res://dreams/the_waves/city/living_districts.gd")
 const CITY_SHADER := preload("res://dreams/the_waves/shaders/city_surface.gdshader")
 const ASPHALT := preload("res://dreams/the_waves/assets/city_surfaces/Asphalt012_Color.jpg")
 const CONCRETE := preload("res://dreams/the_waves/assets/city_surfaces/Concrete034_Color.jpg")
+const CONCRETE_NORMAL := preload("res://dreams/the_waves/assets/pbr/Concrete034_NormalGL.jpg")
+const CONCRETE_ROUGHNESS := preload("res://dreams/the_waves/assets/pbr/Concrete034_Roughness.jpg")
+const ASPHALT_NORMAL := preload("res://dreams/the_waves/assets/pbr/Asphalt012_NormalGL.jpg")
+const ASPHALT_ROUGHNESS := preload("res://dreams/the_waves/assets/pbr/Asphalt012_Roughness.jpg")
 
 @export_range(0, 12, 1) var vehicles_per_lane: int = 5
 
@@ -136,21 +140,30 @@ func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
 
 
 func tree_at(root_position: Vector3, size: float) -> void:
-	cube("rail", root_position + Vector3.UP * size * 1.38,
-		Vector3(0.19, 2.76, 0.18) * size, Color("#665845"))
-	# Cluster lobes at two scales, with deterministically varied orientation and spread.
 	var phase: float = fposmod(root_position.x * 0.177 + root_position.z * 0.241, TAU)
 	var rotate := Basis(Vector3.UP, phase)
+	var slender: float = 0.78 + 0.40 * absf(sin(phase * 2.1))
+	var rise: float = 0.78 + 0.34 * absf(cos(phase * 1.6))
+	cube("branches", root_position + Vector3.UP * size * 1.38 * rise,
+		Vector3(0.31, 2.76 * rise, 0.30) * size, Color("#665845"))
 	var lumps: Array[Vector3] = [
 		Vector3(-0.87, 3.1, -0.08), Vector3(0.79, 3.52, 0.38),
 		Vector3(0.18, 3.27, -0.77), Vector3(-0.15, 4.02, 0.23),
-		Vector3(-0.95, 2.82, 0.58), Vector3(0.74, 3.0, -0.59)]
+		Vector3(-1.12, 2.82, 0.58), Vector3(0.88, 3.0, -0.59),
+		Vector3(-0.55, 3.69, 0.83), Vector3(0.93, 3.61, -0.16)]
 	for index: int in range(lumps.size()):
-		var offset: Vector3 = lumps[index]
-		var weight: float = 0.76 + (index % 4) * 0.11
-		cube("canopy", root_position + rotate * offset * size,
-			Vector3(2.09, 1.95, 2.06) * size * weight,
-			Color("#4b5939").lerp(Color("#778061"), (index * 0.19 + phase * 0.12) - floorf(index * 0.19 + phase * 0.12)), rotate)
+		var offset: Vector3 = rotate * (lumps[index] * Vector3(slender, rise, slender)) * size
+		var weight: float = 0.63 + (index % 4) * 0.13
+		var shape := Vector3(2.08 * slender, 1.41 * rise, 1.90 * slender) * size * weight
+		var green: Color = Color("#3c4e36").lerp(Color("#77825d"), fposmod(index * 0.19 + phase * 0.12, 1.0))
+		cube("canopy", root_position + offset, shape, green, rotate)
+		if index < 5 and size > 0.95:
+			var start: Vector3 = root_position + Vector3.UP * size * (1.64 + 0.12 * index) * rise
+			var tip: Vector3 = root_position + offset * Vector3(0.91, 0.94, 0.91)
+			var delta: Vector3 = tip - start
+			var frame := Basis(Quaternion(Vector3.UP, delta.normalized()))
+			var width: float = size * (0.146 - index * 0.014)
+			cube("branches", (start + tip) * 0.5, Vector3(width, delta.length(), width), Color("#635843"), frame)
 
 
 func apartment_block(site: Vector2, width: float, depth: float, floors: int, paint: Color,
@@ -214,6 +227,14 @@ func flush_batches() -> void:
 			canopy.radial_segments = 10
 			canopy.rings = 5
 			shape = canopy
+		elif group == "branches":
+			var branch := CylinderMesh.new()
+			branch.top_radius = 0.32
+			branch.bottom_radius = 0.5
+			branch.height = 1.0
+			branch.radial_segments = 6
+			branch.rings = 0
+			shape = branch
 		var instances := make_instances(records.size(), group.capitalize(), shape)
 		configure_finish(group, instances)
 		for index: int in range(records.size()):
@@ -256,6 +277,9 @@ func make_city_material(finish: int, texture: Texture2D) -> ShaderMaterial:
 	material.shader = CITY_SHADER
 	material.set_shader_parameter("finish", finish)
 	material.set_shader_parameter("albedo_map", texture)
+	if finish < 2:
+		material.set_shader_parameter("relief_map", ASPHALT_NORMAL if finish == 1 else CONCRETE_NORMAL)
+		material.set_shader_parameter("roughness_map", ASPHALT_ROUGHNESS if finish == 1 else CONCRETE_ROUGHNESS)
 	return material
 
 

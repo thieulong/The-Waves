@@ -1,6 +1,10 @@
 shader_type spatial;
 
-uniform sampler2D concrete : source_color, filter_linear, repeat_enable;
+#include "res://dreams/the_waves/shaders/surface_normals.gdshaderinc"
+
+uniform sampler2D concrete : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D relief_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roughness_map : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 footprint;
 uniform vec2 center;
 uniform vec3 wash;
@@ -52,9 +56,12 @@ void fragment() {
 	foam += edge * wash.x * (0.22 + wash.y * 0.72);
 	ALBEDO = mix(mineral * (1.0 - 0.39 * wet), vec3(0.09, 0.19, 0.20), film * 0.49);
 	ALBEDO = mix(ALBEDO, vec3(0.66, 0.73, 0.70), clamp(foam * 0.82 + caustic * 0.21, 0.0, 0.85));
-	ROUGHNESS = mix(0.89, 0.37, wet);
+	ROUGHNESS = mix(mix(0.87, texture(roughness_map, p * 0.67).r, 0.45), 0.31, wet);
 	SPECULAR = mix(0.28, 0.43, wet);
 	if (quality > 0) {
-		NORMAL_MAP = vec3(0.5 + ripple * 0.06 * film, 0.5 + sin(run.x * 7.1 + run.y * 4.0) * film * 0.05, 1.0);
+		vec3 concrete_relief = texture(relief_map, p * 0.67).rgb;
+		concrete_relief.xy = mix(concrete_relief.xy, vec2(0.5), film * 0.77);
+		concrete_relief.xy += vec2(ripple * 0.06, sin(run.x * 7.1 + run.y * 4.0) * 0.05) * film;
+		NORMAL = projected_normal(NORMAL, VERTEX, p * 0.67, concrete_relief, 0.6);
 	}
 }
