@@ -113,17 +113,22 @@ void fragment() {
 		float flatten = max(film * 0.77, puddle * 0.92);
 		concrete_relief.xy = mix(concrete_relief.xy, vec2(0.5), flatten);
 		concrete_relief.xy += vec2(ripple * 0.06, sin(run.x * 7.1 + run.y * 4.0) * 0.05) * film;
-		float wind_wave = sin(p.y * 14.0 - simulation_time * 6.5 + sin(p.x * 5.0)) * 0.018 * puddle;
-		concrete_relief.xy += vec2(wind_wave * 0.5, wind_wave);
+		// Isotropic, band-limited micro-ripples in puddles (no 1D sin(p.y) grazing bands).
+		vec2 rp = p * 2.3;
+		float ripple_aa = 1.0 - smoothstep(0.15, 0.55, length(fwidth(rp)));
+		float rx = roof_noise(rp + vec2(simulation_time * 0.55, -simulation_time * 0.72)) - 0.5;
+		float ry = roof_noise(rp * 1.45 + vec2(-simulation_time * 0.61, simulation_time * 0.48) + 7.3) - 0.5;
+		concrete_relief.xy += vec2(rx, ry) * 0.022 * puddle * ripple_aa;
 		if (quality >= 2 && rain > 0.01) {
 			vec2 grid = p * 6.4;
+			float drop_aa = 1.0 - smoothstep(0.18, 0.62, length(fwidth(grid)));
 			vec2 cell = floor(grid);
 			float seed = fract(sin(dot(cell, vec2(71.73, 23.27))) * 1758.516);
 			vec2 drop = fract(grid) - vec2(0.5) - (vec2(seed, fract(seed * 7.31)) - 0.5) * 0.44;
 			float life = fract(simulation_time * (0.88 + seed * 0.21) + seed * 9.0);
 			float radius = length(drop);
 			float ring = exp(-pow((radius - life * 0.28) * 39.0, 2.0)) * (1.0 - life);
-			concrete_relief.xy += drop / max(0.018, radius) * ring * rain * max(wet, puddle) * mix(0.19, 0.34, puddle);
+			concrete_relief.xy += drop / max(0.018, radius) * ring * rain * max(wet, puddle) * mix(0.19, 0.30, puddle) * drop_aa;
 		}
 		NORMAL = projected_normal(NORMAL, VERTEX, p * 0.67, concrete_relief, 0.6);
 	}
