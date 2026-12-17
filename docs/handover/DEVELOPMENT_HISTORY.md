@@ -1,6 +1,6 @@
 # Development history
 
-**Applies to source commit `fc88679`.** Earlier commits are retained as review and recovery points. The local `release/v1.0.0` tag records the approved functional baseline. [Current state](CURRENT_STATUS_AND_FUTURE_ROADMAP.md) · [Decision register](../DECISIONS.md) · [Progress](../PROGRESS.md)
+**Applies to M10.2 rebranding (built on performance baseline `fc88679`).** The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2. Earlier commits are retained as review and recovery points. The local `release/v1.0.0` tag records the approved functional baseline. [Current state](CURRENT_STATUS_AND_FUTURE_ROADMAP.md) · [Decision register](../DECISIONS.md) · [Progress](../PROGRESS.md)
 
 | Checkpoint | Commit | Result, feedback and consequence |
 | --- | --- | --- |
@@ -28,6 +28,7 @@
 | M09 · Standalone release | `e7401a4` | 1.0.0 local Apple Silicon app, native title and pause flow, persistent settings, 62-second audio walkthrough and lifecycle fixture check. Paul accepted it as the stable functional baseline. His subsequent feedback identified lag and blocky visuals. |
 | M10.0 · Performance recovery | `fc88679` | Measured walking and turning, isolated combined limiter/V-Sync slowdowns, bounded Retina load, smoothed eye translation and culled independent city batches. Preserved the four presets, physics and playable locations. |
 | M10.1 · Handover | `git log -1 -- docs/handover` | Ten documents with a portable ZIP. Future visual redevelopment and solver work need separate scope. |
+| M10.2 · Official rebranding | Current M10.2 revision | Renamed the project from Dream-Simulator to standalone **The Waves** across app metadata, UI, launcher (`Launch The Waves.command`), export (`The Waves.app`), docs and `The-Waves-Handover.zip`, preserving settings and historical records. |
 
 The development scenes remain useful for exact checks such as water probes or controller tests. Some historical ocean material and shape variants were superseded by the current common shader paths. Early dry or stationary vessel volumes were replaced with deformation that follows the actual deck plane. Rendered height near a protected location can differ from the authoritative unrestricted field, so both measurements are essential. Local water marks, foam and splash shapes should remain tied to the same clock even when an observation is inactive.
 

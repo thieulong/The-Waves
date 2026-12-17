@@ -14,9 +14,9 @@ func run() -> void:
 	var all_controls: Array[Node] = menu.get_node("MenuSurface").find_children("*", "Button", true, false)
 	check(menu.screen == menu.Screen.TITLE and all_controls.size() == 5 and state.paused
 		and world.controls_blocked and not world.hud_visible,
-		"title menu offers dream selection, settings, controls, about and exit while holding the new world")
+		"title menu offers perspective selection, settings, controls, about and exit while holding the new world")
 	(all_controls[0] as Button).pressed.emit()
-	check(menu.screen == menu.Screen.LOCATIONS, "Enter a dream opens the three-location page")
+	check(menu.screen == menu.Screen.LOCATIONS, "primary title action opens the three-perspective page")
 	var location_controls: Array[Node] = menu.get_node("MenuSurface").find_children("*", "Button", true, false)
 	(location_controls[0] as Button).pressed.emit()
 	await physics_frame

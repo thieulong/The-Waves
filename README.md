@@ -1,15 +1,17 @@
-# Dream-Simulator
+# The Waves
 
-The Waves is a first-person dream about watching an enormous wave from a protected place. Choose The Apartment, The Rooftop or The Ship from the title menu. All three share a rainy coastal city inspired by Singapore and Hong Kong.
+The Waves is a first-person coastal dream about watching an enormous wave from a protected place. Choose The Apartment, The Rooftop or The Ship from the title menu. All three share a rainy coastal city inspired by Singapore and Hong Kong.
+
+*The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2.*
 
 ## Play on Apple Silicon
 
-Open [Dream-Simulator.app](exports/Dream-Simulator.app) in Finder. Choose **Enter a dream** and select a location. The local build is ad-hoc signed and is intended for this Mac. Distribution of downloaded copies requires separate Developer ID signing and notarization. [Godot macOS running guide](https://docs.godotengine.org/en/4.8/tutorials/export/running_on_macos.html)
+Open [The Waves.app](exports/The%20Waves.app) in Finder. Choose **Enter the dream** and select a location. The local build is ad-hoc signed and is intended for this Mac. Distribution of downloaded copies requires separate Developer ID signing and notarization. [Godot macOS running guide](https://docs.godotengine.org/en/4.8/tutorials/export/running_on_macos.html)
 
-For the source build, double-click **Launch Dream Simulator.command** or run:
+For the source build, double-click **Launch The Waves.command** or run:
 
 ```sh
-./'Launch Dream Simulator.command'
+./'Launch The Waves.command'
 ```
 
 A fresh Apple Silicon checkout needs `./tools/setup.sh` once to install the verified, project-local Godot 4.8.
@@ -37,9 +39,9 @@ The rooftop is a 33.89 m residential deck. The tall ship is moored to the west b
 To bypass the title menu in the source build, use:
 
 ```sh
-./'Launch Dream Simulator.command' --apartment
-./'Launch Dream Simulator.command' --rooftop
-./'Launch Dream Simulator.command' --ship
+./'Launch The Waves.command' --apartment
+./'Launch The Waves.command' --rooftop
+./'Launch The Waves.command' --ship
 ```
 
 Use `./tools/test_ship.sh --graphical` to check the moving deck and all three perspectives, and `./tools/test_rooftop.sh --graphical` to check the protected roof and access shaft.
@@ -49,9 +51,9 @@ Use `./tools/test_ship.sh --graphical` to check the moving deck and all three pe
 The near-water and elevated platforms are development viewpoints for the shared ocean and event.
 
 ```sh
-./'Launch Dream Simulator.command' --tsunami
-./'Launch Dream Simulator.command' --ocean
-./'Launch Dream Simulator.command' --foundation
+./'Launch The Waves.command' --tsunami
+./'Launch The Waves.command' --ocean
+./'Launch The Waves.command' --foundation
 ```
 
 The positional Godot scene launch remains available, including `res://laboratories/ocean/ocean_lab.tscn` and `res://laboratories/foundation/foundation.tscn`. Use `./tools/test_apartment.sh --graphical` for The Apartment. The separate `test_tsunami.sh`, `test_ocean.sh` and `test_foundation.sh` runners retain their graphical and headless suites.

@@ -28,10 +28,11 @@ measure 'Other temp' "$project_dir/tmp"
 measure 'Visual evidence' "$project_dir/reports-local"
 measure 'Checkout total' "$project_dir"
 measure 'External M00 app' "$legacy_engine"
-measure 'External runtime data' "$legacy_data"
+measure 'External runtime data' "$runtime_data"
+measure 'Legacy runtime data' "$legacy_data"
 measure 'External M00 preview' "$legacy_preview"
 total=0
-for target in "$project_dir" "$legacy_engine" "$legacy_data" "$legacy_preview"; do
+for target in "$project_dir" "$legacy_engine" "$runtime_data" "$legacy_data" "$legacy_preview"; do
     if [[ -e "$target" ]]; then
         size="$(du -sk "$target" | cut -f1)"
         total=$((total + size))

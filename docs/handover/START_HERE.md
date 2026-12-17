@@ -1,8 +1,8 @@
 # Start here
 
-**Performance source baseline `fc88679`.** The accepted 1.0.0 functional baseline is `e7401a4`, tagged locally as `release/v1.0.0`. This is the M10.1 handover with the Antigravity workflow supplement. Use `git log -1 -- docs/handover` for the documentation revision and `git log -1 -- tools/visual_review.sh` for the automated review workflow.
+**M10.2 rebranding on performance source baseline `fc88679`.** The accepted 1.0.0 functional baseline is `e7401a4`, tagged locally as `release/v1.0.0`. This is the M10.2 handover for **The Waves** with the Antigravity workflow supplement. Use `git log -1 -- docs/handover` for the documentation revision and `git log -1 -- tools/visual_review.sh` for the automated review workflow.
 
-Dream-Simulator is Paul's first-person personal dream project. **The Waves** is its first dream. It brings The Apartment, The Rooftop and The Ship into one fictional rainy coastal city. The player watches a huge wave from these protected locations and can change perspective during the same event.
+**The Waves** is Paul's standalone first-person coastal dream experience. It brings The Apartment, The Rooftop and The Ship into one fictional rainy coastal city, where the player watches a huge wave from protected locations and can change perspective during the same event. *The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2.*
 
 ## Run the existing game
 
@@ -13,11 +13,11 @@ git status --short --branch
 git log -8 --oneline
 git rev-parse release/v1.0.0
 ./tools/setup.sh
-./'Launch Dream Simulator.command'
+./'Launch The Waves.command'
 ./tools/test_unified.sh --graphical
 ```
 
-Open `exports/Dream-Simulator.app` from Finder if the ignored bundle is present. Build the project-local standalone app with `./tools/setup.sh --with-export-template` followed by `./tools/export_macos.sh`. Use `--replace` when refreshing an existing export. The editor is unnecessary to run the bundle. The local ad-hoc signature works on the tested Mac. External distribution needs Developer ID signing and notarization. [Build and maintenance](DEVELOPMENT_AND_DEPLOYMENT.md)
+Open `exports/The Waves.app` from Finder if the ignored bundle is present. Build the project-local standalone app with `./tools/setup.sh --with-export-template` followed by `./tools/export_macos.sh`. Use `--replace` when refreshing an existing export. The editor is unnecessary to run the bundle. The local ad-hoc signature works on the tested Mac. External distribution needs Developer ID signing and notarization. [Build and maintenance](DEVELOPMENT_AND_DEPLOYMENT.md)
 
 | Control | Action |
 | --- | --- |
@@ -46,7 +46,7 @@ Use `rooftop` or `ship` as the first argument for another location. The command 
 | [Main scene](../../dreams/the_waves/scenes/the_waves.tscn) and [shared city scene](../../dreams/the_waves/apartment/apartment.tscn) | Playable composition and location nodes |
 | [World controller](../../dreams/the_waves/apartment/apartment_scene.gd) and [menu](../../dreams/the_waves/ui/experience_menu.gd) | Perspective switching, options and gameplay controls |
 | [dreams/the_waves](../../dreams/the_waves) | World, structures, water, shaders, weather, audio and assets |
-| [core](../../core), [shared_assets](../../shared_assets) | Reusable observer and interface code, cross-dream assets |
+| [core](../../core), [shared_assets](../../shared_assets) | Reusable observer and interface code, shared reusable assets |
 | [laboratories](../../laboratories), [tests](../../tests), [tools](../../tools) | Development scenes, detached solver, regressions, profiling, setup and export |
 | [docs](..) | Current design, project rules, attribution, progress, decisions and historical reports |
 
@@ -70,4 +70,4 @@ Start by inspecting Git status and the relevant scene and scripts. Preserve loca
 
 Copyable instruction for a new AI agent:
 
-> You are the visual implementation agent for the bounded Dream-Simulator task I assign. Read START_HERE.md and the relevant specialist pages, then check the actual source and any overlapping work before editing. Preserve The Waves' three protected perspectives, shared simulation and Git history. Use the terminal review workflow to capture matched before-and-after images and relevant timings. Record what changed, what passed, remaining issues and the exact next step in PROGRESS.md. I will playtest major changes. Check with me before expanding scope, replacing core systems or publishing.
+> You are the visual implementation agent for the bounded **The Waves** task I assign. Read START_HERE.md and the relevant specialist pages, then check the actual source and any overlapping work before editing. Preserve The Waves' three protected perspectives (The Apartment, The Rooftop, The Ship), shared simulation and Git history. Use the terminal review workflow to capture matched before-and-after images and relevant timings. Record what changed, what passed, remaining issues and the exact next step in PROGRESS.md. I will playtest major changes. Check with me before expanding scope, replacing core systems or publishing.

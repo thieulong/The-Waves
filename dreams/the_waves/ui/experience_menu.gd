@@ -3,6 +3,7 @@ extends CanvasLayer
 enum Screen { GAME, TITLE, PAUSE, SETTINGS, LOCATIONS, GUIDE, ABOUT }
 
 const SETTINGS_PATH := "user://settings.cfg"
+const LEGACY_APP_DIR := "Dream-Simulator"
 const HERO := preload("res://dreams/the_waves/ui/previews/title-coast.jpg")
 const PREVIEWS := [
 	preload("res://dreams/the_waves/ui/previews/apartment.jpg"),
@@ -255,7 +256,6 @@ func build_title() -> void:
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	left.custom_minimum_size.x = 488.0
 	layout.add_child(left)
-	left.add_child(label("Dream-Simulator", 20, Color("#c1d3d8")))
 	var title: Label = label("The Waves", 86, Color("#f8f3e7"))
 	var serif := SystemFont.new()
 	serif.font_names = ["Georgia", "Times New Roman"]
@@ -267,7 +267,7 @@ func build_title() -> void:
 	actions.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	actions.custom_minimum_size.x = 260
 	left.add_child(actions)
-	var enter := button("Enter a dream", show_screen.bind(Screen.LOCATIONS))
+	var enter := button("Enter the dream", show_screen.bind(Screen.LOCATIONS))
 	enter.custom_minimum_size.y = 51
 	actions.add_child(enter)
 	actions.add_child(button("Settings", open_settings.bind(Screen.TITLE)))
@@ -281,7 +281,7 @@ func build_locations() -> void:
 	var panel := column()
 	panel.alignment = BoxContainer.ALIGNMENT_CENTER
 	content.add_child(panel)
-	panel.add_child(label("Enter a dream", 48, Color("#f5eee0")))
+	panel.add_child(label("Choose a perspective", 48, Color("#f5eee0")))
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 19)
 	panel.add_child(cards)
@@ -323,7 +323,7 @@ func build_guide() -> void:
 func build_about() -> void:
 	var panel := centred_column(605)
 	panel.add_child(label("About The Waves", 44, Color("#f5eee0")))
-	var description := label("The first dream in Dream-Simulator. Watch an enormous wave approach a fictional coastal city from three protected first-person perspectives.", 20, Color("#d2e0e4"))
+	var description := label("Watch an enormous wave approach a fictional coastal city from three protected first-person perspectives: The Apartment, The Rooftop, and The Ship.", 20, Color("#d2e0e4"))
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(description)
 	panel.add_child(label("Made for Apple Silicon  ·  Version %s" % ProjectSettings.get_setting("application/config/version", "1.0.0"), 16, Color("#a7c3cf")))
@@ -549,8 +549,15 @@ func restore_defaults() -> void:
 
 
 func load_options() -> void:
+	var migrated := false
+	var source_path := settings_path
+	if settings_path == SETTINGS_PATH and not FileAccess.file_exists(settings_path):
+		var legacy_path := legacy_settings_path()
+		if not legacy_path.is_empty() and FileAccess.file_exists(legacy_path):
+			source_path = legacy_path
+			migrated = true
 	var config := ConfigFile.new()
-	if config.load(settings_path) != OK:
+	if config.load(source_path) != OK:
 		return
 	for key: String in DEFAULTS:
 		var saved: Variant = config.get_value("experience", key, DEFAULTS[key])
@@ -567,16 +574,27 @@ func load_options() -> void:
 	options.fps_limit = clampi(options.fps_limit, 0, FPS_LIMITS.size() - 1)
 	options.render_scale = clampi(options.render_scale, 0, RENDER_SCALES.size() - 1)
 	options.event_delay = clampi(options.event_delay, 0, EVENT_DELAY.size() - 1)
+	if migrated:
+		save_options()
+
+
+func legacy_settings_path() -> String:
+	var user_dir: String = OS.get_user_data_dir()
+	if user_dir.is_empty():
+		return ""
+	return user_dir.get_base_dir().path_join(LEGACY_APP_DIR).path_join("settings.cfg")
 
 
 func save_options() -> void:
 	var config := ConfigFile.new()
 	for key: String in options:
 		config.set_value("experience", key, options[key])
+	var target: String = ProjectSettings.globalize_path(settings_path)
+	DirAccess.make_dir_recursive_absolute(target.get_base_dir())
 	var pending: String = settings_path + ".pending"
 	var result: Error = config.save(pending)
 	if result == OK:
-		result = DirAccess.rename_absolute(ProjectSettings.globalize_path(pending), ProjectSettings.globalize_path(settings_path))
+		result = DirAccess.rename_absolute(ProjectSettings.globalize_path(pending), target)
 	if result != OK:
 		push_warning("Could not save The Waves settings: %s" % error_string(result))
 

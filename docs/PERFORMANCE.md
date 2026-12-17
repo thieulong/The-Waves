@@ -1,5 +1,7 @@
 # Performance and storage
 
+*The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2. Historical M00–M10.1 measurements below were originally captured under the earlier launcher name; reproduction commands now use `Launch The Waves.command`.*
+
 ## Targets
 
 Aim for 60 FPS at approximately 1920 × 1080 on the Apple M3 Pro with 36 GB unified memory, and at least 30 FPS during demanding water effects. Provide adjustable graphics quality. Aim for a finished application of 3–5 GB or smaller and an active project footprint below 10 GB including project caches and one export. Track external development tools separately.
@@ -11,8 +13,8 @@ Use **High**, **1920 × 1080**, **Use quality preset**, **V-Sync on** and **FPS 
 In full-screen High on the tested 4096 × 2304 drawable, automatic scale is 46.875%, giving approximately 1920 × 1080 internally. The interface remains at the drawable resolution. Ultra and explicit scale settings preserve user control of the pixel budget. The renderer uses MetalFX Spatial when available for sub-native scales. [Godot scaling reference](https://docs.godotengine.org/en/4.8/tutorials/3d/resolution_scaling.html)
 
 ```sh
-./'Launch Dream Simulator.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn
-./'Launch Dream Simulator.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn -- --timing
+./'Launch The Waves.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn
+./'Launch The Waves.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn -- --timing
 ./tools/profile_macos_pack.sh release/v1.0.0
 ./tools/profile_macos_pack.sh HEAD
 ```
@@ -22,7 +24,7 @@ Use reusable materials and meshes, instancing, LOD and culling, procedural build
 ## M00 measurement · 17 December 2026
 
 ```sh
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --print-fps --quit-after 600
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --print-fps --quit-after 600
 du -sk -I .git -I .godot .
 du -sk .godot /Applications/Godot.app
 ```
@@ -62,8 +64,8 @@ Godot reported V-Sync mode 0 in the disabled run, but delivery still clustered a
 Peak process RSS was 324,796,416 bytes (309.8 MiB) with V-Sync and 322,764,800 bytes (307.8 MiB) with it disabled. The separate macOS peak memory footprints were 946,423,104 bytes (902.6 MiB) and 944,801,088 bytes (901.0 MiB). Neither value is a dedicated GPU memory measurement.
 
 ```sh
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/ocean_evidence.gd -- --benchmark
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --disable-vsync --script res://tools/ocean_evidence.gd -- --benchmark
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --script res://tools/ocean_evidence.gd -- --benchmark
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --disable-vsync --script res://tools/ocean_evidence.gd -- --benchmark
 ./tools/disk_usage.sh
 ```
 
@@ -95,7 +97,7 @@ Actual read-back framebuffer and internal 3D resolution were 1920 × 1080 throug
 Peak RSS was 340,885,504 bytes (325.1 MiB). The macOS peak memory footprint was 801,309,992 bytes (764.2 MiB). GPU medians ranged from 5.01–8.39 ms. These short runs measured end-to-end rendering without isolating GPU frequency or thermal effects.
 
 ```sh
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/ocean_evidence.gd -- --benchmark --event
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --script res://tools/ocean_evidence.gd -- --benchmark --event
 ```
 
 The underlying log is `reports-local/m02/performance-vsync.txt`.
@@ -118,7 +120,7 @@ Forward+ / Metal 4.0 on the 14-core M3 Pro, High quality, V-Sync enabled at 75 H
 Maximum RSS was 338,722,816 bytes (323.0 MiB). The separate macOS peak memory footprint was 806,454,592 bytes (769.1 MiB). Wet-window GPU cost was higher than the ordinary views. The frame rate remained near the display cap. This is a short run in the apartment blockout.
 
 ```sh
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/apartment_evidence.gd -- --benchmark
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --script res://tools/apartment_evidence.gd -- --benchmark
 ./tools/disk_usage.sh
 ```
 
@@ -227,6 +229,6 @@ Ultra at full 1080p with V-Sync is the review configuration. The sheltered ship 
 An isolated 1080p endurance run with the final foam mapping held V-Sync on and ran each tier for 82 real seconds at 4× simulation speed. The observer changed among the three locations and reached the fully receded state around 328 simulation seconds. High averaged 72.6 FPS, with 15.62 ms p95, 16.40 ms p99 and 11.95 ms median GPU time. Ultra averaged 62.9 FPS, with 18.86 ms p95, 19.86 ms p99 and 15.18 ms median GPU time. Peak RSS was 597 MiB with zero swaps. A longer thermal saturation run remains unmeasured. [Endurance log](../reports-local/m08/review/endurance-1080p.txt)
 
 ```sh
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/realism_evidence.gd -- --endurance
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --disable-vsync --script res://tools/realism_evidence.gd -- --profile
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --script res://tools/realism_evidence.gd -- --endurance
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --disable-vsync --script res://tools/realism_evidence.gd -- --profile
 ```

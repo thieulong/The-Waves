@@ -4,7 +4,7 @@ Godot 4, GDScript and GPU shaders form the native runtime. The reference machine
 
 The default entry is `dreams/the_waves/scenes/the_waves.tscn`. It inherits the shared city and observation scene from `dreams/the_waves/apartment/apartment.tscn` and adds the experience menu. The ocean and tsunami laboratory uses `laboratories/ocean/ocean_lab.tscn`. The original `laboratories/foundation/foundation.tscn` remains available for regression checks. `core/player/` provides reusable observer controls and `core/ui/` holds the FPS and keyboard display. Input actions are configured centrally. Mouse capture is opt-in and releases on focus loss. Reset restores the chosen spawn and clears observer velocity.
 
-The reserved `dreams/the_waves/` tree groups locations, world scenes, shaders, water and assets. `core/` is for reusable player, simulation, environment, audio and UI code. `shared_assets/` is for cross-dream assets, `laboratories/` for isolated development scenes, `tools/` for automation and `tests/` for validation. Empty directories use tracked placeholders. Introduce runtime boundaries as features require them.
+The `dreams/the_waves/` tree groups locations, world scenes, shaders, water and assets (retained from the original project layout; the project was previously named Dream-Simulator and was officially renamed The Waves during M10.2). `core/` is for reusable player, simulation, environment, audio and UI code. `shared_assets/` is for shared reusable assets, `laboratories/` for isolated development scenes, `tools/` for automation and `tests/` for validation. Empty directories use tracked placeholders. Introduce runtime boundaries as features require them.
 
 ## Shared world
 

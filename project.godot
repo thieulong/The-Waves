@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/name="Dream-Simulator"
+config/name="The Waves"
 config/version="1.0.0"
 config/icon="res://dreams/the_waves/ui/the-waves-icon.png"
 run/main_scene="res://dreams/the_waves/scenes/the_waves.tscn"

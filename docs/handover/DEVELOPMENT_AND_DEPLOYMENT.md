@@ -1,6 +1,6 @@
 # Development and deployment
 
-**Applies to source commit `fc88679`.** [Start here](START_HERE.md) · [Validation](PERFORMANCE_AND_VALIDATION.md) · [Dependencies](../DEPENDENCIES.md)
+**Applies to M10.2 (built on performance baseline `fc88679`).** [Start here](START_HERE.md) · [Validation](PERFORMANCE_AND_VALIDATION.md) · [Dependencies](../DEPENDENCIES.md)
 
 ## Start from a known checkout
 
@@ -13,21 +13,21 @@ git log -1 -- docs/handover
 ./tools/disk_usage.sh
 ```
 
-Read [AGENTS.md](../../AGENTS.md), [progress](../PROGRESS.md) and specialist documents for the assigned scope. Preserve unrelated edits. Local integration is on `main`. `release/v1.0.0` points to `e7401a4`. Do not change remotes to repair a missing upstream marker without approval.
+Read [AGENTS.md](../../AGENTS.md), [progress](../PROGRESS.md) and specialist documents for the assigned scope. Preserve unrelated edits. Local integration is on `main`. `release/v1.0.0` points to `e7401a4`. The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2 (including the local `The-Waves` directory and `thieulong/The-Waves` GitHub repository); scripts use repo-relative paths so the checkout can also be relocated to an external SSD later without breaking tooling. The `origin` remote is `git@github.com:thieulong/The-Waves.git` (`https://github.com/thieulong/The-Waves`). Do not change remotes without approval.
 
 Setup validates or installs the signed `4.8.stable.official.6b1d9928d` Apple Silicon runtime under `.local/engine/Godot.app`, pinned by version and download SHA-256. The sibling `_sc_` marker scopes editor data to `.local/engine/editor_data/`. `--with-export-template` installs the verified 4.8 macOS template and removes its staged download. Tools set temporary/log paths with `local_paths.sh`. Imported shaders, GPU textures and QOA audio use `.godot/`. The game uses Godot's built-in asset imports. Existing shared FFmpeg and FFprobe were used for media QA. Keep new tooling local, get approval before installing Homebrew dependencies or buying assets, and install Blender only for an approved asset workflow.
 
 ## Run, validate and commit
 
 ```sh
-./'Launch Dream Simulator.command'
-./'Launch Dream Simulator.command' --apartment --resolution 1920x1080
-./'Launch Dream Simulator.command' --rooftop
-./'Launch Dream Simulator.command' --ship
-./'Launch Dream Simulator.command' --ocean
-./'Launch Dream Simulator.command' --tsunami
-./'Launch Dream Simulator.command' --foundation
-./'Launch Dream Simulator.command' --headless --import
+./'Launch The Waves.command'
+./'Launch The Waves.command' --apartment --resolution 1920x1080
+./'Launch The Waves.command' --rooftop
+./'Launch The Waves.command' --ship
+./'Launch The Waves.command' --ocean
+./'Launch The Waves.command' --tsunami
+./'Launch The Waves.command' --foundation
+./'Launch The Waves.command' --headless --import
 ./tools/test_unified.sh --graphical
 ```
 
@@ -60,14 +60,14 @@ The launcher and review script require a local graphical session with Forward+ M
 ./tools/export_macos.sh
 # Updating an existing local app
 ./tools/export_macos.sh --replace
-codesign --verify --deep --strict --verbose=2 exports/Dream-Simulator.app
-lipo -archs exports/Dream-Simulator.app/Contents/MacOS/Dream-Simulator
-open -n -W exports/Dream-Simulator.app --args --quit-after 240 -- --ship
+codesign --verify --deep --strict --verbose=2 'exports/The Waves.app'
+lipo -archs 'exports/The Waves.app/Contents/MacOS/The Waves'
+open -n -W 'exports/The Waves.app' --args --quit-after 240 -- --ship
 ```
 
-Open the application in Finder for interactive play. [Export configuration](../../export_presets.cfg) uses an arm64 release runtime and ad-hoc signing. The script stages and verifies the bundle before publishing it locally. It includes the icon, PCK, asset register, Godot licence and third-party notices. Test scripts, profiling tools and the detached solver are excluded. Keep only the canonical standalone application. External distribution needs Developer ID signing and notarization. [Godot on macOS](https://docs.godotengine.org/en/4.8/tutorials/export/running_on_macos.html) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/)
+Open the application in Finder for interactive play. [Export configuration](../../export_presets.cfg) uses an arm64 release runtime, bundle identifier `com.thewaves.app` and ad-hoc signing. The script stages and verifies the bundle before publishing it locally. It includes the icon, PCK, asset register, Godot licence and third-party notices. Test scripts, profiling tools and the detached solver are excluded. Keep only the canonical standalone application. External distribution needs Developer ID signing and notarization. [Godot on macOS](https://docs.godotengine.org/en/4.8/tutorials/export/running_on_macos.html) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/)
 
-Both source and app use the Godot macOS `user://` directory at `~/Library/Application Support/Godot/app_userdata/Dream-Simulator/`. User preferences live in `settings.cfg` and are atomically replaced. The smoke and gameplay profiling paths use isolated filenames. Raw metrics, motion evidence and the ZIP are under ignored `reports-local/m10/`.
+Both source and app use the Godot macOS `user://` directory at `~/Library/Application Support/Godot/app_userdata/The Waves/`. User preferences live in `settings.cfg` and are atomically replaced. On first launch under the new name, if `user://settings.cfg` does not yet exist, the app performs a one-time validated migration from legacy `~/Library/Application Support/Godot/app_userdata/Dream-Simulator/settings.cfg` without deleting the legacy folder. The smoke and gameplay profiling paths use isolated filenames. Raw M10 metrics and motion evidence are under ignored `reports-local/m10/`, and `The-Waves-Handover.zip` is under `reports-local/m10_2/`.
 
 ## Removal and disk accounting
 

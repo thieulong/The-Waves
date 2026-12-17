@@ -2,16 +2,16 @@
 
 ## 2. Project identity
 
-- Repository: Dream-Simulator
-- First dream: The Waves
-- Internal dream identifier: the_waves
-- Genre: Immersive first-person dream simulator
+- Title: The Waves
+- Repository: The-Waves (`https://github.com/thieulong/The-Waves`)
+- Internal identifier: `the_waves`
+- Genre: Immersive first-person coastal dream experience
 - Primary platform: macOS on Apple Silicon
 - Target hardware: Apple M3 Pro with 36 GB unified memory
 
-Dream-Simulator is intended to eventually contain multiple dream simulations. The Waves is the first one.
+The Waves is a standalone first-person experience built around three protected coastal perspectives: The Apartment, The Rooftop and The Ship. The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2.
 
-The project should remain modular so that additional dreams can be introduced in the future.
+The codebase remains modular under `dreams/the_waves/`, `core/` and `shared_assets/` to support clean maintenance and future expansion.
 
 ## 3. Creative vision
 

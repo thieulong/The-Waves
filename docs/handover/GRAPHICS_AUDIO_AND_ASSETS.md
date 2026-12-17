@@ -34,7 +34,7 @@ Blender is an optional proposed tool. Check availability before asking to instal
 1. Choose a narrow pilot such as one façade module, tree species or interior prop. Identify its current replacement and the real sightlines.
 2. Model in metres with deliberate UVs, origins, tangents, a small material set and reusable PBR maps. Export selected geometry to GLB/glTF 2.0. Use shared maps or atlases for repeated modules. Keep editable masters according to Paul's storage preference.
 3. Separate detailed render meshes from simple colliders. Set useful detail ranges or LODs. Use a shared mesh/material and bounded batches for repeated assets.
-4. Import to the relevant dream, or the shared area only for cross-dream use. Verify scale, normals, mips, transparency, wet appearance, shadowing and collision. Test protected water contact if the geometry is near the glass, roof or ship.
+4. Import to `dreams/the_waves/`, or `shared_assets/` for shared reusable assets. Verify scale, normals, mips, transparency, wet appearance, shadowing and collision. Test protected water contact if the geometry is near the glass, roof or ship.
 5. Register attribution, source/import byte counts and active use. Compare before/after actual game captures and normal-speed Metal measurements. Preserve the geographic reservations and shared water API.
 
 [Godot scene import](https://docs.godotengine.org/en/4.8/tutorials/assets_pipeline/importing_3d_scenes/index.html) · [Validation](PERFORMANCE_AND_VALIDATION.md)

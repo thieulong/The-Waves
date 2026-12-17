@@ -21,7 +21,7 @@ For future assets, record the original source URL or author, licence, attributio
 
 ## M03 additions
 
-All apartment and exterior assets were authored for Dream-Simulator. They use no third-party source or attribution. The geometry and surface shaders generate their render data when the scene loads.
+All apartment and exterior assets were authored for the project (then named Dream-Simulator; officially renamed The Waves during M10.2). They use no third-party source or attribution. The geometry and surface shaders generate their render data when the scene loads.
 
 | Asset | Location | Ownership | Size |
 | --- | --- | --- | --- |

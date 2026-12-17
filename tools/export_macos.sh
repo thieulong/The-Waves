@@ -13,7 +13,7 @@ isolate_godot
 "$project_dir/tools/setup.sh" --with-export-template
 engine="$local_dir/engine/Godot.app/Contents/MacOS/Godot"
 output="$project_dir/exports"
-target="$output/Dream-Simulator.app"
+target="$output/The Waves.app"
 if [[ -L "$output" || -L "$target" ]]; then
     printf 'Refusing a symlink in the export destination.\n' >&2
     exit 1
@@ -45,7 +45,7 @@ if [[ -e "$target" && "${1:-}" != --replace ]]; then
     exit 1
 fi
 stage="$(mktemp -d "$local_dir/runtime/tmp/macos-export.XXXXXXXX")"
-bundle="$stage/Dream-Simulator.app"
+bundle="$stage/The Waves.app"
 "$engine" --headless --path "$project_dir" --import
 "$engine" --headless --path "$project_dir" --export-release 'macOS Apple Silicon' "$bundle"
 cp -- "$project_dir/docs/ASSETS.md" "$project_dir/docs/GODOT_LICENSE.txt" \

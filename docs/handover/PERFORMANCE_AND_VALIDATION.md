@@ -105,19 +105,19 @@ for suite in foundation ocean tsunami apartment rooftop ship unified; do
     "./tools/test_${suite}.sh" --graphical || exit
 done
 ./tools/test_foundation.sh --graphical --screenshot="$PWD/reports-local/foundation-check.png"
-./'Launch Dream Simulator.command' --apartment --resolution 1280x720 --quit-after 45 --print-fps
-./'Launch Dream Simulator.command' --rooftop --resolution 1280x720 --quit-after 45 --print-fps
-./'Launch Dream Simulator.command' --ship --resolution 1280x720 --quit-after 45 --print-fps
+./'Launch The Waves.command' --apartment --resolution 1280x720 --quit-after 45 --print-fps
+./'Launch The Waves.command' --rooftop --resolution 1280x720 --quit-after 45 --print-fps
+./'Launch The Waves.command' --ship --resolution 1280x720 --quit-after 45 --print-fps
 ```
 
-The direct flags launch a playable window using the existing saved graphics preferences. Use the review wrapper for explicit preset selection without touching those preferences. The foundation screenshot switch goes to [foundation_smoke.gd](../../tests/foundation_smoke.gd) and writes a PNG at the given path. Create its parent first. In this project `--quit-after` counts engine iterations, and a short launch can finish before an FPS sample prints. The [launcher](../../Launch%20Dream%20Simulator.command) also accepts `--foundation`, `--ocean` and `--tsunami` for the technical labs. T, P, V and R remain useful in manual gameplay.
+The direct flags launch a playable window using the existing saved graphics preferences. Use the review wrapper for explicit preset selection without touching those preferences. The foundation screenshot switch goes to [foundation_smoke.gd](../../tests/foundation_smoke.gd) and writes a PNG at the given path. Create its parent first. In this project `--quit-after` counts engine iterations, and a short launch can finish before an FPS sample prints. The [launcher](../../Launch%20The%20Waves.command) also accepts `--foundation`, `--ocean` and `--tsunami` for the technical labs. T, P, V and R remain useful in manual gameplay.
 
 The [gameplay profile scene](../../tools/gameplay_profile.tscn) and [input driver](../../tools/gameplay_profile.gd) inject movement, mouse-look and perspective or reset inputs. `--high-only` and `--ultra-only` choose one tier, while the default measures both. `--captures` writes deterministic-position PNGs to ignored `reports-local/m10/stills/`. Use the unique review wrapper for new visual evidence so older checkpoint stills can remain intact. `--timing` measures the window/fullscreen and limiter matrix, `--effects` samples individual render effects, and `--endurance` follows 184 seconds of regular-speed motion. These modes print JSON lines with framebuffer, scale, draw calls, CPU/GPU timings and interrupted-frame counters. The [packaged profile script](../../tools/profile_macos_pack.sh) exercises the signed Apple Silicon release runtime using a temporary diagnostic pack built from an explicitly selected local Git revision.
 
 For a first-person motion recording through the real player inputs, use the existing gameplay profile's video mode. The fixed-FPS render yields a normal-speed movie with cuts between the ship, apartment and rooftop contact windows.
 
 ```sh
-./'Launch Dream Simulator.command' --resolution 1280x720 --fixed-fps 30 \
+./'Launch The Waves.command' --resolution 1280x720 --fixed-fps 30 \
   --write-movie "$PWD/reports-local/visual-review/player-motion.avi" \
   res://tools/gameplay_profile.tscn -- --motion-video
 ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,channels \
@@ -129,10 +129,10 @@ Create the output parent first if you have not run the wrapper. Optional FFprobe
 ## Reproduce the gameplay profiles
 
 ```sh
-./'Launch Dream Simulator.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn
-./'Launch Dream Simulator.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn -- --timing
-./'Launch Dream Simulator.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn -- --effects
-./'Launch Dream Simulator.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn -- --high-only --endurance
+./'Launch The Waves.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn
+./'Launch The Waves.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn -- --timing
+./'Launch The Waves.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn -- --effects
+./'Launch The Waves.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn -- --high-only --endurance
 ./tools/profile_macos_pack.sh release/v1.0.0
 ./tools/profile_macos_pack.sh fc88679
 ./tools/profile_macos_pack.sh fc88679 --timing

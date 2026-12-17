@@ -5,12 +5,12 @@ validate_checkout
 
 apply=false
 full=false
-legacy=false
+include_runtime_data=false
 for argument in "$@"; do
     case "$argument" in
         --apply) apply=true ;;
         --remove-project) full=true ;;
-        --include-runtime-data) legacy=true ;;
+        --include-runtime-data) include_runtime_data=true ;;
         *) printf 'Usage: %s [--apply] [--remove-project] [--include-runtime-data]\n' "$0" >&2; exit 2 ;;
     esac
 done
@@ -20,7 +20,7 @@ targets=("$local_dir" "$project_dir/.godot" "$project_dir/exports" "$project_dir
 if $full; then
     git_root="$(git -C "$project_dir" rev-parse --show-toplevel)"
     if [[ "$project_dir" != "$git_root" || ! -d "$project_dir/.git" || -L "$project_dir/.git" ]]; then
-        printf 'Refusing full removal outside a standalone Dream-Simulator checkout.\n' >&2
+        printf 'Refusing full removal outside a standalone The Waves checkout.\n' >&2
         exit 1
     fi
     if [[ "$(git -C "$project_dir" worktree list --porcelain | /usr/bin/grep -c '^worktree ')" != 1 ]]; then
@@ -36,14 +36,17 @@ if $full; then
     fi
     targets=("$project_dir")
 fi
-if $legacy; then targets+=("$legacy_data"); fi
+if $include_runtime_data; then targets+=("$runtime_data" "$legacy_data"); fi
 
 printf 'Removal targets and estimated allocated size. The local installation includes the Godot engine and macOS export template.\n'
 for target in "${targets[@]}"; do describe_path "$target"; done
 printf 'Retained external items that this script does not manage:\n'
 describe_path "$legacy_engine"
 describe_path "$legacy_preview"
-if ! $legacy; then describe_path "$legacy_data"; fi
+if ! $include_runtime_data; then
+    describe_path "$runtime_data"
+    describe_path "$legacy_data"
+fi
 if ! $apply; then
     printf 'Preview only. --apply explicitly confirms the selected removal mode.\n'
     exit 0

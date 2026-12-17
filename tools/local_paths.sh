@@ -2,6 +2,7 @@
 # Source only from repository entry points. Resolve the checkout physically.
 project_dir="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 local_dir="$project_dir/.local"
+runtime_data="$HOME/Library/Application Support/Godot/app_userdata/The Waves"
 legacy_data="$HOME/Library/Application Support/Godot/app_userdata/Dream-Simulator"
 legacy_preview="/tmp/dream-simulator-m00-preview.png"
 legacy_engine="/Applications/Godot.app"
