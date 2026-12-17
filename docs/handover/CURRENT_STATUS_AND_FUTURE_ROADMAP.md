@@ -22,15 +22,15 @@ The checkout at delivery occupies about 0.85 GiB. The complete attributable foot
 
 | Order | Next work | Suggested owner |
 | --- | --- | --- |
-| 1. High-fidelity environment assets | Pilot a recognisable high-quality façade group and one studio detail with licence evidence and same-camera review | Visual agent with Paul |
-| 2. Blender workflow | Validate metres, origins, GLB export, LOD, shared materials and collision | Claude or Gemini |
-| 3. City architecture | Build compatible old residential, shophouse and modern white tower kits within fixed street and skyline anchors | Visual agent with integrator |
-| 4. Plants and interiors | Natural canopy variants, improved furnishings and restrained foreground detail | Visual agent |
-| 5. Lighting and materials | Better depth, bounce, evening contrast and wet material behaviour within tier budgets | Visual agent with renderer review |
-| 6. Water appearance | Dynamic foam and spray, clearer optics and edge detail while preserving authoritative height and protections | Visual agent for isolated shaders, Codex integration |
+| 1. High-fidelity environment assets | Pilot a recognisable high-quality façade group and one studio detail with licence evidence and same-camera review | Antigravity, with Paul’s creative review |
+| 2. Blender workflow | Validate metres, origins, GLB export, LOD, shared materials and collision | Antigravity |
+| 3. City architecture | Build compatible old residential, shophouse and modern white tower kits within fixed street and skyline anchors | Antigravity, with integration review |
+| 4. Plants and interiors | Natural canopy variants, improved furnishings and restrained foreground detail | Antigravity |
+| 5. Lighting and materials | Better depth, bounce, evening contrast and wet material behaviour within tier budgets | Antigravity, with renderer review as needed |
+| 6. Water appearance | Dynamic foam and spray, clearer optics and edge detail while preserving authoritative height and protections | Antigravity for bounded shader work, Codex when core integration is needed |
 | 7. Fluid experiment | Improve boundary and drainage calibration, convergence, replay and cost before proposing production coupling | Codex and architecture review |
-| 8. Final audio | Human listening, positional review and restrained mix refinement | Paul and audio/visual agent |
+| 8. Final audio | Human listening, positional review and restrained mix refinement | Paul and the assigned audio or visual agent |
 | 9. Integrated optimisation | Native High and Ultra performance matrix, long run, stability and regression review | Codex |
 | 10. Polished release | Integrated creative and functional acceptance, reproducible packaging and separately authorized signing/distribution | Paul, ChatGPT and Codex |
 
-ChatGPT handles technical architecture, planning, review and coordination. Codex handles shared simulation, physics, performance, tests, integration and packaging. Claude and Gemini can assist with visual research, Blender, assets, shaders, materials, lighting, realism and independent technical review. Paul may revise this allocation. New agents should inspect the actual repository, read [START_HERE](START_HERE.md) and the relevant specialist pages, check assumptions against code, preserve accepted design and keep one canonical implementation. Avoid unrelated rewrites, document decisions, test before integration, and report limits. The authorized M10 scope ended before full visual redevelopment.
+Google Antigravity is the primary implementation agent for bounded visual polishing and environmental realism. It can capture and test from the terminal using the pinned renderer. ChatGPT handles architecture, planning, review and coordination. Codex handles core simulation engineering, advanced profiling and independent Computer Use testing or verification when needed. Paul manually playtests major changes, owns creative approval and assigns the next scope. [Terminal review workflow](PERFORMANCE_AND_VALIDATION.md#automated-visual-review-without-computer-use) New agents should inspect the actual repository, read [START_HERE](START_HERE.md) and the relevant specialist pages, check assumptions against code, preserve accepted design and keep one canonical implementation. Avoid unrelated rewrites, document decisions, test before integration, and report limits. The authorized M10 scope ended before full visual redevelopment.

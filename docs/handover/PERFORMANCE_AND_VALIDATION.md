@@ -70,6 +70,62 @@ Run from the repository root. With `--graphical`, each wrapper runs headless imp
 | `./tools/test_ship.sh --graphical` | Berth and river routing, heave/tilt, accelerated carry/rail safety, wash, protected Metal foredeck and CPU/GPU transport in [ship_smoke.gd](../../tests/ship_smoke.gd) | Approximation tests, not hydrodynamic validation. Final 8× measured minimum deck-relative eye y=1.591 m and drift 0.024 m. |
 | `./tools/test_unified.sh --graphical` | Title/location/menu/reset/guide, pause, user preferences, macOS pacing policy, teleports, run-time mix and shared audio/event transitions in [unified_smoke.gd](../../tests/unified_smoke.gd) | Automated keys, controls and audio state differ from subjective play/listening. |
 
+## Automated visual review without Computer Use
+
+Use the [visual review wrapper](../../tools/visual_review.sh) for Antigravity's routine before/after evidence. It launches the production The Waves scene in a desktop Godot process and uses the scripted camera, shared event, screenshot and stationary benchmark functions in [realism_evidence.gd](../../tools/realism_evidence.gd). There is no click automation, new engine dependency or modification of the ordinary settings file.
+
+```sh
+./tools/visual_review.sh apartment --resolution 1280x720 --quality high
+./tools/visual_review.sh rooftop --resolution 1600x900 --quality medium --stills-only
+./tools/visual_review.sh ship --resolution 1280x720 --quality ultra --video
+```
+
+Choose the location as the first argument. `--resolution WIDTHxHEIGHT` requests the window drawable size and defaults to 1600 × 900. `--quality low|medium|high|ultra` applies that existing preset without saving it. It defaults to High. Each invocation prints a fresh ignored `reports-local/visual-review/<location>-<quality>-<resolution>.<suffix>/` directory. `review.txt` records the renderer, capture metadata and performance rows. The PNGs are `01-ordinary.png` through `05-recession.png`, one per named phase. `--stills-only` skips timing. `--video` writes `phase-clips.avi` and `motion.txt` in the same directory using a separate 30 FPS Godot Movie Maker run with in-game audio. It works with or without `--stills-only`. Compress with an existing FFmpeg only if useful.
+
+| Phase | Apartment camera and age | Rooftop camera and age | Ship camera and age |
+| --- | --- | --- | --- |
+| Ordinary | Room, 0 s | Deck, 0 s | Pavilion, 0 s |
+| Approach | Ocean window, 53 s | Coast-facing roof, 53 s | Bow, 19 s |
+| Crest | Glass, 78.85 s | Lip, 83.25 s | Side, local crest − 1.6 s |
+| Surge | Glass, 112 s | Wash, 112 s | Pavilion, local crest + 24 s |
+| Recession | Glass, 177 s | Wash, 177 s | Side, local crest + 126 s |
+
+The harness reuses the camera definitions in [apartment_evidence.gd](../../tools/apartment_evidence.gd), [rooftop_evidence.gd](../../tools/rooftop_evidence.gd) and [ship_evidence.gd](../../tools/ship_evidence.gd). Each case resets, then triggers the authoritative event before seeking to the chosen age, except ordinary at zero. It pauses the clock for the still and restarts the same case at 1× for timing. These are phase comparisons. Accumulated wet marks or other history-dependent details can differ from a continuous playthrough. The video cuts between five four-second excerpts at 1×. Its fixed-rate rendition is evidence of motion and effects, while the separate live run measures frame pacing. The review aims the camera from a fixed position in each phase. The ship's camera follows the deck in the live excerpts. Use separate movement tests for collision, input and camera smoothness.
+
+Confirm `Forward+ / Metal` in the startup output before treating the run as graphical acceptance evidence. Each timed row gives `window`, actual `framebuffer` from a viewport readback, estimated internal `render` dimensions from viewport scale, FPS, p50, p95 and GPU p50. Requested size can differ from drawable size. For still-only runs, the capture log records actual dimensions. On macOS, `sips -g pixelWidth -g pixelHeight '/path/to/03-crest.png'` provides an independent PNG size check. Compare the same preset, drawable, phase and pose before and after. Record focus loss, visible defects and timing anomalies. Headless suites cannot produce meaningful Metal images. This workflow still needs a working local desktop renderer, even when nobody operates the UI.
+
+The supplement verified all three locations, all four presets, 960 × 540 through 1600 × 900 PNG outputs, timed apartment and ship phase samples, and a 20.93-second 1280 × 720 ship recording at 30 FPS with 48 kHz stereo PCM. All seven wrappers passed headless and on Metal. Routine terminal passes cover reproducible shots and simulated gameplay. Paul remains the reviewer for major creative changes and subjective playability.
+
+### Other terminal entry points
+
+Run regression wrappers without `--graphical` for headless import and assertions. With `--graphical`, each wrapper also opens the test window, injects applicable gameplay input and performs its renderer checks. Run suites sequentially to avoid competing for the GPU or active session.
+
+```sh
+for suite in foundation ocean tsunami apartment rooftop ship unified; do
+    "./tools/test_${suite}.sh" --graphical || exit
+done
+./tools/test_foundation.sh --graphical --screenshot="$PWD/reports-local/foundation-check.png"
+./'Launch Dream Simulator.command' --apartment --resolution 1280x720 --quit-after 45 --print-fps
+./'Launch Dream Simulator.command' --rooftop --resolution 1280x720 --quit-after 45 --print-fps
+./'Launch Dream Simulator.command' --ship --resolution 1280x720 --quit-after 45 --print-fps
+```
+
+The direct flags launch a playable window using the existing saved graphics preferences. Use the review wrapper for explicit preset selection without touching those preferences. The foundation screenshot switch goes to [foundation_smoke.gd](../../tests/foundation_smoke.gd) and writes a PNG at the given path. Create its parent first. In this project `--quit-after` counts engine iterations, and a short launch can finish before an FPS sample prints. The [launcher](../../Launch%20Dream%20Simulator.command) also accepts `--foundation`, `--ocean` and `--tsunami` for the technical labs. T, P, V and R remain useful in manual gameplay.
+
+The [gameplay profile scene](../../tools/gameplay_profile.tscn) and [input driver](../../tools/gameplay_profile.gd) inject movement, mouse-look and perspective or reset inputs. `--high-only` and `--ultra-only` choose one tier, while the default measures both. `--captures` writes deterministic-position PNGs to ignored `reports-local/m10/stills/`. Use the unique review wrapper for new visual evidence so older checkpoint stills can remain intact. `--timing` measures the window/fullscreen and limiter matrix, `--effects` samples individual render effects, and `--endurance` follows 184 seconds of regular-speed motion. These modes print JSON lines with framebuffer, scale, draw calls, CPU/GPU timings and interrupted-frame counters. The [packaged profile script](../../tools/profile_macos_pack.sh) exercises the signed Apple Silicon release runtime using a temporary diagnostic pack built from an explicitly selected local Git revision.
+
+For a first-person motion recording through the real player inputs, use the existing gameplay profile's video mode. The fixed-FPS render yields a normal-speed movie with cuts between the ship, apartment and rooftop contact windows.
+
+```sh
+./'Launch Dream Simulator.command' --resolution 1280x720 --fixed-fps 30 \
+  --write-movie "$PWD/reports-local/visual-review/player-motion.avi" \
+  res://tools/gameplay_profile.tscn -- --motion-video
+ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,channels \
+  "$PWD/reports-local/visual-review/player-motion.avi"
+```
+
+Create the output parent first if you have not run the wrapper. Optional FFprobe verifies image size, cadence and channels. The [M09 capture script](../../tools/release_evidence.gd) is the historical title/menu and walkthrough driver. Its `--walkthrough` plays a single event with documented 1× and 8× sections. Use the wrapper or the moving profile for new Antigravity evidence and refer to the [M09 report](../reports/M09_FINAL_RELEASE_REPORT.md) for historical results.
+
 ## Reproduce the gameplay profiles
 
 ```sh

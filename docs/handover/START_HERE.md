@@ -1,6 +1,6 @@
 # Start here
 
-**Applies to source commit `fc88679`.** The accepted 1.0.0 functional baseline is `e7401a4`, tagged locally as `release/v1.0.0`. This package is the M10.1 handover for the subsequent performance recovery revision. In a checkout, run `git log -1 -- docs/handover` to identify the handover documentation commit.
+**Performance source baseline `fc88679`.** The accepted 1.0.0 functional baseline is `e7401a4`, tagged locally as `release/v1.0.0`. This is the M10.1 handover with the Antigravity workflow supplement. Use `git log -1 -- docs/handover` for the documentation revision and `git log -1 -- tools/visual_review.sh` for the automated review workflow.
 
 Dream-Simulator is Paul's first-person personal dream project. **The Waves** is its first dream. It brings The Apartment, The Rooftop and The Ship into one fictional rainy coastal city. The player watches a huge wave from these protected locations and can change perspective during the same event.
 
@@ -27,6 +27,16 @@ Open `exports/Dream-Simulator.app` from Finder if the ignored bundle is present.
 | F1 / Tab / H / C | Controls guide, development controls, development HUD, cinematic HUD toggle. |
 
 Use High, 1920 × 1080 windowed, preset render scale, V-Sync on and Unlimited FPS on the reference 75 Hz monitor. Use an explicit software cap for 30 FPS Ultra if desired. [Measured settings](PERFORMANCE_AND_VALIDATION.md)
+
+## Antigravity visual review
+
+Google Antigravity is the primary implementation agent for bounded visual assignments. It can run the pinned Godot project and produce review evidence from the terminal, without driving the desktop UI. Start with one assigned view.
+
+```sh
+./tools/visual_review.sh apartment --resolution 1920x1080 --quality high
+```
+
+Use `rooftop` or `ship` as the first argument for another location. The command prints the unique output directory and records ordinary, approach, crest, surge and recession stills plus Metal timings. Add `--video` for five short normal-speed clips. Paul playtests major changes and makes creative approvals. ChatGPT plans, coordinates and reviews. Codex handles core systems and can independently check difficult rendering, live gameplay or performance issues when needed. [Automated verification](PERFORMANCE_AND_VALIDATION.md#automated-visual-review-without-computer-use) · [Assignment and integration workflow](DEVELOPMENT_AND_DEPLOYMENT.md#antigravity-workflow)
 
 ## Source map
 
@@ -60,4 +70,4 @@ Start by inspecting Git status and the relevant scene and scripts. Preserve loca
 
 Copyable instruction for a new AI agent:
 
-> You are joining Dream-Simulator as a technical or visual collaborator. Start with START_HERE.md, inspect the repository and read the specialist handover files for the task I give you. Treat the current source and accepted design as your reference. Preserve The Waves' three protected perspectives, one shared simulation and existing Git history. Keep changes focused, verify the edited scene on the pinned Godot build, and report evidence and limits. Check with me before expanding scope, replacing core systems or publishing.
+> You are the visual implementation agent for the bounded Dream-Simulator task I assign. Read START_HERE.md and the relevant specialist pages, then check the actual source and any overlapping work before editing. Preserve The Waves' three protected perspectives, shared simulation and Git history. Use the terminal review workflow to capture matched before-and-after images and relevant timings. Record what changed, what passed, remaining issues and the exact next step in PROGRESS.md. I will playtest major changes. Check with me before expanding scope, replacing core systems or publishing.

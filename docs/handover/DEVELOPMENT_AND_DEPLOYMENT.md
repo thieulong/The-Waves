@@ -35,6 +35,24 @@ The no-argument launcher opens the title. Location switches can also start from 
 
 Keep one production implementation. Coordinate overlapping changes sequentially or use separate Git branches/worktrees. For example, start authorized work using `git switch -c codex/roof-material-review`. Review and integrate bounded diffs, preserve accepted commits and record meaningful decisions and measured results. Commit only source and approved documentation/asset files by explicitly staging them. Check `git diff --check`, `git diff --cached --check`, `git diff --cached` and `git status --short`, then use `git commit -m 'Describe the validated change'`. Exports, imports, scratch data, credentials and raw evidence stay ignored. Do not push, force-push, change remotes or publish without authorization.
 
+## Antigravity workflow
+
+Paul assigns Antigravity a bounded visual change with named locations, editable paths and acceptance criteria. Examples include one façade kit, a material family or lighting within an existing viewpoint. ChatGPT plans the change, coordinates ownership of shared files and reviews the resulting evidence. Paul manually playtests major changes and provides creative approval. Codex owns core simulation work and is available for independent live Computer Use checks, advanced profiling or technical diagnosis. Routine visual iterations can be implemented and verified entirely by Antigravity.
+
+1. Check `git status --short --branch`, the latest [progress](../PROGRESS.md) entry and whether any active assignment touches the same source paths. Use sequential changes or separate local branches/worktrees with disjoint edits. Resolve overlapping ownership before editing. Keep one canonical production implementation and preserve accepted Git history.
+2. Capture the base revision using the same location, resolution and preset you will use for the revised comparison. Run the relevant suite and capture again after the visual edit.
+
+   ```sh
+   ./tools/visual_review.sh apartment --resolution 1920x1080 --quality high
+   ./tools/test_apartment.sh --graphical
+   ./tools/visual_review.sh apartment --resolution 1920x1080 --quality high --video
+   ```
+
+3. Review the PNGs and timing output from both printed directories. Use the moving gameplay profiler when testing input, movement or frame pacing. Report actual framebuffer and quality. Label any unverified result, including gameplay that could only be scripted.
+4. In `docs/PROGRESS.md`, record the source revision, changed files and assets, commands and outputs, known defects or skipped checks, evidence paths and the exact next implementation step. Include a licence record for any external asset. Review the local diff before integration. Ask for approval before changing protected geometry, the authoritative water model or engine scope. A core replacement needs validated CPU/GPU behaviour, replay/reset, structure safety and performance. Only Paul can authorize a push or external publication.
+
+The launcher and review script require a local graphical session with Forward+ Metal for render evidence. Terminal automation supplies poses and player inputs, so Antigravity needs no Computer Use permission. If no graphical session is available, run headless suites and mark graphical checks pending for Paul or Codex. The wrapper uses existing source scripts and Godot Movie Maker. FFmpeg is optional for compression and playback verification. [Arguments, evidence paths and test coverage](PERFORMANCE_AND_VALIDATION.md#automated-visual-review-without-computer-use)
+
 ## Native release
 
 ```sh

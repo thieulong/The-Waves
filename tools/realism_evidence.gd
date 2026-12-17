@@ -17,10 +17,11 @@ func run() -> void:
 		quit(1)
 		return
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	var review: bool = arguments.has("--review")
 	var baseline: bool = arguments.has("--m07")
 	var playtest: bool = arguments.has("--playtest")
 	var output: String = ProjectSettings.globalize_path(RELEASE_EVIDENCE).path_join("m07" if baseline else "current")
-	if DirAccess.make_dir_recursive_absolute(output) != OK:
+	if not review and DirAccess.make_dir_recursive_absolute(output) != OK:
 		quit(1)
 		return
 	if not playtest:
@@ -39,11 +40,14 @@ func run() -> void:
 	crest_age = state.tsunami.signed_distance(CoastalLayout.SHIP_CENTER, 0.0) / state.tsunami.speed
 	chosen_cases = scenarios()
 	active_preview.start_location(0)
-	lab.set_quality(2 if baseline else 3)
+	if not review:
+		lab.set_quality(2 if baseline else 3)
 	print("Renderer %s / %s / %s. VSync mode %d." % [RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name(),
 		DisplayServer.window_get_vsync_mode()])
-	if arguments.has("--profile"):
+	if review:
+		await visual_review(arguments)
+	elif arguments.has("--profile"):
 		await profile_world(arguments.has("--short"))
 	elif arguments.has("--endurance"):
 		await endurance()
@@ -58,6 +62,74 @@ func run() -> void:
 	await lab.tree_exited
 	await process_frame
 	quit(1 if evidence_failed else 0)
+
+
+func visual_review(arguments: PackedStringArray) -> void:
+	var start: int = arguments.find("--review") + 1
+	if arguments.size() < start + 3:
+		push_error("Use tools/visual_review.sh to select a location, preset and output directory.")
+		evidence_failed = true
+		return
+	var location: int = ["apartment", "rooftop", "ship"].find(arguments[start])
+	var preset: String = arguments[start + 1]
+	var tier: int = ["low", "medium", "high", "ultra"].find(preset)
+	var output: String = arguments[start + 2]
+	if location < 0 or tier < 0 or not DirAccess.dir_exists_absolute(output):
+		push_error("Invalid visual review location, preset or output directory.")
+		evidence_failed = true
+		return
+	active_preview.options.quality = tier
+	active_preview.options.guide_seen = true
+	active_preview.hint.hide()
+	active_preview.apply_options(false)
+	print("Review preset %s, 3D scale %.3f, window %s" % [
+		preset, root.scaling_3d_scale, DisplayServer.window_get_size()])
+	var cases: Array = review_cases(location)
+	var movie: bool = arguments.has("--review-video")
+	var profile: bool = not movie and not arguments.has("--review-stills-only")
+	var viewport_rid: RID = root.get_viewport_rid()
+	if profile:
+		RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
+	await create_timer(0.5).timeout
+	for shot: Array in cases:
+		place_at(shot, not movie)
+		print("Visual review %s %s %s at %.2f s%s" % [
+			arguments[start], preset, shot[0], shot[3], " (1x clip)" if movie else " (paused still)"])
+		if movie:
+			await create_timer(4.0).timeout
+		else:
+			await save_frame(output.path_join(shot[0] + ".png"))
+			if profile:
+				place_at(shot, false)
+				await sample_case(shot[0], preset, viewport_rid)
+
+
+func review_cases(location: int) -> Array:
+	match location:
+		0:
+			return [
+				["01-ordinary", 0, ROOM, 0.0, false],
+				["02-approach", 0, OCEAN, 53.0, false],
+				["03-crest", 0, GLASS, 78.85, false],
+				["04-surge", 0, GLASS, 112.0, false],
+				["05-recession", 0, GLASS, 177.0, false],
+			]
+		1:
+			return [
+				["01-ordinary", 1, DECK, 0.0, false],
+				["02-approach", 1, ROOF, 53.0, false],
+				["03-crest", 1, LIP, 83.25, false],
+				["04-surge", 1, WASH, 112.0, false],
+				["05-recession", 1, WASH, 177.0, false],
+			]
+		_:
+			return [
+				["01-ordinary", 2, PAVILION, 0.0, false],
+				["02-approach", 2, BOW, 19.0, false],
+				["03-crest", 2, SIDE, crest_age - 1.6, false],
+				["04-surge", 2, PAVILION, crest_age + 24.0, false],
+				["05-recession", 2, SIDE, crest_age + 126.0, false],
+			]
 
 
 func scenarios() -> Array:
