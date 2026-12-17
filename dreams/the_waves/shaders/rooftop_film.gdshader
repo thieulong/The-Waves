@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, shadows_disabled;
 
 uniform vec2 footprint;
+uniform vec4 access_opening;
 uniform vec2 flow = vec2(0.0, 1.0);
 uniform float simulation_time;
 uniform float overflow;
@@ -16,6 +17,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (all(greaterThan(point, access_opening.xy)) && all(lessThan(point, access_opening.zw))) {
+		discard;
+	}
 	vec2 right = vec2(flow.y, -flow.x);
 	float along = dot(point, flow);
 	float across = dot(point, right);

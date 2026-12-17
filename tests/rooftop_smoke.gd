@@ -22,6 +22,13 @@ func run() -> void:
 		"the exposed audio profile uses the selected roof interaction")
 	check(roof.overflow == 0.0 and roof.wetness == 0.0 and not roof.film.visible,
 		"ordinary rooftop starts dry")
+	var gate: StaticBody3D = roof.get_node("LadderGuard")
+	var space: PhysicsDirectSpaceState3D = gate.get_world_3d().direct_space_state
+	var guard_ray := PhysicsRayQueryParameters3D.create(gate.global_position - Vector3.RIGHT * 1.3,
+		gate.global_position + Vector3.RIGHT * 0.85)
+	guard_ray.exclude = [world.observer.get_rid()]
+	var hit: Dictionary = space.intersect_ray(guard_ray)
+	check(hit.get("collider") == gate, "guard collision blocks access to the recessed ladder shaft")
 	var camera_y: float = camera.global_position.y
 	world.set_view(0)
 	check(not world.apartment_audio.exposed, "returning indoors restores the apartment audio profile")

@@ -60,8 +60,9 @@ func land(x0: float, x1: float, z0: float, z1: float) -> void:
 
 
 func build_local_network() -> void:
-	build_grid(WEST_AXES, CROSS_AXES)
-	build_grid(EAST_AXES, CROSS_AXES)
+	build_grid(WEST_AXES, CROSS_AXES, false, false, CoastalLayout.RESIDENTIAL_GREENS[0])
+	build_grid(EAST_AXES, CROSS_AXES, false, false, CoastalLayout.RESIDENTIAL_GREENS[1])
+	build_residential_greens()
 	for z: float in [CROSS_AXES.front(), CROSS_AXES.back()]:
 		# These cross streets connect the two parallel networks beyond the
 		# highway ends. Highway access uses deliberate height transitions.
@@ -78,19 +79,24 @@ func build_local_network() -> void:
 			planter(Vector2(x, z), Vector2(1.8, 4.6), 0.88 + fposmod(absf(z), 7.0) * 0.05)
 
 
-func build_grid(xs: Array, zs: Array, first_row_exists: bool = false, last_row_exists: bool = false) -> void:
+func build_grid(xs: Array, zs: Array, first_row_exists: bool = false, last_row_exists: bool = false, green_axis: float = INF) -> void:
 	for row: int in range(zs.size()):
 		var z: float = zs[row]
 		if not (row == 0 and first_row_exists or row == zs.size() - 1 and last_row_exists):
 			for i: int in range(xs.size()):
 				var x: float = xs[i]
-				paving(Vector2(x, z), Vector2.ONE * HALF_ROAD * 2.0)
+				if x != green_axis or row == 0 or row == zs.size() - 1:
+					paving(Vector2(x, z), Vector2.ONE * HALF_ROAD * 2.0)
+				else:
+					# Pedestrian paving continues through the former junction.
+					pavement(Rect2(x - HALF_ROAD, z - HALF_ROAD, HALF_ROAD * 2.0, HALF_ROAD * 2.0))
 				if i > 0:
 					road_x(xs[i - 1] + HALF_ROAD, x - HALF_ROAD, z)
 		if row == 0:
 			continue
 		for x: float in xs:
-			road_z(zs[row - 1] + HALF_ROAD, z - HALF_ROAD, x)
+			if x != green_axis:
+				road_z(zs[row - 1] + HALF_ROAD, z - HALF_ROAD, x)
 	for i: int in range(xs.size() - 1):
 		for j: int in range(zs.size() - 1):
 			var start := Vector2(xs[i] + HALF_ROAD, zs[j] + HALF_ROAD)
@@ -99,6 +105,43 @@ func build_grid(xs: Array, zs: Array, first_row_exists: bool = false, last_row_e
 			pavement(Rect2(Vector2(start.x, end.y - WALK), Vector2(end.x - start.x, WALK)))
 			pavement(Rect2(Vector2(start.x, start.y + WALK), Vector2(WALK, end.y - start.y - 2.0 * WALK)))
 			pavement(Rect2(Vector2(end.x - WALK, start.y + WALK), Vector2(WALK, end.y - start.y - 2.0 * WALK)))
+
+
+func build_residential_greens() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 651305
+	for x: float in CoastalLayout.RESIDENTIAL_GREENS:
+		for i: int in range(CROSS_AXES.size() - 1):
+			var first: float = CROSS_AXES[i] + HALF_ROAD
+			var last: float = CROSS_AXES[i + 1] - HALF_ROAD
+			var center: float = (first + last) * 0.5
+			var path_x: float = x + (2.12 if i % 2 == 0 else -2.12)
+			var plant_x: float = x - (1.05 if i % 2 == 0 else -1.05)
+			city.cube("lawn", Vector3(x, 1.81, center), Vector3(6.60, 0.12, last - first), Color("#697a53").lightened(rng.randf() * 0.13))
+			pavement(Rect2(path_x - 0.68, first, 1.36, last - first))
+			for j: int in range(6):
+				var z: float = first + (j + 0.53) * (last - first) / 6.0 + rng.randf_range(-1.0, 1.0)
+				var at := Vector3(plant_x + rng.randf_range(-0.95, 0.95), 1.88, z)
+				if (j == 1 or j == 3) and i % 4 == 1:
+					continue
+				city.tree_at(at, rng.randf_range(0.84, 1.68))
+				city.cube("canopy", at + Vector3(0.87, 0.38, 1.7),
+					Vector3(1.52, 0.73, 1.22), Color("#6c8050").darkened(rng.randf() * 0.20))
+			if i % 4 == 1:
+				cottage(Vector2(plant_x, center - 4.0), i)
+			if i % 3 == 2:
+				city.cube("fixture", Vector3(plant_x, 2.27, center + 0.65),
+					Vector3(0.36, 0.21, 1.66), Color("#83694c"))
+
+
+func cottage(site: Vector2, index: int) -> void:
+	var paint: Color = [Color("#b4ae8c"), Color("#aba18b"), Color("#98a194")][index % 3]
+	city.cube("concrete", Vector3(site.x, 3.18, site.y), Vector3(3.55, 2.68, 5.9), paint)
+	for side: float in [-1.0, 1.0]:
+		city.cube("roof", Vector3(site.x + side * 0.92, 4.79, site.y),
+			Vector3(2.19, 0.17, 6.48), Color("#766054"), Basis(Vector3.BACK, -side * 0.27))
+	city.cube("window", Vector3(site.x + 0.87, 3.27, site.y - 2.976), Vector3(0.78, 0.91, 0.05), Color("#646d62"))
+	city.cube("fixture", Vector3(site.x - 0.54, 2.84, site.y - 2.991), Vector3(0.78, 2.03, 0.06), Color("#6e6656"))
 
 
 func paving(at: Vector2, size: Vector2) -> void:
@@ -244,7 +287,19 @@ func build_rooftop_host() -> void:
 	var body_top: float = roof_y - 0.30
 	var base: float = CoastalLayout.GROUND_Y
 	var tone := Color("#ada28e")
-	city.cube("concrete", Vector3(site.x, (base + body_top) * 0.5, site.y), Vector3(16.30, body_top - base, 19.9), tone)
+	var shaft_bottom: float = roof_y - 2.9
+	city.cube("concrete", Vector3(site.x, (base + shaft_bottom) * 0.5, site.y),
+		Vector3(16.30, shaft_bottom - base, 19.9), tone)
+	var shaft: Rect2 = CoastalLayout.ROOF_ACCESS
+	for strip: Rect2 in [
+		Rect2(-8.15, -9.95, 16.30, shaft.position.y + 9.95),
+		Rect2(-8.15, shaft.end.y, 16.30, 9.95 - shaft.end.y),
+		Rect2(-8.15, shaft.position.y, shaft.position.x + 8.15, shaft.size.y),
+		Rect2(shaft.end.x, shaft.position.y, 8.15 - shaft.end.x, shaft.size.y),
+	]:
+		var center: Vector2 = site + strip.get_center()
+		city.cube("concrete", Vector3(center.x, (shaft_bottom + body_top) * 0.5, center.y),
+			Vector3(strip.size.x, body_top - shaft_bottom, strip.size.y), tone)
 	for i: int in range(10):
 		var y: float = base + 1.17 + i * 3.02
 		for side: float in [-1.0, 1.0]:

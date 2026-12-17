@@ -46,3 +46,7 @@ M04 (`536ba2d`) and M03.1 (`f23e062`) received technical acceptance. The new mai
 ## M05 · The Rooftop
 
 M04.1 was committed locally as `c59021b`. M05 is ready for review, with a protected 33.89 m roof at (127, 105), shared-clock switching and local overflow. All five headless and Metal suites passed. Native play verified movement, switching at a fixed event time, recession and reset. The bounded wave deformation can appear as a depression when viewed from outside and some full-window tint transitions remain visible. The [M05 report](reports/M05_ROOFTOP_REPORT.md) records the results, evidence and how to find the local M05 review commit. Next step is creative and technical review. M06 remains outside the authorised scope.
+
+## M05.1 · Residential greenery and roof finish
+
+M05 (`2f49bb8`) and M04.1 (`c59021b`) are accepted. M05.1 greenery replaces the parallel roads at x=−10 and +34. Charcoal weathering and the guarded red access ladder are implemented. Headless and Metal apartment and rooftop suites passed and matched screenshots are recorded in the [M05.1 report](reports/M05_1_ENVIRONMENT_REFINEMENT_REPORT.md). Next, fit the wooden vessel to the existing western berth and integrate shared buoyancy and first-person movement.

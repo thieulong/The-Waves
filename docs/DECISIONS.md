@@ -29,3 +29,5 @@
 | M05 | Keep the reserved site and build a 33.89 m deck on an older residential building | The spawn sees the city through a gap between taller neighbours. Its elevation is within 4 cm of the sampled sustained mean |
 | M05 | Apply one structure-local smooth deformation to the global rendered water and sample local wash from the authoritative wave | The eye stays above the actual rendered surface while the crest remains continuous beyond the building. Isolate roof optics from the laboratory and shared physical evaluator |
 | M05 | Switch one observer within the active city scene | A single clock, weather and traffic state support both locations, with local visual and audio profiles responding continuously |
+| M05.1 | Convert only the two nearest untrafficked longitudinal streets and retain their end collectors | Preserves street and highway connectivity. The new green spaces share the same dry ground and flood height |
+| M05.1 | Recess the red roof ladder beside the stairwell and keep the shaft behind a fixed guard | Gives the ladder genuine lower-level depth while preserving protected first-person circulation |

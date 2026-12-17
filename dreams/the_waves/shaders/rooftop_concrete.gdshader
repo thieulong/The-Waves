@@ -2,6 +2,7 @@ shader_type spatial;
 
 uniform sampler2D concrete : source_color, filter_linear, repeat_enable;
 uniform vec2 footprint;
+uniform vec2 center;
 uniform vec3 wash;
 uniform vec2 flow = vec2(0.0, 1.0);
 uniform float simulation_time;
@@ -13,17 +14,22 @@ float irregular(vec2 p) {
 }
 
 void vertex() {
-	local_point = VERTEX;
+	local_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	vec2 p = local_point.xz;
+	vec2 p = local_point.xz - center;
 	float pores = dot(texture(concrete, p * 0.67).rgb, vec3(0.22, 0.67, 0.11));
-	vec3 mineral = mix(vec3(0.27, 0.25, 0.213), vec3(0.52, 0.48, 0.39), pores);
+	vec3 mineral = mix(vec3(0.065, 0.071, 0.074), vec3(0.23, 0.216, 0.191), pores);
 	float wall = max(abs(p.x) / footprint.x, abs(p.y) / footprint.y);
 	float seams = 1.0 - smoothstep(0.008, 0.023, min(abs(fract(p.x * 0.25 + 0.5) - 0.5),
 		abs(fract(p.y * 0.25 + 0.5) - 0.5)));
 	mineral *= 0.93 + irregular(p * 0.33) * 0.075 - seams * 0.17 - smoothstep(0.79, 0.99, wall) * 0.17;
+
+	float fracture = abs(fract(p.x * 0.57 - p.y * 0.33 + 0.061 * sin(p.y * 5.0 + cos(p.x * 4.0))) - 0.5);
+	float chips = (1.0 - smoothstep(0.004, 0.016, fracture)) * smoothstep(0.39, 0.83, irregular(p * 0.71));
+	float age = smoothstep(0.04, 0.72, irregular(p * vec2(0.32, 0.55)));
+	mineral *= 1.0 - chips * 0.34 - age * 0.20;
 
 	vec2 right = vec2(flow.y, -flow.x);
 	vec2 run = vec2(dot(p, right), dot(p, flow));

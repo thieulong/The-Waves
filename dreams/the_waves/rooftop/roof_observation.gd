@@ -25,10 +25,18 @@ func _ready() -> void:
 	deck_material.shader = DECK_SHADER
 	deck_material.set_shader_parameter("concrete", CONCRETE)
 	deck_material.set_shader_parameter("footprint", HALF_SIZE)
-	box(Vector3(0, -0.19, 0), Vector3(HALF_SIZE.x * 2.0, 0.38, HALF_SIZE.y * 2.0),
-		deck_material, true)
-	var render_wall := finish(Color("#a69e8a"), 0.91)
-	var coping := finish(Color("#8c8576"), 0.79)
+	deck_material.set_shader_parameter("center", site)
+	var hatch: Rect2 = CoastalLayout.ROOF_ACCESS
+	for strip: Rect2 in [
+		Rect2(-HALF_SIZE.x, -HALF_SIZE.y, HALF_SIZE.x * 2.0, hatch.position.y + HALF_SIZE.y),
+		Rect2(-HALF_SIZE.x, hatch.end.y, HALF_SIZE.x * 2.0, HALF_SIZE.y - hatch.end.y),
+		Rect2(-HALF_SIZE.x, hatch.position.y, hatch.position.x + HALF_SIZE.x, hatch.size.y),
+		Rect2(hatch.end.x, hatch.position.y, HALF_SIZE.x - hatch.end.x, hatch.size.y),
+	]:
+		var center: Vector2 = strip.get_center()
+		box(Vector3(center.x, -0.19, center.y), Vector3(strip.size.x, 0.38, strip.size.y), deck_material, true)
+	var render_wall := finish(Color("#77746b"), 0.94)
+	var coping := finish(Color("#64605b"), 0.83)
 	var grate := finish(Color("#48483e"), 0.86)
 	for side: float in [-1.0, 1.0]:
 		var x: float = side * (HALF_SIZE.x - 0.16)
@@ -44,6 +52,7 @@ func _ready() -> void:
 				box(position_local + Vector3((line - 2) * 0.067, 0.014, 0), Vector3(0.027, 0.011, 0.25),
 					grate)
 	build_services(render_wall, coping)
+	build_ladder(hatch, coping)
 	var plane := PlaneMesh.new()
 	plane.size = HALF_SIZE * 2.0 - Vector2.ONE * 0.60
 	plane.subdivide_width = 40
@@ -51,6 +60,7 @@ func _ready() -> void:
 	film_material = ShaderMaterial.new()
 	film_material.shader = FILM_SHADER
 	film_material.set_shader_parameter("footprint", HALF_SIZE)
+	film_material.set_shader_parameter("access_opening", Vector4(hatch.position.x, hatch.position.y, hatch.end.x, hatch.end.y))
 	film = MeshInstance3D.new()
 	film.mesh = plane
 	film.material_override = film_material
@@ -63,7 +73,7 @@ func _ready() -> void:
 func build_services(render_wall: StandardMaterial3D, coping: StandardMaterial3D) -> void:
 	var metal := finish(Color("#737e77"), 0.70)
 	var dark := finish(Color("#464e48"), 0.73)
-	var service := finish(Color("#b7b2a3"), 0.83)
+	var service := finish(Color("#8f897b"), 0.87)
 	box(Vector3(4.8, 1.28, 5.35), Vector3(4.48, 2.56, 5.02), render_wall, true)
 	box(Vector3(4.8, 2.59, 5.35), Vector3(4.84, 0.16, 5.36), coping)
 	box(Vector3(4.8, 1.06, 2.81), Vector3(1.05, 2.12, 0.065), metal)
@@ -81,6 +91,40 @@ func build_services(render_wall: StandardMaterial3D, coping: StandardMaterial3D)
 	box(Vector3(5.55, 0.98, -4.55), Vector3(1.3, 0.13, 1.16), metal)
 	for i: int in range(4):
 		box(Vector3(5.55, 0.33 + 0.123 * i, -5.10), Vector3(0.75, 0.055, 0.04), dark)
+
+
+func build_ladder(hatch: Rect2, surround: StandardMaterial3D) -> void:
+	var ladder := finish(Color("#993630"), 0.72)
+	var rubbed := finish(Color("#886352"), 0.85)
+	var rail := finish(Color("#615852"), 0.76)
+	var z: float = hatch.get_center().y
+	var wall: float = hatch.end.x
+	var ladder_x: float = wall - 0.25
+	box(Vector3(hatch.get_center().x, -2.88, z), Vector3(hatch.size.x, 0.13, hatch.size.y), surround, true)
+	for side: float in [-1.0, 1.0]:
+		box(Vector3(ladder_x, -1.00, z + side * 0.30), Vector3(0.069, 3.53, 0.073), ladder)
+		for y: float in [-2.43, -1.39, -0.36, 0.48]:
+			box(Vector3((wall + ladder_x) * 0.5, y, z + side * 0.30), Vector3(0.33, 0.061, 0.080), rubbed)
+		box(Vector3(hatch.position.x + hatch.size.x * 0.5, 0.30, z + side * (hatch.size.y * 0.5 + 0.03)),
+			Vector3(hatch.size.x + 0.09, 0.60, 0.13), surround, true)
+	for i: int in range(11):
+		box(Vector3(ladder_x, -2.67 + i * 0.286, z), Vector3(0.063, 0.049, 0.61), ladder if i % 4 != 1 else rubbed)
+	# The observation deck stays safe. A restrained guard allows a view into the shaft.
+	var guard_x: float = hatch.position.x - 0.03
+	for i: int in range(5):
+		box(Vector3(guard_x, 0.52, hatch.position.y + i * hatch.size.y / 4.0),
+			Vector3(0.066, 1.04, 0.073), rail)
+	for height: float in [0.25, 0.59, 0.99]:
+		box(Vector3(guard_x, height, z), Vector3(0.073, 0.074, hatch.size.y + 0.11), rail)
+	var guard := StaticBody3D.new()
+	guard.name = "LadderGuard"
+	guard.position = Vector3(guard_x, 0.51, z)
+	var collider := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.15, 1.04, hatch.size.y + 0.16)
+	collider.shape = shape
+	guard.add_child(collider)
+	add_child(guard)
 
 
 func finish(tint: Color, roughness: float) -> StandardMaterial3D:

@@ -53,3 +53,7 @@ z=115        └─ drains ─────────────────�
 ```
 
 The eye is approximately y=35.49 m. The sampled crest at the roof centre is 41.49 m near event age 83.73 s, and its measured sustained mean is 33.93 m. The 40 m value is the shared reference calibration at (0, 0). See the [roof and neighbours](../reports-local/m05/14-rooftop-site-and-taller-neighbours.png).
+
+### M05.1 green corridors and roof access
+
+The local longitudinal corridors at x=−10 and +34 now carry pedestrian paths, planted spaces and cottages between the z=−370 and +470 collectors. The end collectors, coastal grid and main highway retain their road geometry. A guarded ladder shaft is on the east side of the rooftop walking area beside the stairwell.

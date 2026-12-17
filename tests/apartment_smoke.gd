@@ -83,12 +83,17 @@ func test_city_layout(apartment: Node3D) -> void:
 		and CoastalLayout.COAST_Z <= -800.0 and not covers(coast.land_footprints, Vector2(0, -920)),
 		"continuous mainland keeps the apartment and nearby streets above ordinary water")
 	var connected: bool = true
-	for x: float in [-113.0, -70.0, -30.0, -10.0, 34.0, 79.0, 114.0, 159.0]:
+	for x: float in [-113.0, -70.0, -30.0, 79.0, 114.0, 159.0]:
 		for z: int in range(-360, 460, 2):
 			connected = connected and covers(coast.street_footprints, Vector2(x, z))
 	for x: int in range(-240, 355, 2):
 		for z: float in [-370.0, 470.0]:
 			connected = connected and covers(coast.street_footprints, Vector2(x, z))
+	var replaced: bool = true
+	for x: float in CoastalLayout.RESIDENTIAL_GREENS:
+		for z: int in range(-365, 464, 2):
+			replaced = replaced and not covers(coast.street_footprints, Vector2(x, z))
+	check(replaced, "park corridors replace only the two untrafficked parallel roads")
 	var overlaps: bool = false
 	for i: int in range(coast.street_footprints.size()):
 		for j: int in range(i + 1, coast.street_footprints.size()):
