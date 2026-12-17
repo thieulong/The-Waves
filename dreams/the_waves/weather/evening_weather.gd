@@ -36,8 +36,11 @@ func configure(city: Node3D) -> void:
 
 func sync_weather() -> void:
 	var rain: float = world.ocean_state.rain
+	world.coast.rain = rain
+	world.coast.update_city_surfaces(world.ocean_state.sim_time)
 	material.set_shader_parameter("rain", rain)
 	world.rooftop.deck_material.set_shader_parameter("rain", rain)
+	world.ship.geometry.deck_finish.set_shader_parameter("rain", rain)
 	for glass: MeshInstance3D in world.glass.panes:
 		glass.material_override.set_shader_parameter("rain", rain)
 

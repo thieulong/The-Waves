@@ -188,7 +188,7 @@ func build_pause() -> void:
 func build_settings() -> void:
 	var panel: VBoxContainer = centred_column(620)
 	panel.add_child(label("Settings", 43, Color("#f5eee0")))
-	select_option(panel, "Graphics quality", "quality", ["Low", "Medium", "High"])
+	select_option(panel, "Graphics quality", "quality", ["Low", "Medium", "High", "Ultra"])
 	select_option(panel, "Window resolution", "resolution", ["Keep current size", "1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440"])
 	switch_option(panel, "Fullscreen", "fullscreen")
 	slider_option(panel, "Master volume", "volume", 0.0, 1.0, 0.01)
@@ -330,7 +330,7 @@ func load_options() -> void:
 		var saved: Variant = config.get_value("experience", key, DEFAULTS[key])
 		if typeof(saved) == typeof(DEFAULTS[key]):
 			options[key] = saved
-	options.quality = clampi(options.quality, 0, 2)
+	options.quality = clampi(options.quality, 0, 3)
 	options.resolution = clampi(options.resolution, 0, RESOLUTIONS.size() - 1)
 	options.volume = clampf(options.volume, 0.0, 1.0)
 	options.rain = clampf(options.rain, 0.0, 1.0)

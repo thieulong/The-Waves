@@ -37,6 +37,18 @@ func _ready() -> void:
 	furnish(teak, dark_teak, steel)
 
 
+func add_room_reflection() -> void:
+	var probe := ReflectionProbe.new()
+	probe.name = "StudioReflection"
+	probe.size = Vector3(6.07, 3.1, 6.07)
+	probe.position = Vector3(0, 1.47, 0)
+	probe.max_distance = 41.0
+	probe.intensity = 0.41
+	probe.box_projection = true
+	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	add_child(probe)
+
+
 func build_shell(painted: Material, ceiling: Material, navy: Material, steel: Material, teak: Material) -> void:
 	box("Carpet", Vector3(0, -0.12, 0), Vector3(6.02, 0.24, 6.02), navy, true)
 	box("Ceiling", Vector3(0, 3.10, 0), Vector3(6.34, 0.20, 6.34), ceiling, true)

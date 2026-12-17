@@ -41,8 +41,8 @@ func _ready() -> void:
 	ocean_state.default_wind = 0.68
 	ocean_state.cloud = ocean_state.default_cloud
 	ocean_state.wind = ocean_state.default_wind
-	$CloudFilteredLight.light_energy = 0.20
-	$CloudFilteredLight.light_color = Color("#b8c7de")
+	$CloudFilteredLight.light_energy = 0.31
+	$CloudFilteredLight.light_color = Color("#d1d9ea")
 	world_environment.environment.ambient_light_energy = 0.43
 	var berth: Vector2 = CoastalLayout.SHIP_CENTER
 	ocean_state.sheltered_swell = Vector4(berth.x, berth.y, 0.48, 0.0)
@@ -56,11 +56,15 @@ func _ready() -> void:
 	var environment: Environment = world_environment.environment
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_light_color = Color("#828d96")
+	environment.fog_light_color = Color("#778593")
 	environment.fog_sky_affect = 0.0
-	environment.fog_depth_begin = 112.0
-	environment.fog_depth_end = 760.0
-	environment.fog_density = 0.49
+	environment.fog_depth_begin = 140.0
+	environment.fog_depth_end = 1060.0
+	environment.fog_density = 0.41
+	environment.fog_height = -3.0
+	environment.fog_height_density = 0.014
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	environment.tonemap_exposure = 1.17
 	$CloudFilteredLight.directional_shadow_max_distance = 105.0
 	get_tree().auto_accept_quit = false
 	super._ready()
@@ -138,13 +142,28 @@ func reset_lab() -> void:
 
 func set_quality(index: int) -> void:
 	super.set_quality(index)
+	if index == 1:
+		get_viewport().scaling_3d_scale = 0.92
 	glass.set_quality(index)
 	rooftop.set_quality(index)
 	ship.set_quality(index)
 	var environment: Environment = world_environment.environment
-	environment.ssao_enabled = index == 2
-	environment.ssao_radius = 1.7
-	environment.ssao_intensity = 0.83
+	environment.ssao_enabled = index >= 2
+	environment.ssao_radius = 1.8
+	environment.ssao_intensity = 1.26 if index == 3 else 0.93
+	environment.ssil_enabled = index == 3
+	environment.ssil_radius = 2.6
+	environment.ssil_intensity = 0.54
+	environment.ssr_enabled = index == 3
+	environment.ssr_max_steps = 40
+	environment.ssr_depth_tolerance = 0.22
+	$CloudFilteredLight.directional_shadow_max_distance = [48.0, 78.0, 117.0, 148.0][index]
+	$CloudFilteredLight.directional_shadow_blend_splits = index >= 2
+	var probe: ReflectionProbe = studio.get_node_or_null("StudioReflection")
+	if index == 3 and probe == null and DisplayServer.get_name() != "headless":
+		studio.add_room_reflection()
+	elif probe != null:
+		probe.visible = index == 3
 
 
 func toggle_hud(visible_hud: bool) -> void:

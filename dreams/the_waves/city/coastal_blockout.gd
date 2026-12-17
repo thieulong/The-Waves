@@ -28,6 +28,7 @@ var visible_vehicle_count: int = 0
 var traffic_state: OceanState
 var asphalt: ShaderMaterial
 var canopy_material: ShaderMaterial
+var rain: float
 var wetness: float = 0.0
 var land_footprints: Array[Rect2] = []
 var street_footprints: Array[Rect2] = []
@@ -295,7 +296,8 @@ func update_city_surfaces(seconds: float) -> void:
 		var residual: float = 1.0 - smoothstep(traffic_state.tsunami.surge_duration + 100.0,
 			traffic_state.tsunami.surge_duration + traffic_state.tsunami.recession_duration + 80.0, age_after_arrival)
 		wetness = maxf(smoothstep(ROAD_HEIGHT - 0.2, ROAD_HEIGHT + 0.6, height), residual * 0.84)
-	asphalt.set_shader_parameter("wetness", wetness)
+	asphalt.set_shader_parameter("wetness", maxf(wetness, rain * 0.92))
+	canopy_material.set_shader_parameter("wetness", rain)
 
 
 func make_instances(count: int, label: String, shape: PrimitiveMesh = null) -> MultiMesh:

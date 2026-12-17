@@ -101,6 +101,17 @@ void fragment() {
 	float trail = fract(UV.y * (4.0 + 9.0 * seed_rain) - sim_time * (0.15 + seed_rain * 0.35) + seed_rain);
 	float rain_line = (1.0 - smoothstep(0.022, 0.076, abs(fract(UV.x * 144.0) - seed_rain)))
 		* smoothstep(0.53, 0.90, trail) * step(0.61, seed_rain) * rain * (1.0 - submersion);
+	if (quality >= 2) {
+		vec2 pane = UV * vec2(54.0, 23.0);
+		vec2 cell = floor(pane);
+		float bead_seed = cell_hash(cell + wall_seed);
+		vec2 bead_center = vec2(0.18 + 0.63 * bead_seed, 0.19 + 0.58 * cell_hash(cell - wall_seed - 1.0));
+		vec2 bead = (fract(pane) - bead_center) * vec2(1.8, 1.0);
+		float life = fract(sim_time * (0.21 + 0.29 * bead_seed) + bead_seed * 12.67);
+		float ripple = 1.0 - smoothstep(0.032, 0.098, length(bead - vec2(0.020, -0.026)));
+		float edge_highlight = ripple * smoothstep(0.05, 0.24, life) * (1.0 - smoothstep(0.73, 1.0, life));
+		rain_line += edge_highlight * smoothstep(0.71, 0.96, bead_seed) * rain * (1.0 - submersion) * 0.47;
+	}
 	bright = max(bright, rain_line * 0.56);
 	alpha += rain_line * 0.25;
 	ALBEDO = mix(glaze, vec3(0.77, 0.83, 0.80), bright);

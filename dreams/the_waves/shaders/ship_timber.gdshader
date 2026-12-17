@@ -8,6 +8,7 @@ uniform sampler2D wood_normal : hint_normal, filter_linear_mipmap_anisotropic, r
 uniform sampler2D wood_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform int boards = 0; // 1: decking, 2: hull strakes, 3: tile roof
 uniform float spray = 0.0;
+uniform float rain = 0.0;
 uniform float voyage_time = 0.0;
 varying vec3 plank_point;
 varying vec3 timber_normal;
@@ -44,6 +45,11 @@ void fragment() {
 	vec3 tone = timber.rgb * (0.48 + 1.32 * wood_value)
 		* (exposure - mark + grain * 0.044 + wide_grain * 0.035);
 	float wet_band = smoothstep(0.42, 0.82, abs(plank_point.x) / 6.5) * spray;
+	if (boards == 1) {
+		float exposed = max(smoothstep(3.9, 5.65, abs(plank_point.x)),
+			smoothstep(11.0, 14.0, abs(plank_point.z)));
+		wet_band = max(wet_band, rain * (0.15 + exposed * 0.63));
+	}
 	float runoff = sin(p.y * 8.0 - voyage_time * 7.0 + sin(p.x * 6.2));
 	ALBEDO = mix(tone, tone * 0.48 + vec3(0.019, 0.027, 0.032), wet_band);
 	ROUGHNESS = mix(mix(0.83, texture(wood_roughness, uv).r, 0.52), 0.30, wet_band);

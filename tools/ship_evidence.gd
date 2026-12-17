@@ -32,6 +32,9 @@ func run() -> void:
 	if arguments.has("--benchmark"):
 		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 		await benchmark_ship()
+	elif arguments.has("--lighting"):
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		await benchmark_lighting(output)
 	elif arguments.has("--clip"):
 		await capture_ship_walkthrough(output)
 	elif arguments.has("--environment"):
@@ -46,6 +49,34 @@ func run() -> void:
 	await lab.tree_exited
 	await process_frame
 	quit(1 if evidence_failed else 0)
+
+
+func benchmark_lighting(output: String) -> void:
+	var folder: String = output.path_join("lighting")
+	if DirAccess.make_dir_recursive_absolute(folder) != OK:
+		evidence_failed = true
+		return
+	var environment: Environment = lab.world_environment.environment
+	var viewport_rid: RID = root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
+	print("V-Sync mode: %s (0 = disabled)" % DisplayServer.window_get_vsync_mode())
+	for feature: String in ["low", "medium", "high", "ultra", "without-ssil", "without-ssr", "without-taa", "volumetric"]:
+		var tier: int = ["low", "medium", "high", "ultra"].find(feature)
+		lab.set_quality(3 if tier < 0 else tier)
+		environment.ssil_enabled = lab.quality == 3 and feature != "without-ssil"
+		environment.ssr_enabled = lab.quality == 3 and feature != "without-ssr"
+		root.use_taa = lab.quality == 3 and feature != "without-taa"
+		environment.volumetric_fog_enabled = feature == "volumetric"
+		environment.volumetric_fog_density = 0.008
+		environment.volumetric_fog_length = 170.0
+		lab.set_view(0)
+		pose(ROOM)
+		await sample_case("apartment/room", feature, viewport_rid)
+		await save_frame(folder.path_join(feature + "-room.png"))
+		lab.set_view(1)
+		world_pose(Vector3(138.0, 34.5, 96.0), Vector3(129.0, 2.4, 55.0), 69.0)
+		await sample_case("rooftop/wet-street", feature, viewport_rid)
+		await save_frame(folder.path_join(feature + "-street.png"))
 
 
 func capture_environment(output: String) -> void:

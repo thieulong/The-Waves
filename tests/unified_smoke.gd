@@ -35,21 +35,22 @@ func run() -> void:
 		"rooftop stays synchronized with the same routed event")
 	menu.show_screen(menu.Screen.PAUSE)
 	menu.open_settings(menu.Screen.PAUSE)
-	menu.change_setting(2, "quality")
+	menu.change_setting(3, "quality")
 	menu.change_setting(0.65, "rain")
 	menu.change_setting(0.0045, "sensitivity")
 	menu.change_setting(true, "reduced_motion")
 	menu.change_setting(0.42, "volume")
 	menu.options = menu.DEFAULTS.duplicate()
 	menu.load_options()
-	check(menu.options.quality == 2 and is_equal_approx(menu.options.rain, 0.65)
+	check(menu.options.quality == 3 and is_equal_approx(menu.options.rain, 0.65)
 		and is_equal_approx(menu.options.sensitivity, 0.0045) and menu.options.reduced_motion
 		and is_equal_approx(menu.options.volume, 0.42), "ordinary settings persist in the project runtime path")
 	menu.resume()
 	seek_roof(state, 150.0)
 	world.reset_lab()
 	check(state.sim_time == 0.0 and not state.tsunami.active and world.current_view == 1
-		and world.quality == 2 and is_equal_approx(state.rain, 0.65)
+		and world.quality == 3 and root.use_taa and world.world_environment.environment.ssr_enabled
+		and is_equal_approx(state.rain, 0.65)
 		and world.coast.visible_vehicle_count == world.coast.vehicle_origins.size(),
 		"reset restores water and traffic while keeping selected location and ordinary preferences")
 	menu.return_to_title()

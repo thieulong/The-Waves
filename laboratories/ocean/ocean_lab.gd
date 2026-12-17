@@ -22,7 +22,7 @@ func _ready() -> void:
 	if ocean_only:
 		%TsunamiTab.get_parent().hide()
 		panel.get_node("Rows/TitleRow/Title").text = "Ocean Laboratory"
-	for label: String in ["Low", "Medium", "High"]:
+	for label: String in ["Low", "Medium", "High", "Ultra"]:
 		quality_select.add_item(label)
 	for label: String in ["Near water", "Elevated · 18 m"]:
 		view_select.add_item(label)
@@ -100,7 +100,8 @@ func set_view(index: int) -> void:
 
 func set_quality(index: int) -> void:
 	quality = index
-	get_viewport().scaling_3d_scale = [0.70, 1.0, 1.0][index]
+	get_viewport().scaling_3d_scale = [0.70, 1.0, 1.0, 1.0][index]
+	get_viewport().use_taa = index == 3
 	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if index == 2 else Viewport.SCREEN_SPACE_AA_DISABLED
 	ocean.set_quality(index)
 	quality_select.select(index)

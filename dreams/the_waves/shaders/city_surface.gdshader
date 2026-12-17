@@ -60,16 +60,17 @@ void fragment() {
 		vec3 paving = texture(albedo_map, map_uv).rgb;
 		NORMAL = projected_normal(NORMAL, VERTEX, map_uv, texture(relief_map, map_uv).rgb, mix(0.55, 0.20, wetness));
 		float grain = dot(paving, vec3(0.30, 0.59, 0.11));
-		float patch = smoothstep(0.15, 0.85, (sin(uv.x * 0.42 + uv.y * 0.19)
+		float patch = smoothstep(0.26, 0.82, (sin(uv.x * 0.42 + uv.y * 0.19)
 			* cos(uv.y * 0.43 - uv.x * 0.15)) * 0.5 + 0.5);
-		color *= (0.65 + grain * 1.8) * (1.0 - (0.15 + patch * 0.30) * wetness);
+		float puddle = smoothstep(0.69, 0.96, patch) * smoothstep(0.17, 0.46, wetness);
+		color *= (0.65 + grain * 1.8) * (1.0 - (0.18 + patch * 0.38) * wetness);
 		float dry_roughness = mix(0.77, texture(roughness_map, map_uv).r, 0.57);
-		surface_roughness = mix(dry_roughness, mix(0.61, 0.28, patch), wetness);
+		surface_roughness = mix(mix(dry_roughness, 0.51, wetness), 0.19, puddle * 0.72);
 	} else if (finish == 2) {
 		float facing = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 4.0);
 		vec3 grey_sky = vec3(0.37, 0.46, 0.49);
 		color = mix(base * 0.72, grey_sky, 0.08 + facing * 0.43);
-		surface_roughness = 0.53;
+		surface_roughness = 0.34;
 		METALLIC = 0.027;
 		// A few warm bays supply simple interior light, aligned with the artistry.
 		EMISSION = base * smoothstep(0.025, 0.15, base.r - base.b) * 0.52;
@@ -79,7 +80,7 @@ void fragment() {
 		float distance_fade = 1.0 - smoothstep(0.35, 1.5, length(fwidth(world_point * 16.0)));
 		color *= 0.74 + crown * distance_fade * 0.26 + normal_axis.y * 0.27;
 		AO = 0.67 + normal_axis.y * 0.31;
-		surface_roughness = 0.92;
+		surface_roughness = mix(0.92, 0.64, wetness);
 	} else if (finish == 4) {
 		EMISSION = base * 0.43;
 		surface_roughness = 0.57;
