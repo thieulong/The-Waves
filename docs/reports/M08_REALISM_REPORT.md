@@ -1,6 +1,6 @@
 # M08 realism report
 
-M08 is in progress. M07 (`e75c96e`) is the accepted baseline. Capture comparisons and full play-through review are scheduled for M08.6.
+M08 uses M07 (`e75c96e`) as its accepted comparison baseline. The integrated review includes matched renders, live play and timed Metal runs.
 
 ## Geography
 
@@ -71,3 +71,25 @@ Seven CC0 recordings supply wind, roof and window rain, city traffic, rigging, s
 The mix follows wave separation, sampled displacement and velocity, retained wetness, traffic and vessel contact. Approach rumble gives way to local rushing water and then drainage. Headless and Metal unified checks verified the transitions, closed-window cutoff and rooftop exposure. The video sampler captured the actual stereo game mix at 48 kHz. Peak was −5.83 dBFS with zero clipped samples. RMS ranged from −51.98 dBFS in the ordinary apartment to −29.95 dBFS during the roof segment. Those findings are objective. The available media channel could not present audio to the reviewing model for subjective listening.
 
 - [Audio-enabled gameplay check](../../reports-local/m08/audio-check.mp4) · [Level measurements](../../reports-local/m08/audio-levels.txt) · [Asset sources](../ASSETS.md)
+
+## Integrated review
+
+The left side of each pair is the accepted M07 build, instantiated from a temporary Git archive. The right side is the integrated build, with the same camera poses and equivalent event phases. Ship images preserve the deck-local view and time relative to the local crest. Outdoor static views use the same world coordinates. M07 runs in High, its maximum preset. The later capture uses Ultra.
+
+| Subject | Matched renders |
+| --- | --- |
+| Apartment and residential district | [Interior](../../reports-local/m08/review/pairs/01-apartment.jpg) · [Opposite residences](../../reports-local/m08/review/pairs/02-residences.jpg) · [Skyline](../../reports-local/m08/review/pairs/03-skyline.jpg) |
+| Rooftop and rainy city | [Roof and neighbours](../../reports-local/m08/review/pairs/04-rooftop.jpg) · [Rainy evening](../../reports-local/m08/review/pairs/05-city-rain.jpg) |
+| Ship and river | [Sheltered deck](../../reports-local/m08/review/pairs/06-ship-interior.jpg) · [Berth](../../reports-local/m08/review/pairs/07-berth.jpg) · [River bend](../../reports-local/m08/review/pairs/14-river-bend.jpg) |
+| Open water and inundation | [Deep ocean](../../reports-local/m08/review/pairs/08-deep-water.jpg) · [Approach](../../reports-local/m08/review/pairs/09-wave-approach.jpg) · [Coast](../../reports-local/m08/review/pairs/10-coastal-impact.jpg) · [Flooded streets](../../reports-local/m08/review/pairs/11-city-inundation.jpg) |
+| Local impacts and recovery | [Apartment glass](../../reports-local/m08/review/pairs/12-glass-impact.jpg) · [Roof overflow](../../reports-local/m08/review/pairs/13-roof-overflow.jpg) · [Ship impact](../../reports-local/m08/review/pairs/15-ship-impact.jpg) · [Sustained surge](../../reports-local/m08/review/pairs/16-surge.jpg) · [Recession](../../reports-local/m08/review/pairs/17-recession.jpg) |
+
+Differences are easiest to see in the rooftop sightline, new berth, offshore swell, roof edge, glass whitewater and surf at the coast. The apartment’s overall silhouettes and lighting remain restrained. Visible city modelling is still stylised and several lightly detailed facade types repeat. The visual review identified elongated foam markings on steep faces and prompted a revision to the foam coordinates. The two reflection paths retain their screen-space limits.
+
+### Profile summary
+
+The 1080p High matrix measured 69.2–76.7 FPS and Ultra measured 55.7–75.7 FPS with some cases running near display cadence. These measurements were taken before the final foam-coordinate revision. The 900p subset with the revision held 75.5–75.7 FPS with V-Sync across High and Ultra. Sample p95 and GPU times, memory and reproduction commands are in [Performance](../PERFORMANCE.md).
+
+The final foam layout removes the dominant stretched lines in the coastal comparison. Some edge streaks remain along the vessel and local glass effect. The final 1080p V-Sync endurance run averaged 72.6 FPS in High and 62.9 FPS in Ultra, with p95 frame times of 15.62 and 18.86 ms. Each tier ran for 82 real seconds, covering a complete 4× event with observer changes. [Endurance measurements](../../reports-local/m08/review/endurance-1080p.txt)
+
+Native Desktop Computer Use on the isolated Ultra window exercised movement aboard the ship, manual trigger, pause, the perspective selector, the 8× control, cinematic view and reset. Apartment and rooftop showed the same frozen 8.3-second event. Later the ship showed 34.4 m water and 39.2 m deck at 59.1 seconds. Switching to the apartment during the flood showed the dry carpet and intact glazing over a visible waterline. Reset restored the ordinary apartment before returning to pause.

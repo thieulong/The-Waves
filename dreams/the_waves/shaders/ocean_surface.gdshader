@@ -184,7 +184,7 @@ void fragment() {
 		float transport_strength = length(transport_velocity);
 		if (transport_strength > 0.25) {
 			detail += ripple(water_world.xz, transport_velocity / transport_strength, 3.7,
-				2.7 + transport_strength) * smoothstep(0.4, 9.0, transport_strength) * 1.23;
+				3.2) * smoothstep(0.4, 9.0, transport_strength) * 0.32;
 		}
 	}
 	if (quality > 1) {
@@ -282,13 +282,19 @@ void fragment() {
 	if (within_city && stirring > 0.004) {
 		// Direction-dependent breakup and renewal. The shared velocity is a
 		// transport estimate, so no separate raster advection accumulates state.
-		vec2 shifted = water_world.xz - drift * sim_time * (1.15 + channel * 1.4);
-		vec2 current = vec2(dot(shifted, across),
-			dot(shifted, drift) - water_world.y * 1.61 * slope_foam);
-		vec2 threads = current * vec2(0.65 + channel * 0.54, 0.14);
-		float large = cloud_noise(threads + vec2(0.0, cloud_noise(current * 0.22) * 0.75));
-		float small = cloud_noise(threads * vec2(4.4, 3.1));
-		float breakup = smoothstep(0.52, 0.80, large * 0.69 + small * 0.31);
+		float age = sim_time - tsunami_timing.x;
+		vec2 shifted = water_world.xz - tsunami_direction * age * 1.42;
+		vec2 thread = shifted * vec2(0.40, 0.23);
+		thread.y -= water_world.y * 0.23;
+		float main_pattern = cloud_noise(thread);
+		float cross_pattern = cloud_noise(shifted * vec2(0.20, 0.49) - vec2(water_world.y * 0.14, 0.0));
+		float street_pattern = mix(main_pattern, cross_pattern, district.g * 0.75);
+		float reach = clamp((water_world.z - river_profile.y) / max(river_profile.z, 1.0), 0.0, 1.0);
+		float river_x = water_world.x - river_profile.x + river_profile.w * sin(PI * reach);
+		float channel_pattern = cloud_noise(vec2(river_x * 0.54, (water_world.z - age * 2.05) * 0.18));
+		vec2 breakup_pos = shifted * 0.76 + water_world.y * vec2(0.34, -0.46);
+		float fine = cloud_noise(breakup_pos) * 0.67 + cloud_noise(breakup_pos * 2.42) * 0.33;
+		float breakup = smoothstep(0.53, 0.79, mix(street_pattern, channel_pattern, channel) * 0.64 + fine * 0.36);
 		float edge = district.r * (1.0 - smoothstep(0.84, 1.0, district.r)) * 3.0;
 		float amount = stirring * (edge * 0.38 + slope_foam * 0.31 + channel * 0.23);
 		amount *= 1.0 - smoothstep(160.0, 560.0, distance_to_eye) * 0.74;

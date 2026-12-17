@@ -23,7 +23,7 @@ The player experiences anticipation, fear, fascination, comfort and tranquillity
 
 The defining sequence is:
 
-1. An ordinary, windy afternoon.
+1. An ordinary, windy evening with light rain.
 2. A massive wave becomes visible far away.
 3. The wave gradually approaches the city.
 4. The wave reaches the player's location.
@@ -37,7 +37,7 @@ The player remains protected throughout the experience.
 
 ## 4. World and artistic direction
 
-All three scenarios must eventually exist within one continuous fictional coastal city and share the same simulation state.
+All three scenarios occupy one continuous fictional coastal city and share the same simulation state.
 
 The city combines older Singapore and Hong Kong architectural influences.
 
@@ -137,7 +137,7 @@ The building remains structurally intact.
 
 ### Dream 03 — The Ship
 
-A three-masted historical wooden ship moored beyond a bend in the western river at XZ (−332, −603). Its 60 m hull has a raised stern, secured canvas and a sheltered first-person deck. The bow view leads into the curved urban channel.
+A three-masted historical wooden ship moored to the west bank beyond a bend in the western river at XZ (−396, −624). Its 60 m hull has a raised stern, secured canvas and a sheltered first-person deck. The bow view leads into the curved urban channel.
 
 The ship is not travelling offshore.
 
@@ -167,7 +167,7 @@ It must not capsize, break apart or be swept away.
 
 ## 6. Shared simulation requirements
 
-The three scenarios must eventually share:
+The three scenarios share:
 
 - The same world coordinates.
 - The same simulation clock.
@@ -186,7 +186,7 @@ Keep the development toolchain local and removable. Manage source, original asse
 
 ## Late-afternoon visual reference
 
-The default The Waves atmosphere evokes a windy coastal afternoon around 5:30 PM. Use an overcast grey-blue sky, dark cloud undersides, a soft low directional light and restrained warm highlights. The water should stay clean and translucent in shallow areas, with blue-green crests, deeper blue troughs and sparse wind-driven whitecaps.
+The default The Waves atmosphere evokes a windy coastal evening around 6 PM. Use an overcast grey-blue sky, dark cloud undersides, a soft low directional light and restrained warm highlights. The water should stay clean and translucent in shallow areas, with slate crests, darker troughs and sparse wind-driven whitecaps.
 
 ## Laboratory surge reference
 

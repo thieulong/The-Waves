@@ -98,3 +98,9 @@ Next step is M08.5. Acquire a small verified set of CC0 field recordings, replac
 Water rendering checkpoint `e819c7d` is committed. The single Soundscape now uses seven CC0 field recordings, eight derived loops and two project-authored short accents. Environment and water effects are separately controllable. Closed-glass filtering and exposure blend continuously while water, waves and hull contacts use positional audio. Old loops were removed after a reference audit. Unified transition checks passed headlessly and on Metal. The 21.13 s gameplay audio check decoded successfully with two 48 kHz channels and no clipped PCM samples. Subjective listening was unavailable to the model. Downloaded previews and transcode staging were removed after the processed versions were verified.
 
 Next step is M08.6. Capture matched M07 and current camera poses from the actual builds, profile the whole active event at High and Ultra, perform native play checks and refine obvious artifacts. M09 remains pending.
+
+## M08.6 · Integrated review
+
+Audio checkpoint `521a5dd` is committed. Seventeen M07-versus-current matched pairs cover environments and event phases. The temporary baseline tree was removed after verifying the retained captures. The review revealed stretched marks on steep faces. The revised shader uses stable world and river coordinates with separate cross-street noise. The live Ultra session verified movement, trigger, pause, shared-time switching, 8× playback, flooded glass, cinematic view and reset. Sustained 1080p runs covered one full event per tier at 4×. High averaged 72.6 FPS and Ultra 62.9 FPS.
+
+Next step is M09. Build the final title, guides and scrollable settings from current renders, then create and validate a local Apple Silicon export with the official pinned macOS template. Finish the audio-enabled walkthrough and lifecycle validation before marking the release ready for review.

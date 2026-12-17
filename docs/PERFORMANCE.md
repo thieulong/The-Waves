@@ -197,3 +197,23 @@ Apple M3 Pro, Forward+ over Metal 4.0, High, actual 1920 × 1080 framebuffer and
 Title selection to the first drawn world frame was 12.88 ms with V-Sync and 12.68 ms with it disabled. Fifteen switches during the event measured median 11.80 / 11.94 ms and maximum 45.09 / 32.90 ms respectively. Peak RSS was 439.8 / 438.5 MiB. macOS peak memory footprint was 1,020.7 / 1,019.2 MiB.
 
 M06's capped ordinary ship sample averaged 57.6 FPS, with 7.42 ms GPU median. In the comparable latest capped case it measured 75.4 FPS and 7.51 ms. Post-bend ship views are more expensive than the former straight-channel views, with capped GPU medians up to 11.65 ms versus 6.88 ms in M06. Those phases include denser riverside geometry, curved water shading and the rain presentation. The benchmark records viewport totals and cannot isolate their individual costs. The capped sampled cases clear 60 FPS. Raw logs are under `reports-local/m07/`.
+
+## M08 integrated rendering on M3 Pro
+
+Godot 4.8 Forward+ / Metal, 36 GB unified memory. Framebuffer size was read back in the benchmark, with full render scale in High and Ultra. The 1080p matrix covers the 13 stage and viewpoint combinations listed in the realism report. The 900p subset covers eight views and uses the revised foam mapping. Medians measure GPU frame work; system delivery near 75 Hz persisted in some V-Sync-disabled cases. Peak process RSS was 620 MiB in the 1080p matrix and 728 MiB in the 900p run. Both recorded zero swaps.
+
+| Resolution and preset | V-Sync status | FPS range | Highest case p95 | Highest GPU p50 |
+| --- | --- | ---: | ---: | ---: |
+| 1920 × 1080 High | Off, some samples near display cadence | 69.2–76.7 | 19.34 ms | 14.44 ms |
+| 1920 × 1080 Ultra | Off, some samples near display cadence | 55.7–75.7 | 19.86 ms | 18.04 ms |
+| 1600 × 900 High | On, 75 Hz display | 75.5–75.6 | 16.19 ms | 10.39 ms |
+| 1600 × 900 Ultra | On, 75 Hz display | 75.6–75.7 | 16.87 ms | 12.74 ms |
+
+Ultra at full 1080p with V-Sync is the review configuration. The sheltered ship with wide water coverage was the heaviest measured 1080p case. High trades the Ultra screen effects for steadier headroom. The production water runs in material shaders and the authoritative analytic sampler. The detached numerical solver adds no GPU dispatches to these frame timings. Up to 1,200 impact droplets per active emitter are visible in Ultra. [Raw 1080p log](../reports-local/m08/review/profile-1080p.txt) · [Raw 900p log](../reports-local/m08/review/profile-900p.txt)
+
+An isolated 1080p endurance run with the final foam mapping held V-Sync on and ran each tier for 82 real seconds at 4× simulation speed. The observer changed among the three locations and reached the fully receded state around 328 simulation seconds. High averaged 72.6 FPS, with 15.62 ms p95, 16.40 ms p99 and 11.95 ms median GPU time. Ultra averaged 62.9 FPS, with 18.86 ms p95, 19.86 ms p99 and 15.18 ms median GPU time. Peak RSS was 597 MiB with zero swaps. A longer thermal saturation run remains unmeasured. [Endurance log](../reports-local/m08/review/endurance-1080p.txt)
+
+```sh
+/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/realism_evidence.gd -- --endurance
+/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --disable-vsync --script res://tools/realism_evidence.gd -- --profile
+```
