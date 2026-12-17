@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmsoslevj02dt"
 path.s3tc="res://.godot/imported/Planks009_Color.jpg-e13d4f1d26566b29fe798cf899b0e656.s3tc.ctex"
+path.etc2="res://.godot/imported/Planks009_Color.jpg-e13d4f1d26566b29fe798cf899b0e656.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://dreams/the_waves/assets/pbr/Planks009_Color.jpg"
-dest_files=["res://.godot/imported/Planks009_Color.jpg-e13d4f1d26566b29fe798cf899b0e656.s3tc.ctex"]
+dest_files=["res://.godot/imported/Planks009_Color.jpg-e13d4f1d26566b29fe798cf899b0e656.s3tc.ctex", "res://.godot/imported/Planks009_Color.jpg-e13d4f1d26566b29fe798cf899b0e656.etc2.ctex"]
 
 [params]
 

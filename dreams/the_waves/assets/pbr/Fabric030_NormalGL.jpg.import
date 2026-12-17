@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b26gctbnaunls"
 path.s3tc="res://.godot/imported/Fabric030_NormalGL.jpg-b5f5318d423abd9627057a65b63c1acb.s3tc.ctex"
+path.etc2="res://.godot/imported/Fabric030_NormalGL.jpg-b5f5318d423abd9627057a65b63c1acb.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://dreams/the_waves/assets/pbr/Fabric030_NormalGL.jpg"
-dest_files=["res://.godot/imported/Fabric030_NormalGL.jpg-b5f5318d423abd9627057a65b63c1acb.s3tc.ctex"]
+dest_files=["res://.godot/imported/Fabric030_NormalGL.jpg-b5f5318d423abd9627057a65b63c1acb.s3tc.ctex", "res://.godot/imported/Fabric030_NormalGL.jpg-b5f5318d423abd9627057a65b63c1acb.etc2.ctex"]
 
 [params]
 

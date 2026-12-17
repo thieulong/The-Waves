@@ -38,7 +38,7 @@ if $full; then
 fi
 if $legacy; then targets+=("$legacy_data"); fi
 
-printf 'Removal targets and estimated allocated size:\n'
+printf 'Removal targets and estimated allocated size. The local installation includes the Godot engine and macOS export template.\n'
 for target in "${targets[@]}"; do describe_path "$target"; done
 printf 'Retained external items that this script does not manage:\n'
 describe_path "$legacy_engine"

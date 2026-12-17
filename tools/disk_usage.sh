@@ -14,7 +14,8 @@ measure 'Original dream assets' "$project_dir/dreams/the_waves/assets"
 measure 'Shared asset folder' "$project_dir/shared_assets"
 measure Engine "$local_dir/engine/Godot.app"
 measure 'Local editor data' "$local_dir/engine/editor_data"
-printf 'Additional project dependencies: none\n'
+measure 'macOS export template *' "$local_dir/engine/editor_data/export_templates/4.8.stable/macos.zip"
+printf '* Included in local editor data.\n'
 git_dir="$(git -C "$project_dir" rev-parse --absolute-git-dir)"
 measure 'Git metadata' "$git_dir"
 measure 'Godot import cache' "$project_dir/.godot"

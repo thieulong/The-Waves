@@ -17,6 +17,8 @@ var closing: bool = false
 var controls_blocked := false
 var cinematic_view := false
 var preferred_quality := 1
+var render_scale_override: float
+var allow_reflections := true
 
 
 func _enter_tree() -> void:
@@ -144,6 +146,9 @@ func set_quality(index: int) -> void:
 	super.set_quality(index)
 	if index == 1:
 		get_viewport().scaling_3d_scale = 0.92
+	if render_scale_override > 0.0:
+		get_viewport().scaling_3d_scale = render_scale_override
+	ocean.water_material.set_shader_parameter("scene_reflections", allow_reflections)
 	glass.set_quality(index)
 	rooftop.set_quality(index)
 	ship.set_quality(index)
@@ -154,7 +159,7 @@ func set_quality(index: int) -> void:
 	environment.ssil_enabled = index == 3
 	environment.ssil_radius = 2.6
 	environment.ssil_intensity = 0.54
-	environment.ssr_enabled = index == 3
+	environment.ssr_enabled = index == 3 and allow_reflections
 	environment.ssr_max_steps = 40
 	environment.ssr_depth_tolerance = 0.22
 	$CloudFilteredLight.directional_shadow_max_distance = [48.0, 78.0, 117.0, 148.0][index]

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bu5eap681oa7x"
 path.s3tc="res://.godot/imported/Asphalt012_Roughness.jpg-06029139ec0366ecb312610424bfc479.s3tc.ctex"
+path.etc2="res://.godot/imported/Asphalt012_Roughness.jpg-06029139ec0366ecb312610424bfc479.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://dreams/the_waves/assets/pbr/Asphalt012_Roughness.jpg"
-dest_files=["res://.godot/imported/Asphalt012_Roughness.jpg-06029139ec0366ecb312610424bfc479.s3tc.ctex"]
+dest_files=["res://.godot/imported/Asphalt012_Roughness.jpg-06029139ec0366ecb312610424bfc479.s3tc.ctex", "res://.godot/imported/Asphalt012_Roughness.jpg-06029139ec0366ecb312610424bfc479.etc2.ctex"]
 
 [params]
 

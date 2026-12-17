@@ -31,7 +31,7 @@ Settings persist in `user://settings.cfg`, under Dream-Simulator’s existing pr
 
 - [Main menu, settings, pause and matching shared-state screenshots](../../reports-local/m07)
 - [City and rooftop changes, curved river, vessel and local crest](../../reports-local/m06_1)
-- [Current 32-second walkthrough](../../reports-local/m07/the-waves-walkthrough.mp4)
+- [Current release walkthrough](../../reports-local/m09/the-waves-gameplay.mp4). The historical 32-second M07 clip was superseded by the audio-enabled release capture.
 
 The 800 × 450 H.264 clip is silent and 2,450,170 bytes. The ordinary ship and berth open the video. The approach from 00:06 to 00:13 is about 6.4×. Exterior rise and lateral hull impact run at **1× from 00:13 to 00:22**. The clip cuts to sustained surge and uses the live selector to show all three locations at 1×. Recession after 00:27 runs at 38.2×. Camera framing is authored for evidence.
 

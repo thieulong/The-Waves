@@ -70,7 +70,7 @@ Seven CC0 recordings supply wind, roof and window rain, city traffic, rigging, s
 
 The mix follows wave separation, sampled displacement and velocity, retained wetness, traffic and vessel contact. Approach rumble gives way to local rushing water and then drainage. Headless and Metal unified checks verified the transitions, closed-window cutoff and rooftop exposure. The video sampler captured the actual stereo game mix at 48 kHz. Peak was −5.83 dBFS with zero clipped samples. RMS ranged from −51.98 dBFS in the ordinary apartment to −29.95 dBFS during the roof segment. Those findings are objective. The available media channel could not present audio to the reviewing model for subjective listening.
 
-- [Audio-enabled gameplay check](../../reports-local/m08/audio-check.mp4) · [Level measurements](../../reports-local/m08/audio-levels.txt) · [Asset sources](../ASSETS.md)
+- [Release gameplay with in-game audio](../../reports-local/m09/the-waves-gameplay.mp4) · [Level measurements](../../reports-local/m08/audio-levels.txt) · [Asset sources](../ASSETS.md)
 
 ## Integrated review
 

@@ -90,3 +90,7 @@ Each source listing identifies the recording as CC0 1.0. Attribution is optional
 | `runoff.wav` | [Small Boat Wake on River lapping under Wooden Boardwalk, Alex_hears_things](https://freesound.org/people/Alex_hears_things/sounds/758858/) | 19 s offset, 42 s mono cut, 2 s wrap. Runoff and hull contact | 2,496,576 / 3,528,078 / 714,308 |
 
 The project’s synthesised soft impact and short timber creak remain as event accents. The older wind, water, rain, traffic and hull loops are recoverable from the M07 Git tree.
+
+## M09 · Interface and application icon
+
+The title and three location cards in `dreams/the_waves/ui/previews/` use project-rendered The Waves imagery. The application icon in `dreams/the_waves/ui/the-waves-icon.png` is project-authored artwork. Both are included with the local release. The Godot runtime license and third-party copyright notices ship as readable app resources. [Godot licence](GODOT_LICENSE.txt) · [Godot copyright notices](GODOT_COPYRIGHT.txt)

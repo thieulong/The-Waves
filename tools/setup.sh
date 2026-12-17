@@ -7,6 +7,11 @@ archive_url='https://downloads.godotengine.org/?flavor=stable&platform=macos.arm
 archive_sha='dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a'
 engine="$local_dir/engine/Godot.app"
 
+if [[ "$#" == 1 && "$1" == "--with-export-template" ]]; then
+    "$project_dir/tools/setup.sh"
+    exec "$project_dir/tools/setup_macos_template.sh"
+fi
+
 verify_engine() {
     [[ -d "$1" && ! -L "$1" ]] || return 1
     codesign --verify --deep --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "6K46PWY5DM" and identifier "org.godotengine.godot"' "$1" &&
@@ -43,7 +48,7 @@ elif [[ "$#" == 0 ]]; then
     [[ "${actual_sha%% *}" == "$archive_sha" ]] || { printf 'Godot archive checksum mismatch.\n' >&2; exit 1; }
     ditto -x -k "$stage/godot.zip" "$stage"
 else
-    printf 'Usage: %s [--reuse-m00]\n' "$0" >&2
+    printf 'Usage: %s [--reuse-m00 | --with-export-template]\n' "$0" >&2
     exit 2
 fi
 verify_engine "$stage/Godot.app" || { printf 'Staged Godot failed integrity or version check.\n' >&2; exit 1; }

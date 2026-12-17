@@ -11,6 +11,7 @@ uniform vec4 city_bounds;
 uniform float wind = 0.55;
 uniform float clarity = 0.72;
 uniform int quality = 1;
+uniform bool scene_reflections = true;
 uniform bool diagnostic_height = false;
 uniform bool diagnostic_flow = false;
 uniform bool dry_room_enabled = false;
@@ -210,7 +211,7 @@ void fragment() {
 		horizon_color() * 0.68, roughness * 1.6);
 	float facing = max(dot(normal, direction_to_eye), 0.0);
 	float fresnel = 0.0204 + 0.9796 * pow(1.0 - facing, 5.0);
-	if (quality >= 3 && distance_to_eye < 68.0 && fresnel > 0.08 && slope_foam < 0.08) {
+	if (quality >= 3 && scene_reflections && distance_to_eye < 68.0 && fresnel > 0.08 && slope_foam < 0.08) {
 		vec3 trace = trace_wet_reflection(VERTEX, normalize((VIEW_MATRIX * vec4(reflected, 0.0)).xyz),
 			PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 		if (trace.z > 0.0) {

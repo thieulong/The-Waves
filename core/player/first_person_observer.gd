@@ -10,10 +10,13 @@ extends CharacterBody3D
 var spawn_transform: Transform3D
 var spawn_pitch: float
 var floating_deck: Node3D
+var reduce_camera_motion: bool
+var eye_level: float
 
 func _ready() -> void:
 	spawn_transform = global_transform
 	spawn_pitch = camera.rotation.x
+	eye_level = camera.position.y
 
 
 func _notification(what: int) -> void:
@@ -39,6 +42,11 @@ func look_by(rotation_delta: Vector2) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not camera.top_level:
+		var correction: float = 0.0
+		if reduce_camera_motion and floating_deck != null:
+			correction = clampf(-floating_deck.lift_speed * 0.017, -0.09, 0.09)
+		camera.position.y = lerpf(camera.position.y, eye_level + correction, 1.0 - exp(-delta * 10.0))
 	var movement: Vector2 = Vector2.ZERO
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		movement = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -71,6 +79,8 @@ func walk_on_deck(direction: Vector3) -> void:
 
 func reset_observer() -> void:
 	global_transform = spawn_transform
+	if not camera.top_level:
+		camera.position.y = eye_level
 	camera.rotation.x = spawn_pitch
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()

@@ -1,29 +1,41 @@
 extends CanvasLayer
 
-enum Screen { GAME, TITLE, PAUSE, SETTINGS }
+enum Screen { GAME, TITLE, PAUSE, SETTINGS, LOCATIONS, GUIDE, ABOUT }
 
 const SETTINGS_PATH := "user://settings.cfg"
+const HERO := preload("res://dreams/the_waves/ui/previews/title-coast.jpg")
 const PREVIEWS := [
 	preload("res://dreams/the_waves/ui/previews/apartment.jpg"),
 	preload("res://dreams/the_waves/ui/previews/rooftop.jpg"),
 	preload("res://dreams/the_waves/ui/previews/ship.jpg"),
 ]
 const LOCATIONS := ["The Apartment", "The Rooftop", "The Ship"]
-const DETAILS := ["Level 11 · Residential district", "Weathered deck · Above the city", "Timber pavilion · Western river"]
+const DETAILS := ["Watch through three walls of glass from a studio on level 11.",
+	"Stand above the old neighbourhood on a rain-worn concrete deck.",
+	"Watch the bend from beneath the pavilion of a moored wooden tall ship."]
 const RESOLUTIONS := [Vector2i.ZERO, Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
-const DEFAULTS := {"quality": 1, "resolution": 0, "fullscreen": false, "volume": 0.80,
+const FPS_LIMITS := [0, 30, 45, 60, 90, 120]
+const EVENT_DELAY := [0.0, 15.0, 30.0, 60.0]
+const RENDER_SCALES := [0.0, 0.60, 0.75, 0.85, 1.0, 1.15, 1.25]
+const DEFAULTS := {"quality": 3, "resolution": 0, "fullscreen": false, "volume": 0.80,
 	"environment_volume": 0.84, "effects_volume": 0.86,
-	"sensitivity": 0.0025, "rain": 0.38, "reduced_motion": false}
+	"sensitivity": 0.0025, "rain": 0.38, "reduced_motion": false, "fov": 70.0,
+	"vsync": true, "fps_limit": 0, "render_scale": 0, "reflections": true, "event_delay": 0, "guide_seen": false}
 
 var options: Dictionary = DEFAULTS.duplicate()
 var settings_path := SETTINGS_PATH
 var screen: int = Screen.GAME
 var settings_parent: int = Screen.TITLE
+var guide_parent: int = Screen.TITLE
 var world: Node3D
 var root: Control
 var shade: ColorRect
 var content: MarginContainer
 var ui_theme: Theme
+var hero: TextureRect
+var transition: ColorRect
+var transition_animation: Tween
+var hint: PanelContainer
 var paused_before_menu: bool = false
 var cinematic: bool = false
 
@@ -43,6 +55,13 @@ func initialize() -> void:
 	root.theme = ui_theme
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hero = TextureRect.new()
+	hero.texture = HERO
+	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hero)
+	hero.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade = ColorRect.new()
 	shade.color = Color("#0b141cde")
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -55,14 +74,39 @@ func initialize() -> void:
 		content.add_theme_constant_override("margin_" + side, 65)
 	for side: String in ["top", "bottom"]:
 		content.add_theme_constant_override("margin_" + side, 44)
+	create_first_hint()
+	transition = ColorRect.new()
+	transition.color = Color("#071219")
+	transition.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(transition)
+	transition.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	transition.hide()
 	load_options()
 	apply_options(not OS.get_cmdline_args().has("--resolution") and not OS.get_cmdline_args().has("--fullscreen"))
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	show_screen(Screen.GAME if args.has("--ship") or args.has("--rooftop") or args.has("--apartment") else Screen.TITLE)
+	fade_in(0.36)
+
+
+func _process(_delta: float) -> void:
+	if root == null or screen != Screen.GAME or options.event_delay == 0:
+		return
+	var state: OceanState = world.ocean_state
+	if not state.paused and not state.tsunami.active and state.sim_time >= EVENT_DELAY[options.event_delay]:
+		state.trigger_tsunami()
 
 
 func _input(event: InputEvent) -> void:
 	if root == null:
+		return
+	if screen == Screen.GAME and hint.visible and event is InputEventKey and event.pressed and event.keycode == KEY_ENTER:
+		dismiss_first_hint()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1 and screen == Screen.GAME:
+		paused_before_menu = world.ocean_state.paused
+		open_guide(Screen.PAUSE)
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("cinematic_view") and screen == Screen.GAME:
 		cinematic = not cinematic
@@ -70,12 +114,15 @@ func _input(event: InputEvent) -> void:
 		if cinematic:
 			world.panel.hide()
 			world.toggle_hud(false)
+			hint.hide()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("release_mouse"):
 		get_viewport().set_input_as_handled()
 		match screen:
 			Screen.SETTINGS: show_screen(settings_parent)
 			Screen.PAUSE: resume()
+			Screen.GUIDE: show_screen(guide_parent)
+			Screen.LOCATIONS, Screen.ABOUT: show_screen(Screen.TITLE)
 			Screen.GAME:
 				if world.panel.visible:
 					world.panel.hide()
@@ -89,6 +136,11 @@ func _input(event: InputEvent) -> void:
 func show_screen(next: int) -> void:
 	screen = next
 	root.visible = screen != Screen.GAME
+	hint.hide()
+	hero.visible = screen in [Screen.TITLE, Screen.LOCATIONS, Screen.ABOUT] or (
+		screen == Screen.SETTINGS and settings_parent == Screen.TITLE) or (
+		screen == Screen.GUIDE and guide_parent == Screen.TITLE)
+	shade.color = Color("#07121e72") if screen == Screen.TITLE else Color("#08131bed")
 	world.controls_blocked = root.visible
 	world.observer.set_physics_process(not root.visible)
 	world.observer.set_process_unhandled_input(not root.visible)
@@ -105,6 +157,9 @@ func show_screen(next: int) -> void:
 		Screen.TITLE: build_title()
 		Screen.PAUSE: build_pause()
 		Screen.SETTINGS: build_settings()
+		Screen.LOCATIONS: build_locations()
+		Screen.GUIDE: build_guide()
+		Screen.ABOUT: build_about()
 
 
 func start_location(index: int) -> void:
@@ -120,6 +175,8 @@ func start_location(index: int) -> void:
 	world.ocean_state.paused = false
 	world.sync_event_ui()
 	show_screen(Screen.GAME)
+	hint.visible = not options.guide_seen
+	fade_in(0.45)
 
 
 func resume() -> void:
@@ -133,6 +190,56 @@ func open_settings(parent: int) -> void:
 	show_screen(Screen.SETTINGS)
 
 
+func open_guide(parent: int) -> void:
+	guide_parent = parent
+	show_screen(Screen.GUIDE)
+
+
+func fade_in(duration: float) -> void:
+	if transition_animation != null and transition_animation.is_running():
+		transition_animation.kill()
+	transition.show()
+	transition.modulate.a = 1.0
+	transition_animation = create_tween()
+	transition_animation.tween_property(transition, "modulate:a", 0.0, duration)
+	transition_animation.tween_callback(transition.hide)
+
+
+func create_first_hint() -> void:
+	hint = PanelContainer.new()
+	hint.theme = ui_theme
+	var inset := StyleBoxFlat.new()
+	inset.bg_color = Color("#091720ed")
+	inset.border_color = Color("#6e8c96")
+	inset.set_border_width_all(1)
+	inset.set_corner_radius_all(6)
+	inset.content_margin_left = 16
+	inset.content_margin_right = 16
+	inset.content_margin_top = 13
+	inset.content_margin_bottom = 13
+	hint.add_theme_stylebox_override("panel", inset)
+	add_child(hint)
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	hint.offset_left = 34
+	hint.offset_bottom = -30
+	hint.offset_top = -142
+	var instructions := column()
+	instructions.add_theme_constant_override("separation", 6)
+	hint.add_child(instructions)
+	instructions.add_child(label("Click to look around. WASD moves.", 19, Color("#f1eee7")))
+	instructions.add_child(label("T starts the wave. V changes perspective. F1 shows all controls.", 15, Color("#b5c7ce")))
+	var dismiss := button("Dismiss  ·  Enter", dismiss_first_hint)
+	dismiss.custom_minimum_size.y = 32
+	instructions.add_child(dismiss)
+	hint.hide()
+
+
+func dismiss_first_hint() -> void:
+	hint.hide()
+	options.guide_seen = true
+	save_options()
+
+
 func return_to_title() -> void:
 	world.toggle_hud(false)
 	world.set_view(0)
@@ -141,36 +248,90 @@ func return_to_title() -> void:
 
 
 func build_title() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 62)
-	content.add_child(row)
+	var layout := HBoxContainer.new()
+	content.add_child(layout)
 	var left := column()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_stretch_ratio = 0.80
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(left)
-	left.add_child(label("Dream-Simulator", 18, Color("#a4bbc7")))
-	var title: Label = label("The Waves", 66, Color("#f5eee0"))
+	left.custom_minimum_size.x = 488.0
+	layout.add_child(left)
+	left.add_child(label("Dream-Simulator", 20, Color("#c1d3d8")))
+	var title: Label = label("The Waves", 86, Color("#f8f3e7"))
 	var serif := SystemFont.new()
 	serif.font_names = ["Georgia", "Times New Roman"]
 	title.add_theme_font_override("font", serif)
 	left.add_child(title)
-	left.add_child(label("Three places on the same coast.", 19, Color("#c4cdd0")))
-	var options_row := HBoxContainer.new()
-	options_row.add_theme_constant_override("separation", 12)
-	left.add_child(options_row)
-	options_row.add_child(button("Settings", open_settings.bind(Screen.TITLE)))
-	options_row.add_child(button("Quit", world.quit_session))
-	var locations := column()
-	locations.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	locations.size_flags_stretch_ratio = 1.20
-	locations.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(locations)
+	left.add_child(label("A coastal dream in three perspectives.", 20, Color("#d4e2e5")))
+	var actions := column()
+	actions.alignment = BoxContainer.ALIGNMENT_BEGIN
+	actions.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	actions.custom_minimum_size.x = 260
+	left.add_child(actions)
+	var enter := button("Enter a dream", show_screen.bind(Screen.LOCATIONS))
+	enter.custom_minimum_size.y = 51
+	actions.add_child(enter)
+	actions.add_child(button("Settings", open_settings.bind(Screen.TITLE)))
+	actions.add_child(button("How to Play", open_guide.bind(Screen.TITLE)))
+	actions.add_child(button("About", show_screen.bind(Screen.ABOUT)))
+	actions.add_child(button("Quit", world.quit_session))
+	enter.grab_focus()
+
+
+func build_locations() -> void:
+	var panel := column()
+	panel.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_child(panel)
+	panel.add_child(label("Enter a dream", 48, Color("#f5eee0")))
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 19)
+	panel.add_child(cards)
 	for index: int in range(LOCATIONS.size()):
 		var card: Button = location_card(index)
-		locations.add_child(card)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cards.add_child(card)
 		if index == 0:
 			card.grab_focus()
+	var back := button("Back", show_screen.bind(Screen.TITLE))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	panel.add_child(back)
+
+
+func build_guide() -> void:
+	var panel := centred_column(640)
+	panel.add_child(label("How to Play", 46, Color("#f5eee0")))
+	for instruction: Array in [
+		["WASD", "Walk"],
+		["Mouse or arrow keys", "Look around after clicking inside the scene"],
+		["T", "Start the wave"],
+		["V", "Switch perspectives and keep the current event"],
+		["P  /  R", "Pause or resume  /  restart the current scene"],
+		["C  /  H", "Cinematic view  /  development HUD"],
+		["Tab", "Advanced simulation controls"],
+		["Escape", "Release the pointer or open pause"],
+	]:
+		var row := HBoxContainer.new()
+		var key := label(instruction[0], 17, Color("#a7c3cf"))
+		key.custom_minimum_size.x = 198
+		row.add_child(key)
+		row.add_child(label(instruction[1], 17, Color("#e0ebef")))
+		panel.add_child(row)
+	var back := button("Back", show_screen.bind(guide_parent))
+	panel.add_child(back)
+	back.grab_focus()
+
+
+func build_about() -> void:
+	var panel := centred_column(605)
+	panel.add_child(label("About The Waves", 44, Color("#f5eee0")))
+	var description := label("The first dream in Dream-Simulator. Watch an enormous wave approach a fictional coastal city from three protected first-person perspectives.", 20, Color("#d2e0e4"))
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(description)
+	panel.add_child(label("Made for Apple Silicon  ·  Version %s" % ProjectSettings.get_setting("application/config/version", "1.0.0"), 16, Color("#a7c3cf")))
+	var credit := label("Surface materials by ambientCG. Field recordings from Freesound. Asset credits accompany the project.", 16, Color("#a7c3cf"))
+	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(credit)
+	var back := button("Back", show_screen.bind(Screen.TITLE))
+	panel.add_child(back)
+	back.grab_focus()
 
 
 func build_pause() -> void:
@@ -181,31 +342,62 @@ func build_pause() -> void:
 	for index: int in range(LOCATIONS.size()):
 		panel.add_child(button(LOCATIONS[index] + ("  ·  Current" if world.current_view == index else ""),
 			start_location.bind(index)))
+	panel.add_child(button("Restart this session", restart_current))
 	panel.add_child(button("Settings", open_settings.bind(Screen.PAUSE)))
+	panel.add_child(button("How to Play", open_guide.bind(Screen.PAUSE)))
 	panel.add_child(button("Main menu", return_to_title))
 	resume_button.grab_focus()
 
 
+func restart_current() -> void:
+	world.reset_lab()
+	paused_before_menu = false
+	resume()
+	fade_in(0.36)
+
+
 func build_settings() -> void:
-	var panel: VBoxContainer = centred_column(620)
-	panel.add_child(label("Settings", 43, Color("#f5eee0")))
-	select_option(panel, "Graphics quality", "quality", ["Low", "Medium", "High", "Ultra"])
-	select_option(panel, "Window resolution", "resolution", ["Keep current size", "1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440"])
+	var layout: VBoxContainer = centred_column(687)
+	layout.add_child(label("Settings", 43, Color("#f5eee0")))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.y = 460
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(scroll)
+	var panel := column()
+	panel.add_theme_constant_override("separation", 8)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(panel)
+	panel.add_child(label("Display and graphics", 21, Color("#b4cfd6")))
+	var first: OptionButton = select_option(panel, "Graphics quality", "quality", ["Low", "Medium", "High", "Ultra"])
+	select_option(panel, "Window resolution", "resolution", ["Current size", "1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440"])
 	switch_option(panel, "Fullscreen", "fullscreen")
+	switch_option(panel, "V-Sync", "vsync")
+	select_option(panel, "FPS limit", "fps_limit", ["Unlimited", "30 FPS", "45 FPS", "60 FPS", "90 FPS", "120 FPS"])
+	select_option(panel, "Rendering scale", "render_scale", ["Use quality preset", "60%", "75%", "85%", "100%", "115%", "125%"])
+	switch_option(panel, "Ultra scene reflections", "reflections")
+	panel.add_child(label("Sound", 21, Color("#b4cfd6")))
 	slider_option(panel, "Master volume", "volume", 0.0, 1.0, 0.01)
 	slider_option(panel, "Environment volume", "environment_volume", 0.0, 1.0, 0.01)
 	slider_option(panel, "Water and effects", "effects_volume", 0.0, 1.0, 0.01)
+	panel.add_child(label("Observation", 21, Color("#b4cfd6")))
 	slider_option(panel, "Mouse sensitivity", "sensitivity", 0.0005, 0.008, 0.0001)
+	slider_option(panel, "Field of view", "fov", 55.0, 95.0, 1.0)
 	slider_option(panel, "Rain intensity", "rain", 0.0, 1.0, 0.01)
-	switch_option(panel, "Reduced rain motion", "reduced_motion")
+	switch_option(panel, "Reduce camera and rain motion", "reduced_motion")
+	select_option(panel, "Start the wave", "event_delay", ["Manually with T", "After 15 seconds", "After 30 seconds", "After 60 seconds"])
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 16)
+	layout.add_child(actions)
 	var back := button("Back", show_screen.bind(settings_parent))
-	panel.add_child(back)
-	back.grab_focus()
+	actions.add_child(back)
+	actions.add_child(button("Restore defaults", restore_defaults))
+	first.grab_focus()
 
 
 func location_card(index: int) -> Button:
 	var card := button("", start_location.bind(index))
-	card.custom_minimum_size.y = 108.0
+	card.custom_minimum_size = Vector2(252.0, 325.0)
 	card.tooltip_text = LOCATIONS[index]
 	var margin := MarginContainer.new()
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -213,15 +405,15 @@ func location_card(index: int) -> Button:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
-	var row := HBoxContainer.new()
+	var row := VBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 20)
+	row.add_theme_constant_override("separation", 13)
 	margin.add_child(row)
 	var thumb := TextureRect.new()
 	thumb.texture = PREVIEWS[index]
 	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	thumb.custom_minimum_size = Vector2(164, 82)
+	thumb.custom_minimum_size = Vector2(210, 197)
 	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(thumb)
 	var copy := column()
@@ -229,8 +421,10 @@ func location_card(index: int) -> Button:
 	copy.alignment = BoxContainer.ALIGNMENT_CENTER
 	copy.add_theme_constant_override("separation", 4)
 	row.add_child(copy)
-	copy.add_child(label(LOCATIONS[index], 25, Color("#f0ebdd")))
-	copy.add_child(label(DETAILS[index], 15, Color("#adc0c9")))
+	copy.add_child(label(LOCATIONS[index], 26, Color("#f0ebdd")))
+	var summary := label(DETAILS[index], 16, Color("#adc0c9"))
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	copy.add_child(summary)
 	return card
 
 
@@ -277,7 +471,7 @@ func setting_row(parent: VBoxContainer, title: String) -> HBoxContainer:
 	return row
 
 
-func select_option(parent: VBoxContainer, title: String, key: String, items: Array) -> void:
+func select_option(parent: VBoxContainer, title: String, key: String, items: Array) -> OptionButton:
 	var row := setting_row(parent, title)
 	var picker := OptionButton.new()
 	picker.custom_minimum_size.x = 230.0
@@ -286,6 +480,7 @@ func select_option(parent: VBoxContainer, title: String, key: String, items: Arr
 	picker.select(options[key])
 	picker.item_selected.connect(change_setting.bind(key))
 	row.add_child(picker)
+	return picker
 
 
 func slider_option(parent: VBoxContainer, title: String, key: String, low: float, high: float, step: float) -> void:
@@ -308,7 +503,11 @@ func slider_option(parent: VBoxContainer, title: String, key: String, low: float
 
 
 func setting_text(key: String, value: float) -> String:
-	return "%.4f" % value if key == "sensitivity" else "%d%%" % roundi(value * 100.0)
+	if key == "sensitivity":
+		return "%.4f" % value
+	if key == "fov":
+		return "%d°" % roundi(value)
+	return "%d%%" % roundi(value * 100.0)
 
 
 func switch_option(parent: VBoxContainer, title: String, key: String) -> void:
@@ -323,6 +522,15 @@ func change_setting(value: Variant, key: String) -> void:
 	options[key] = value
 	apply_options(key == "fullscreen" or key == "resolution")
 	save_options()
+
+
+func restore_defaults() -> void:
+	var guide_seen: bool = options.guide_seen
+	options = DEFAULTS.duplicate()
+	options.guide_seen = guide_seen
+	apply_options(true)
+	save_options()
+	show_screen(Screen.SETTINGS)
 
 
 func load_options() -> void:
@@ -340,23 +548,37 @@ func load_options() -> void:
 	options.effects_volume = clampf(options.effects_volume, 0.0, 1.0)
 	options.rain = clampf(options.rain, 0.0, 1.0)
 	options.sensitivity = clampf(options.sensitivity, 0.0005, 0.008)
+	options.fov = clampf(options.fov, 55.0, 95.0)
+	options.fps_limit = clampi(options.fps_limit, 0, FPS_LIMITS.size() - 1)
+	options.render_scale = clampi(options.render_scale, 0, RENDER_SCALES.size() - 1)
+	options.event_delay = clampi(options.event_delay, 0, EVENT_DELAY.size() - 1)
 
 
 func save_options() -> void:
 	var config := ConfigFile.new()
 	for key: String in options:
 		config.set_value("experience", key, options[key])
-	var result: Error = config.save(settings_path)
+	var pending: String = settings_path + ".pending"
+	var result: Error = config.save(pending)
+	if result == OK:
+		result = DirAccess.rename_absolute(ProjectSettings.globalize_path(pending), ProjectSettings.globalize_path(settings_path))
 	if result != OK:
 		push_warning("Could not save The Waves settings: %s" % error_string(result))
 
 
 func apply_options(apply_display: bool) -> void:
+	world.render_scale_override = RENDER_SCALES[options.render_scale]
+	world.allow_reflections = options.reflections
 	world.preferred_quality = options.quality
 	world.set_quality(options.quality)
 	world.set_rain(options.rain)
 	world.observer.mouse_sensitivity = options.sensitivity
+	world.observer.camera.fov = options.fov
+	world.observer.reduce_camera_motion = options.reduced_motion
 	world.weather.reduced_motion = options.reduced_motion
+	Engine.max_fps = FPS_LIMITS[options.fps_limit]
+	if DisplayServer.get_name() != "headless" and not OS.get_cmdline_args().has("--disable-vsync"):
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if options.vsync else DisplayServer.VSYNC_DISABLED)
 	set_bus_level(&"Master", options.volume)
 	set_bus_level(&"Environment", options.environment_volume)
 	set_bus_level(&"Water Effects", options.effects_volume)

@@ -2,9 +2,11 @@
 
 The Waves is a first-person dream about watching an enormous wave from a protected place. Choose The Apartment, The Rooftop or The Ship from the title menu. All three share a rainy coastal city inspired by Singapore and Hong Kong.
 
-## Launch on macOS
+## Play on Apple Silicon
 
-Double-click **Launch Dream Simulator.command** in Finder. From the repository folder in Terminal:
+Open [Dream-Simulator.app](exports/Dream-Simulator.app) in Finder. Choose **Enter a dream** and select a location. The local build is ad-hoc signed and is intended for this Mac. Distribution of downloaded copies requires separate Developer ID signing and notarization. [Godot macOS running guide](https://docs.godotengine.org/en/4.8/tutorials/export/running_on_macos.html)
+
+For the source build, double-click **Launch Dream Simulator.command** or run:
 
 ```sh
 ./'Launch Dream Simulator.command'
@@ -25,11 +27,14 @@ A fresh Apple Silicon checkout needs `./tools/setup.sh` once to install the veri
 | R | Restore the selected location’s spawn, clock and default settings |
 | Tab | Show or hide the Ocean and Tsunami development controls |
 | H | Show or hide the status HUD |
+| F1 | Open the control guide |
 | Command-Q | Quit |
 
 From the spawn beside the bed, the front windows face the residential blocks. The highway runs between the host building and the opposite towers and continues inland to the right. Turn left for the layered harbour skyline, bridge and incoming wave. The western river runs through the older shophouse district into the harbour. The default crest reaches the reference point roughly 80 simulation seconds after triggering. Use the Tsunami tab's **8×** setting to preview the approach and **1×** for glass or rooftop contact. **Reset event** keeps your parameters. **R** restores the shared defaults and respawns at the selected location.
 
-The rooftop is a 33.89 m residential deck. The tall ship is moored around the bend in the western river. Press **V**, use the Pause menu or select **Observation point** under **Tab** to switch during the event. To bypass the title menu, use:
+The rooftop is a 33.89 m residential deck. The tall ship is moored to the west bank around the bend in the western river. Press **V**, use the Pause menu or select **Observation point** under **Tab** to switch during the event. The Settings menu keeps graphics, audio and interface preferences between launches. Use **Start the wave** to select an automatic delay if desired. Manual triggering is the default.
+
+To bypass the title menu in the source build, use:
 
 ```sh
 ./'Launch Dream Simulator.command' --apartment
@@ -51,4 +56,16 @@ The near-water and elevated platforms are development viewpoints for the shared 
 
 The positional Godot scene launch remains available, including `res://laboratories/ocean/ocean_lab.tscn` and `res://laboratories/foundation/foundation.tscn`. Use `./tools/test_apartment.sh --graphical` for The Apartment. The separate `test_tsunami.sh`, `test_ocean.sh` and `test_foundation.sh` runners retain their graphical and headless suites.
 
-[M07 unified experience](docs/reports/M07_UNIFIED_EXPERIENCE_REPORT.md) · [M06.1 final environment](docs/reports/M06_1_FINAL_ENVIRONMENT_REFINEMENT_REPORT.md) · [M06 ship report](docs/reports/M06_SHIP_REPORT.md) · [M05.1 environment report](docs/reports/M05_1_ENVIRONMENT_REFINEMENT_REPORT.md) · [M05 rooftop report](docs/reports/M05_ROOFTOP_REPORT.md) · [M04.1 city correction](docs/reports/M04_1_CITY_REFINEMENT_REPORT.md) · [M04 city report](docs/reports/M04_CITY_REPORT.md) · [M03.1 apartment refinement](docs/reports/M03_1_APARTMENT_REFINEMENT_REPORT.md) · [Shared world layout](docs/WORLD_LAYOUT.md) · [Game design](docs/GAME_DESIGN.md) · [Dependency register](docs/DEPENDENCIES.md)
+## Build or remove the local release
+
+```sh
+./tools/setup.sh --with-export-template
+./tools/export_macos.sh
+./tools/disk_usage.sh
+./tools/clean.sh
+./tools/uninstall.sh --include-runtime-data
+```
+
+Use `./tools/export_macos.sh --replace` to rebuild an existing local app. Clean and uninstall default to previews. Apply explicitly after closing the game and keeping any desired local captures. The source launcher and exported application use the same project-specific preference directory.
+
+[M09 final release report](docs/reports/M09_FINAL_RELEASE_REPORT.md) · [M08 realism and matched renders](docs/reports/M08_REALISM_REPORT.md) · [Shared world layout](docs/WORLD_LAYOUT.md) · [Game design](docs/GAME_DESIGN.md) · [Dependency register](docs/DEPENDENCIES.md)

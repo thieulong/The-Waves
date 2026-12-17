@@ -103,4 +103,8 @@ Next step is M08.6. Capture matched M07 and current camera poses from the actual
 
 Audio checkpoint `521a5dd` is committed. Seventeen M07-versus-current matched pairs cover environments and event phases. The temporary baseline tree was removed after verifying the retained captures. The review revealed stretched marks on steep faces. The revised shader uses stable world and river coordinates with separate cross-street noise. The live Ultra session verified movement, trigger, pause, shared-time switching, 8× playback, flooded glass, cinematic view and reset. Sustained 1080p runs covered one full event per tier at 4×. High averaged 72.6 FPS and Ultra 62.9 FPS.
 
-Next step is M09. Build the final title, guides and scrollable settings from current renders, then create and validate a local Apple Silicon export with the official pinned macOS template. Finish the audio-enabled walkthrough and lifecycle validation before marking the release ready for review.
+## M09 · Local release complete
+
+M08.6 is committed as `d6acdc6`. The 1.0.0 release has a new title, location picker, guide, pause and settings screens. The official pinned Godot 4.8 macOS template supplied the arm64 runtime. The project release includes the runtime notices and asset register.
+
+All seven suites passed headless and on Metal. Finder launch, wave controls, shared-time switching and preference persistence were observed in the standalone app. A separate packaged Metal capture verified audio output. The local build passed strict ad-hoc signature verification. Developer ID signing and notarization for external distribution remain pending. The 61.93-second gameplay recording decoded with actual in-game audio. Cleanup and uninstall passed isolated fixture checks. The final release is ready for owner review. [Release report](reports/M09_FINAL_RELEASE_REPORT.md)

@@ -14,11 +14,17 @@ func run() -> void:
 	var all_controls: Array[Node] = menu.get_node("MenuSurface").find_children("*", "Button", true, false)
 	check(menu.screen == menu.Screen.TITLE and all_controls.size() == 5 and state.paused
 		and world.controls_blocked and not world.hud_visible,
-		"title menu owns three observations, Settings and Quit while holding the new world")
-	(all_controls[2] as Button).pressed.emit()
+		"title menu offers dream selection, settings, controls, about and exit while holding the new world")
+	(all_controls[0] as Button).pressed.emit()
+	check(menu.screen == menu.Screen.LOCATIONS, "Enter a dream opens the three-location page")
+	var location_controls: Array[Node] = menu.get_node("MenuSurface").find_children("*", "Button", true, false)
+	(location_controls[0] as Button).pressed.emit()
 	await physics_frame
 	check(world.current_view == 0 and menu.screen == menu.Screen.GAME and not state.tsunami.active,
 		"a real title card starts the apartment in ordinary conditions")
+	check(menu.hint.visible, "the first session presents its optional controls")
+	menu.dismiss_first_hint()
+	check(menu.options.guide_seen and not menu.hint.visible, "dismissing the guide stores its preference")
 	state.reset_event()
 	state.trigger_tsunami()
 	seek_roof(state, 59.25)
@@ -40,19 +46,32 @@ func run() -> void:
 	menu.change_setting(0.0045, "sensitivity")
 	menu.change_setting(true, "reduced_motion")
 	menu.change_setting(0.42, "volume")
+	menu.change_setting(3, "render_scale")
+	menu.change_setting(80.0, "fov")
+	menu.change_setting(1, "event_delay")
 	menu.options = menu.DEFAULTS.duplicate()
 	menu.load_options()
 	check(menu.options.quality == 3 and is_equal_approx(menu.options.rain, 0.65)
 		and is_equal_approx(menu.options.sensitivity, 0.0045) and menu.options.reduced_motion
-		and is_equal_approx(menu.options.volume, 0.42), "ordinary settings persist in the project runtime path")
+		and is_equal_approx(menu.options.volume, 0.42) and menu.options.render_scale == 3
+		and menu.options.fov == 80.0 and menu.options.event_delay == 1 and menu.options.guide_seen,
+		"ordinary settings and guide dismissal persist in the project runtime path")
 	menu.resume()
 	seek_roof(state, 150.0)
 	world.reset_lab()
 	check(state.sim_time == 0.0 and not state.tsunami.active and world.current_view == 1
 		and world.quality == 3 and root.use_taa and world.world_environment.environment.ssr_enabled
+		and is_equal_approx(root.scaling_3d_scale, 0.85) and is_equal_approx(world.observer.camera.fov, 80.0)
 		and is_equal_approx(state.rain, 0.65)
 		and world.coast.visible_vehicle_count == world.coast.vehicle_origins.size(),
 		"reset restores water and traffic while keeping selected location and ordinary preferences")
+	state.sim_time = 14.9
+	menu._process(0.0)
+	check(not state.tsunami.active, "optional timed observation waits until its configured delay")
+	state.sim_time = 15.0
+	menu._process(0.0)
+	check(state.tsunami.active and state.tsunami.start_time == 15.0, "timed observation triggers the shared event")
+	state.reset_event()
 	var soundscape: Node3D = world.soundscape
 	world.set_view(0)
 	state.trigger_tsunami()
@@ -75,6 +94,12 @@ func run() -> void:
 	menu.start_location(2)
 	check(world.current_view == 2 and not state.tsunami.active and world.ship.global_position.y < 6.0,
 		"returning to title and selecting a card opens a fresh observation")
+	check(not menu.hint.visible, "the dismissed guide stays hidden in a second observation")
+	menu.open_settings(menu.Screen.PAUSE)
+	menu.restore_defaults()
+	check(menu.options.event_delay == 0 and menu.options.guide_seen and world.observer.camera.fov == 70.0,
+		"restore defaults returns manual observation and preserves guide dismissal")
+	menu.resume()
 	if DisplayServer.get_name() != "headless":
 		await verify_keyboard(world, menu)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture))

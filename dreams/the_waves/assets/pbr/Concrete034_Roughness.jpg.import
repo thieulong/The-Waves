@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c45n2g1u2f6ea"
 path.s3tc="res://.godot/imported/Concrete034_Roughness.jpg-6150f573a64e8932f58de57687f8072e.s3tc.ctex"
+path.etc2="res://.godot/imported/Concrete034_Roughness.jpg-6150f573a64e8932f58de57687f8072e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://dreams/the_waves/assets/pbr/Concrete034_Roughness.jpg"
-dest_files=["res://.godot/imported/Concrete034_Roughness.jpg-6150f573a64e8932f58de57687f8072e.s3tc.ctex"]
+dest_files=["res://.godot/imported/Concrete034_Roughness.jpg-6150f573a64e8932f58de57687f8072e.s3tc.ctex", "res://.godot/imported/Concrete034_Roughness.jpg-6150f573a64e8932f58de57687f8072e.etc2.ctex"]
 
 [params]
 
