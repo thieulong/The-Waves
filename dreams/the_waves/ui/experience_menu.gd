@@ -17,7 +17,7 @@ const RESOLUTIONS := [Vector2i.ZERO, Vector2i(1280, 720), Vector2i(1600, 900), V
 const FPS_LIMITS := [0, 30, 45, 60, 90, 120]
 const EVENT_DELAY := [0.0, 15.0, 30.0, 60.0]
 const RENDER_SCALES := [0.0, 0.60, 0.75, 0.85, 1.0, 1.15, 1.25]
-const DEFAULTS := {"quality": 3, "resolution": 0, "fullscreen": false, "volume": 0.80,
+const DEFAULTS := {"quality": 2, "resolution": 0, "fullscreen": false, "volume": 0.80,
 	"environment_volume": 0.84, "effects_volume": 0.86,
 	"sensitivity": 0.0025, "rain": 0.38, "reduced_motion": false, "fov": 70.0,
 	"vsync": true, "fps_limit": 0, "render_scale": 0, "reflections": true, "event_delay": 0, "guide_seen": false}
@@ -143,6 +143,7 @@ func show_screen(next: int) -> void:
 	shade.color = Color("#07121e72") if screen == Screen.TITLE else Color("#08131bed")
 	world.controls_blocked = root.visible
 	world.observer.set_physics_process(not root.visible)
+	world.observer.set_process(not root.visible)
 	world.observer.set_process_unhandled_input(not root.visible)
 	if not root.visible:
 		return
@@ -374,6 +375,10 @@ func build_settings() -> void:
 	switch_option(panel, "Fullscreen", "fullscreen")
 	switch_option(panel, "V-Sync", "vsync")
 	select_option(panel, "FPS limit", "fps_limit", ["Unlimited", "30 FPS", "45 FPS", "60 FPS", "90 FPS", "120 FPS"])
+	if OS.has_feature("macos"):
+		var pacing := label("Use Unlimited with V-Sync to follow the display. A fixed cap controls pacing by itself.", 14, Color("#b4cfd6"))
+		pacing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		panel.add_child(pacing)
 	select_option(panel, "Rendering scale", "render_scale", ["Use quality preset", "60%", "75%", "85%", "100%", "115%", "125%"])
 	switch_option(panel, "Ultra scene reflections", "reflections")
 	panel.add_child(label("Sound", 21, Color("#b4cfd6")))
@@ -520,7 +525,17 @@ func switch_option(parent: VBoxContainer, title: String, key: String) -> void:
 
 func change_setting(value: Variant, key: String) -> void:
 	options[key] = value
-	apply_options(key == "fullscreen" or key == "resolution")
+	match key:
+		"quality", "render_scale", "reflections": apply_graphics()
+		"fullscreen", "resolution": apply_window_mode()
+		"vsync", "fps_limit": apply_frame_timing()
+		"rain": world.set_rain(options.rain)
+		"sensitivity": world.observer.mouse_sensitivity = options.sensitivity
+		"fov": world.observer.camera.fov = options.fov
+		"reduced_motion": apply_reduced_motion()
+		"volume": set_bus_level(&"Master", options.volume)
+		"environment_volume": set_bus_level(&"Environment", options.environment_volume)
+		"effects_volume": set_bus_level(&"Water Effects", options.effects_volume)
 	save_options()
 
 
@@ -567,22 +582,45 @@ func save_options() -> void:
 
 
 func apply_options(apply_display: bool) -> void:
+	apply_graphics()
+	world.set_rain(options.rain)
+	world.observer.mouse_sensitivity = options.sensitivity
+	world.observer.camera.fov = options.fov
+	apply_reduced_motion()
+	apply_frame_timing()
+	set_bus_level(&"Master", options.volume)
+	set_bus_level(&"Environment", options.environment_volume)
+	set_bus_level(&"Water Effects", options.effects_volume)
+	if apply_display:
+		apply_window_mode()
+
+
+func apply_graphics() -> void:
 	world.render_scale_override = RENDER_SCALES[options.render_scale]
 	world.allow_reflections = options.reflections
 	world.preferred_quality = options.quality
 	world.set_quality(options.quality)
-	world.set_rain(options.rain)
-	world.observer.mouse_sensitivity = options.sensitivity
-	world.observer.camera.fov = options.fov
+
+
+func apply_reduced_motion() -> void:
 	world.observer.reduce_camera_motion = options.reduced_motion
 	world.weather.reduced_motion = options.reduced_motion
+
+
+func apply_frame_timing() -> void:
 	Engine.max_fps = FPS_LIMITS[options.fps_limit]
 	if DisplayServer.get_name() != "headless" and not OS.get_cmdline_args().has("--disable-vsync"):
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if options.vsync else DisplayServer.VSYNC_DISABLED)
-	set_bus_level(&"Master", options.volume)
-	set_bus_level(&"Environment", options.environment_volume)
-	set_bus_level(&"Water Effects", options.effects_volume)
-	if apply_display and DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if display_vsync_enabled() else DisplayServer.VSYNC_DISABLED)
+
+
+func display_vsync_enabled() -> bool:
+	# Metal can wait for vblank after the software limiter has already slept,
+	# effectively dividing refresh even when the GPU has enough headroom.
+	return options.vsync and (not OS.has_feature("macos") or options.fps_limit == 0)
+
+
+func apply_window_mode() -> void:
+	if DisplayServer.get_name() != "headless":
 		var window: Window = get_window()
 		window.mode = Window.MODE_FULLSCREEN if options.fullscreen else Window.MODE_WINDOWED
 		if not options.fullscreen and options.resolution > 0:

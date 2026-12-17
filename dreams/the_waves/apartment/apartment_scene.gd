@@ -87,6 +87,7 @@ func _ready() -> void:
 	weather = EVENING.new()
 	add_child(weather)
 	weather.configure(self)
+	get_window().size_changed.connect(apply_render_scale)
 
 
 func set_rain(level: float) -> void:
@@ -132,7 +133,7 @@ func set_view(index: int) -> void:
 
 func carry_ship_observer(carry: Transform3D) -> void:
 	if current_view == Perspective.SHIP:
-		observer.global_position = carry * observer.global_position
+		observer.carry_with_platform(carry)
 
 
 func reset_lab() -> void:
@@ -144,10 +145,6 @@ func reset_lab() -> void:
 
 func set_quality(index: int) -> void:
 	super.set_quality(index)
-	if index == 1:
-		get_viewport().scaling_3d_scale = 0.92
-	if render_scale_override > 0.0:
-		get_viewport().scaling_3d_scale = render_scale_override
 	ocean.water_material.set_shader_parameter("scene_reflections", allow_reflections)
 	glass.set_quality(index)
 	rooftop.set_quality(index)
@@ -169,6 +166,28 @@ func set_quality(index: int) -> void:
 		studio.add_room_reflection()
 	elif probe != null:
 		probe.visible = index == 3
+
+
+func apply_render_scale() -> void:
+	var window := get_window()
+	var scale_factor: float = [0.70, 0.92, 1.0, 1.0][quality]
+	if render_scale_override > 0.0:
+		scale_factor = render_scale_override
+	elif quality != 3:
+		# Godot reports the drawable size in pixels on macOS. Keep the default
+		# 3D work bounded on Retina fullscreen, leaving the interface native.
+		var drawable_pixels: float = float(window.size.x) * window.size.y
+		var budget: float = sqrt(2073600.0 / maxf(drawable_pixels, 1.0))
+		scale_factor *= minf(1.0, budget)
+	scale_factor = maxf(0.25, scale_factor)
+	var device := RenderingServer.get_rendering_device()
+	var spatial: bool = scale_factor < 1.0 and device != null \
+		and device.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL)
+	var mode := Viewport.SCALING_3D_MODE_METALFX_SPATIAL if spatial else Viewport.SCALING_3D_MODE_BILINEAR
+	if window.scaling_3d_mode != mode:
+		window.scaling_3d_mode = mode
+	if not is_equal_approx(window.scaling_3d_scale, scale_factor):
+		window.scaling_3d_scale = scale_factor
 
 
 func toggle_hud(visible_hud: bool) -> void:

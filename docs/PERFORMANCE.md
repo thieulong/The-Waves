@@ -4,6 +4,19 @@
 
 Aim for 60 FPS at approximately 1920 × 1080 on the Apple M3 Pro with 36 GB unified memory, and at least 30 FPS during demanding water effects. Provide adjustable graphics quality. Aim for a finished application of 3–5 GB or smaller and an active project footprint below 10 GB including project caches and one export. Track external development tools separately.
 
+## M10 player configuration
+
+Use **High**, **1920 × 1080**, **Use quality preset**, **V-Sync on** and **FPS limit Unlimited** on the tested 75 Hz monitor. On macOS a selected fixed FPS limit uses software pacing even if the saved V-Sync preference is on. Returning to Unlimited reactivates the saved sync preference. Ultra at 100% keeps the advanced lighting and reflections. A 30 FPS limit is available for steadier maximum-fidelity playback. Source and release measurements are reproduced with the diagnostic scene and native pack commands below.
+
+In full-screen High on the tested 4096 × 2304 drawable, automatic scale is 46.875%, giving approximately 1920 × 1080 internally. The interface remains at the drawable resolution. Ultra and explicit scale settings preserve user control of the pixel budget. The renderer uses MetalFX Spatial when available for sub-native scales. [Godot scaling reference](https://docs.godotengine.org/en/4.8/tutorials/3d/resolution_scaling.html)
+
+```sh
+./'Launch Dream Simulator.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn
+./'Launch Dream Simulator.command' --resolution 1920x1080 res://tools/gameplay_profile.tscn -- --timing
+./tools/profile_macos_pack.sh release/v1.0.0
+./tools/profile_macos_pack.sh HEAD
+```
+
 Use reusable materials and meshes, instancing, LOD and culling, procedural buildings, texture atlases and compressed textures where they improve measured results. Prefer 1K and 2K textures and justify 4K assets. Limit baked simulations, pre-rendered video and unused asset packages.
 
 ## M00 measurement · 17 December 2026

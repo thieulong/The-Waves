@@ -100,11 +100,15 @@ func set_view(index: int) -> void:
 
 func set_quality(index: int) -> void:
 	quality = index
-	get_viewport().scaling_3d_scale = [0.70, 1.0, 1.0, 1.0][index]
+	apply_render_scale()
 	get_viewport().use_taa = index == 3
 	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if index == 2 else Viewport.SCREEN_SPACE_AA_DISABLED
 	ocean.set_quality(index)
 	quality_select.select(index)
+
+
+func apply_render_scale() -> void:
+	get_viewport().scaling_3d_scale = [0.70, 1.0, 1.0, 1.0][quality]
 
 
 func toggle_pause() -> void:

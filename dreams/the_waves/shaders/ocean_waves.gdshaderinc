@@ -27,6 +27,10 @@ vec3 ordinary_surface(vec2 position_xz) {
 	vec2 inlet_gradient = -6.0 * inlet_blend * (1.0 - inlet_blend) / 51.0
 		* sheltered_swell.z * inlet_offset / max(inlet_radius, 0.001);
 	for (int index = 0; index < 4; index++) {
+		// Both the weight and its derivative are exactly zero beyond the fade.
+		if (radius >= detail_fade_end[index] && (inlet_blend >= 1.0 || sheltered_swell.z == 0.0)) {
+			continue;
+		}
 		float phase = wave_numbers[index] * dot(directions[index], position_xz)
 			- frequencies[index] * sim_time + phases[index];
 		float amplitude = amplitudes[index] * swell;

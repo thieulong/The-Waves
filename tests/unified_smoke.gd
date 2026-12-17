@@ -99,6 +99,15 @@ func run() -> void:
 	menu.restore_defaults()
 	check(menu.options.event_delay == 0 and menu.options.guide_seen and world.observer.camera.fov == 70.0,
 		"restore defaults returns manual observation and preserves guide dismissal")
+	check(menu.options.quality == 2 and menu.display_vsync_enabled() and Engine.max_fps == 0,
+		"the default balances graphics and uses display pacing")
+	if OS.has_feature("macos"):
+		menu.change_setting(3, "fps_limit")
+		check(menu.options.vsync and not menu.display_vsync_enabled() and Engine.max_fps == 60,
+			"the macOS software cap takes priority while retaining the saved sync preference")
+		menu.change_setting(0, "fps_limit")
+		check(menu.display_vsync_enabled() and Engine.max_fps == 0,
+			"unlimited restores display pacing without changing the sync preference")
 	menu.resume()
 	if DisplayServer.get_name() != "headless":
 		await verify_keyboard(world, menu)
@@ -136,3 +145,10 @@ func verify_keyboard(world: Node3D, menu: CanvasLayer) -> void:
 	press_key(KEY_H)
 	await process_frame
 	check(not menu.cinematic and world.hud_visible, "cinematic mode releases the normal HUD controls")
+	world.set_view(0)
+	var body: Node3D = world.observer
+	var camera: Camera3D = body.camera
+	check(body.previous_body_position.is_equal_approx(body.global_position)
+		and body.physics_body_position.is_equal_approx(body.global_position)
+		and is_equal_approx(camera.position.y, body.eye_level),
+		"perspective teleport immediately snaps both render samples and eye height")

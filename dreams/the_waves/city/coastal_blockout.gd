@@ -4,6 +4,8 @@ extends Node3D
 const ROAD_CENTER := CoastalLayout.HIGHWAY_X
 const ROAD_HEIGHT := CoastalLayout.ROAD_HEIGHT
 const TRAFFIC_STEP := 0.25
+const BATCH_CELL_SIZE := 192.0
+const TRAFFIC_PALETTE := [Color("#aa7863"), Color("#536877"), Color("#b2aca0"), Color("#696e56"), Color("#9a8a69")]
 const DISTRICTS := preload("res://dreams/the_waves/city/living_districts.gd")
 const CITY_SHADER := preload("res://dreams/the_waves/shaders/city_surface.gdshader")
 const ASPHALT := preload("res://dreams/the_waves/assets/city_surfaces/Asphalt012_Color.jpg")
@@ -32,6 +34,7 @@ var rain: float
 var wetness: float = 0.0
 var land_footprints: Array[Rect2] = []
 var street_footprints: Array[Rect2] = []
+var structure_footprints: Array[Rect2] = []
 var traffic_render_time: float = -1.0
 
 
@@ -222,7 +225,7 @@ func cube(group: String, position_world: Vector3, size: Vector3, color: Color, o
 func flush_batches() -> void:
 	for group: String in batches:
 		var records: Array = batches[group]
-		var shape: PrimitiveMesh
+		var shape: PrimitiveMesh = BoxMesh.new()
 		if group == "canopy":
 			var canopy := SphereMesh.new()
 			canopy.radial_segments = 10
@@ -236,15 +239,35 @@ func flush_batches() -> void:
 			branch.radial_segments = 6
 			branch.rings = 0
 			shape = branch
-		var instances := make_instances(records.size(), group.capitalize(), shape)
-		configure_finish(group, instances)
-		for index: int in range(records.size()):
-			instances.set_instance_transform(index, records[index][0])
-			instances.set_instance_color(index, records[index][1])
+		shape.material = make_instance_material()
+		configure_finish(group, shape)
+		var cells: Dictionary[Vector2i, Array] = {}
+		for record: Array in records:
+			var frame: Transform3D = record[0]
+			if group in ["concrete", "distant"]:
+				add_structure_footprint(frame)
+			var cell := Vector2i.ZERO
+			if records.size() >= 128:
+				cell = Vector2i((Vector2(frame.origin.x, frame.origin.z) / BATCH_CELL_SIZE).floor())
+			if not cells.has(cell):
+				cells[cell] = []
+			cells[cell].append(record)
+		var casts_shadow: bool = group in ["concrete", "roof", "canopy"]
+		for cell: Vector2i in cells:
+			var visible_batch: Array = cells[cell]
+			var label: String = group.capitalize()
+			if cells.size() > 1:
+				label += "_%d_%d" % [cell.x, cell.y]
+			# The canopy shader distorts its mesh beyond the unshaded sphere.
+			var margin: float = 2.0 if group == "canopy" else 0.0
+			var instances := make_instances(visible_batch.size(), label, shape, casts_shadow, margin)
+			for index: int in range(visible_batch.size()):
+				instances.set_instance_transform(index, visible_batch[index][0])
+				instances.set_instance_color(index, visible_batch[index][1])
 	batches.clear()
 
 
-func configure_finish(group: String, instances: MultiMesh) -> void:
+func configure_finish(group: String, shape: PrimitiveMesh) -> void:
 	var finish: int
 	var material: ShaderMaterial
 	match group:
@@ -268,9 +291,7 @@ func configure_finish(group: String, instances: MultiMesh) -> void:
 			return
 	if material == null:
 		material = make_city_material(finish, CONCRETE)
-	instances.mesh.material = material
-	if group in ["concrete", "roof", "canopy"]:
-		get_node(group.capitalize()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	shape.material = material
 
 
 func make_city_material(finish: int, texture: Texture2D) -> ShaderMaterial:
@@ -300,13 +321,21 @@ func update_city_surfaces(seconds: float) -> void:
 	canopy_material.set_shader_parameter("wetness", rain)
 
 
-func make_instances(count: int, label: String, shape: PrimitiveMesh = null) -> MultiMesh:
+func make_instance_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true
 	material.roughness = 0.88
-	var mesh: PrimitiveMesh = BoxMesh.new() if shape == null else shape
-	mesh.material = material
+	return material
+
+
+func make_instances(count: int, label: String, shape: PrimitiveMesh = null,
+		casts_shadow := false, cull_margin := 0.0) -> MultiMesh:
+	var mesh: PrimitiveMesh = shape
+	if mesh == null:
+		mesh = BoxMesh.new()
+	if mesh.material == null:
+		mesh.material = make_instance_material()
 	var instances := MultiMesh.new()
 	instances.transform_format = MultiMesh.TRANSFORM_3D
 	instances.use_colors = true
@@ -315,13 +344,14 @@ func make_instances(count: int, label: String, shape: PrimitiveMesh = null) -> M
 	var renderer := MultiMeshInstance3D.new()
 	renderer.name = label
 	renderer.multimesh = instances
-	renderer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	renderer.extra_cull_margin = cull_margin
+	renderer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow \
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(renderer)
 	return instances
 
 
 func build_traffic() -> void:
-	var palettes: Array[Color] = [Color("#aa7863"), Color("#536877"), Color("#b2aca0"), Color("#696e56"), Color("#9a8a69")]
 	var lane_count: int = 6
 	var per_lane: int = vehicles_per_lane
 	vehicle_bodies = make_instances(lane_count * per_lane, "Vehicles")
@@ -342,7 +372,7 @@ func build_traffic() -> void:
 			var speed: float = side * (13.0 + lane % 3 * 2.3 + index * 0.18)
 			vehicle_origins.append(Vector4(fposmod(index * CoastalLayout.HIGHWAY_LENGTH / maxf(1.0, per_lane) + lane * 11.0, CoastalLayout.HIGHWAY_LENGTH), x, speed, 4.4 + 3.3 * float((index + lane) % 7 == 0)))
 			var slot: int = lane * per_lane + index
-			vehicle_bodies.set_instance_color(slot, palettes[(index * 3 + lane) % palettes.size()])
+			vehicle_bodies.set_instance_color(slot, TRAFFIC_PALETTE[(index * 3 + lane) % TRAFFIC_PALETTE.size()])
 			vehicle_roofs.set_instance_color(slot, Color("#4c5558"))
 	reset_traffic()
 	update_traffic(0.0)
@@ -354,18 +384,16 @@ func configure_water(state: OceanState) -> void:
 
 
 func building_footprints() -> Array[Rect2]:
-	var footprints: Array[Rect2] = []
-	for group: String in ["Concrete", "Distant"]:
-		var models: MultiMesh = get_node(group).multimesh
-		for index: int in range(models.instance_count):
-			var frame: Transform3D = models.get_instance_transform(index)
-			var dimensions: Vector3 = frame.basis.get_scale().abs()
-			if dimensions.x < 4.0 or dimensions.z < 4.0 or dimensions.y < 5.0:
-				continue
-			var center := Vector2(frame.origin.x, frame.origin.z)
-			var extent := Vector2(dimensions.x, dimensions.z)
-			footprints.append(Rect2(center - extent * 0.5, extent))
-	return footprints
+	return structure_footprints
+
+
+func add_structure_footprint(frame: Transform3D) -> void:
+	var dimensions: Vector3 = frame.basis.get_scale().abs()
+	if dimensions.x < 4.0 or dimensions.z < 4.0 or dimensions.y < 5.0:
+		return
+	var center := Vector2(frame.origin.x, frame.origin.z)
+	var extent := Vector2(dimensions.x, dimensions.z)
+	structure_footprints.append(Rect2(center - extent * 0.5, extent))
 
 
 func on_event_changed() -> void:
@@ -424,7 +452,6 @@ func update_traffic(seconds: float) -> void:
 		vehicle_roofs.visible_instance_count = 0
 		vehicle_wheels.visible_instance_count = 0
 		return
-	var palettes: Array[Color] = [Color("#aa7863"), Color("#536877"), Color("#b2aca0"), Color("#696e56"), Color("#9a8a69")]
 	var slot: int = 0
 	for index: int in range(vehicle_origins.size()):
 		if vehicle_removed[index] != 0:
@@ -436,7 +463,7 @@ func update_traffic(seconds: float) -> void:
 		vehicle_bodies.set_instance_transform(slot, Transform3D(
 			Basis.from_scale(Vector3(1.78, ride_height, config.w)),
 			Vector3(config.y, ROAD_HEIGHT + ride_height * 0.54, z)))
-		vehicle_bodies.set_instance_color(slot, palettes[(index * 3 + index / maxi(1, vehicles_per_lane)) % palettes.size()])
+		vehicle_bodies.set_instance_color(slot, TRAFFIC_PALETTE[(index * 3 + index / maxi(1, vehicles_per_lane)) % TRAFFIC_PALETTE.size()])
 		vehicle_roofs.set_instance_transform(slot, Transform3D(
 			Basis.from_scale(Vector3(1.55, 0.46 if van else 0.33, config.w * 0.60)),
 			Vector3(config.y, ROAD_HEIGHT + ride_height + 0.14, z + signf(config.z) * 0.18)))

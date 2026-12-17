@@ -307,6 +307,8 @@ func test_first_person(apartment: Node3D) -> void:
 
 func test_dry_rendering(apartment: Node3D) -> void:
 	var environment: Environment = use_linear_probe(apartment)
+	# Decode the diagnostic colour at native scale before any upscaler filters it.
+	root.scaling_3d_scale = 1.0
 	var state: OceanState = apartment.ocean_state
 	var material: ShaderMaterial = apartment.ocean.material_override
 	var observer: CharacterBody3D = apartment.observer

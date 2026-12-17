@@ -12,11 +12,15 @@ var spawn_pitch: float
 var floating_deck: Node3D
 var reduce_camera_motion: bool
 var eye_level: float
+var smoothed_eye_level: float
+var previous_body_position: Vector3
+var physics_body_position: Vector3
 
 func _ready() -> void:
 	spawn_transform = global_transform
 	spawn_pitch = camera.rotation.x
 	eye_level = camera.position.y
+	reset_eye_motion()
 
 
 func _notification(what: int) -> void:
@@ -42,27 +46,55 @@ func look_by(rotation_delta: Vector2) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not camera.top_level:
-		var correction: float = 0.0
-		if reduce_camera_motion and floating_deck != null:
-			correction = clampf(-floating_deck.lift_speed * 0.017, -0.09, 0.09)
-		camera.position.y = lerpf(camera.position.y, eye_level + correction, 1.0 - exp(-delta * 10.0))
 	var movement: Vector2 = Vector2.ZERO
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		movement = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		var look: Vector2 = Input.get_vector("look_right", "look_left", "look_down", "look_up")
-		if look != Vector2.ZERO:
-			look_by(look * delta * 1.65)
-
 	var direction: Vector3 = global_basis * Vector3(movement.x, 0.0, movement.y)
 	if floating_deck != null:
 		walk_on_deck(direction)
+	else:
+		velocity.x = direction.x * walk_speed
+		velocity.z = direction.z * walk_speed
+		if not is_on_floor():
+			velocity += get_gravity() * delta
+		move_and_slide()
+	previous_body_position = physics_body_position
+	physics_body_position = global_position
+
+
+func _process(delta: float) -> void:
+	if camera.top_level:
 		return
-	velocity.x = direction.x * walk_speed
-	velocity.z = direction.z * walk_speed
-	if not is_on_floor():
-		velocity += get_gravity() * delta
-	move_and_slide()
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var look: Vector2 = Input.get_vector("look_right", "look_left", "look_down", "look_up")
+		if look != Vector2.ZERO:
+			look_by(look * delta * 1.65)
+	var correction := 0.0
+	if reduce_camera_motion and floating_deck != null:
+		correction = clampf(-floating_deck.lift_speed * 0.017, -0.09, 0.09)
+	smoothed_eye_level = lerpf(smoothed_eye_level, eye_level + correction, 1.0 - exp(-delta * 10.0))
+	# Blend only translation between physics ticks. Mouse and keyboard look
+	# still rotate immediately, and the capsule and deck stay on the physics clock.
+	var visual_body: Vector3 = previous_body_position.lerp(physics_body_position,
+		Engine.get_physics_interpolation_fraction())
+	var offset: Vector3 = global_basis.inverse() * (visual_body - global_position)
+	camera.position = Vector3(0.0, smoothed_eye_level, 0.0) + offset
+
+
+func reset_eye_motion() -> void:
+	previous_body_position = global_position
+	physics_body_position = global_position
+	smoothed_eye_level = eye_level
+	if not camera.top_level:
+		camera.position = Vector3(0.0, eye_level, 0.0)
+
+
+func carry_with_platform(carry: Transform3D) -> void:
+	global_position = carry * global_position
+	# Keep the walk interpolation in the current deck frame. Interpolating
+	# the previous wave lift against the current deck can put the eye below it.
+	previous_body_position = carry * previous_body_position
+	physics_body_position = carry * physics_body_position
 
 
 func walk_on_deck(direction: Vector3) -> void:
@@ -79,9 +111,9 @@ func walk_on_deck(direction: Vector3) -> void:
 
 func reset_observer() -> void:
 	global_transform = spawn_transform
+	reset_eye_motion()
 	if not camera.top_level:
-		camera.position.y = eye_level
-	camera.rotation.x = spawn_pitch
+		camera.rotation.x = spawn_pitch
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 
