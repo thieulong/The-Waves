@@ -12,6 +12,7 @@ const EAST_AXES := [34.0, 79.0, 114.0, 159.0, 226.0, 294.0, 357.0]
 const CROSS_AXES := [-370.0, -287.0, -196.0, -102.0, -36.0, 23.0, 82.0, 144.0, 256.0, 358.0, 470.0]
 const EAST_CROSS_AXES := [-370.0, -278.0, -176.0, -84.0, -36.0, 23.0, 82.0, 144.0, 233.0, 354.0, 470.0]
 const WATERFRONT_AXES := [-842.0, -761.0, -674.0, -594.0, -515.0, -438.0, -370.0]
+const WARM_WINDOWS := [Color("#f5ca82"), Color("#e8aa5e"), Color("#dfd2b0"), Color("#f0b86e"), Color("#d6c49a")]
 
 var city: Node3D
 
@@ -20,6 +21,7 @@ func build(blockout: Node3D) -> void:
 	city = blockout
 	build_mainland()
 	build_local_network()
+	build_street_life()
 	build_waterfront()
 	build_berth_waterfront()
 	build_blocks()
@@ -60,6 +62,8 @@ func build_mooring_quay() -> void:
 		if i in [1, 6]:
 			city.cube("fixture", Vector3(x + side * 1.10, 2.19, z),
 				Vector3(0.51, 0.55, 0.53), Color("#686558"))
+		if i in [0, 4, 7]:
+			streetlight(Vector3(x + side * 4.4, CoastalLayout.GROUND_Y, z), 5.6, -side)
 
 
 func bank(outer: float, x0: float, x1: float, z0: float, z1: float) -> void:
@@ -101,6 +105,9 @@ func build_berth_waterfront() -> void:
 			city.apartment_block(Vector2(x, z), 12.5, 11.8, floors,
 				Color("#a09582").lerp(Color("#7c8987"), rng.randf()), rng, false)
 			city.tree_at(Vector3(x - side * 5.0, CoastalLayout.GROUND_Y, z + 8.5), 1.20 + (i % 4) * 0.19)
+			if i % 2 == 0:
+				var lamp_x: float = section.x + side * (section.y + 3.2)
+				streetlight(Vector3(lamp_x, CoastalLayout.GROUND_Y, z + 3.0), 5.4, -side)
 
 
 func land(x0: float, x1: float, z0: float, z1: float) -> void:
@@ -130,6 +137,92 @@ func build_local_network() -> void:
 		for side: float in [-1.0, 1.0]:
 			var x: float = CoastalLayout.HIGHWAY_X + side * 12.05
 			planter(Vector2(x, z), Vector2(1.8, 4.6), 0.88 + fposmod(absf(z), 7.0) * 0.05)
+
+
+func build_street_life() -> void:
+	# Crosswalks and traffic signals at foreground intersections near apartment and rooftop
+	var sets := [
+		[WEST_AXES, CROSS_AXES, CoastalLayout.RESIDENTIAL_GREENS[0]],
+		[EAST_AXES, EAST_CROSS_AXES, CoastalLayout.RESIDENTIAL_GREENS[1]],
+	]
+	for group: Array in sets:
+		var xs: Array = group[0]
+		var zs: Array = group[1]
+		var green_x: float = group[2]
+		for x: float in xs:
+			if x == green_x or absf(x) > 165.0:
+				continue
+			for z: float in zs:
+				if z < -200.0 or z > 150.0:
+					continue
+				crosswalk_pair(Vector2(x, z))
+				var phase: int = (int(absf(x)) + int(absf(z))) % 2
+				traffic_signal(Vector3(x + HALF_ROAD + 0.55, CoastalLayout.GROUND_Y, z + HALF_ROAD + 0.55), -1.0, phase == 0)
+				traffic_signal(Vector3(x - HALF_ROAD - 0.55, CoastalLayout.GROUND_Y, z - HALF_ROAD - 0.55), 1.0, phase != 0)
+	# Warm streetlamps along foreground avenues (visible from apartment & rooftop)
+	for x: float in [-113.0, -54.0, 79.0, 114.0, 159.0]:
+		for i: int in range(11):
+			var z: float = -260.0 + i * 42.0
+			var side: float = -1.0 if (i % 2 == 0) else 1.0
+			streetlight(Vector3(x + side * (HALF_ROAD + 0.65), CoastalLayout.GROUND_Y, z), 5.4, -side)
+	# Sheltered HK/SG bus stops on sidewalks near foreground roads
+	var stops := [
+		[Vector2(-54.0 + HALF_ROAD + 1.15, -62.0), -1.0],
+		[Vector2(-54.0 - HALF_ROAD - 1.15, 52.0), 1.0],
+		[Vector2(79.0 + HALF_ROAD + 1.15, -58.0), -1.0],
+		[Vector2(79.0 - HALF_ROAD - 1.15, 48.0), 1.0],
+		[Vector2(114.0 + HALF_ROAD + 1.15, 56.0), -1.0],
+		[Vector2(114.0 - HALF_ROAD - 1.15, 112.0), 1.0],
+		[Vector2(-113.0 + HALF_ROAD + 1.15, -140.0), -1.0],
+	]
+	for stop: Array in stops:
+		bus_stop(stop[0], stop[1])
+
+
+func crosswalk_pair(center: Vector2) -> void:
+	var y: float = CoastalLayout.STREET_Y + 0.013
+	# Zebra stripes across the north/south and east/west approaches (group "marking" only)
+	for side: float in [-1.0, 1.0]:
+		var cz: float = center.y + side * (HALF_ROAD + 1.55)
+		for stripe: int in range(-2, 3):
+			city.cube("marking", Vector3(center.x + stripe * 1.05, y, cz),
+				Vector3(0.46, 0.018, 2.05), Color("#dbd6be"))
+		var cx: float = center.x + side * (HALF_ROAD + 1.55)
+		for stripe: int in range(-2, 3):
+			city.cube("marking", Vector3(cx, y, center.y + stripe * 1.05),
+				Vector3(2.05, 0.018, 0.46), Color("#dbd6be"))
+
+
+func traffic_signal(base: Vector3, reach: float, green_now: bool) -> void:
+	city.cube("rail", base + Vector3.UP * 2.15, Vector3(0.11, 4.3, 0.11), Color("#4c5452"))
+	city.cube("rail", base + Vector3(reach * 0.72, 4.18, 0.0), Vector3(1.45, 0.09, 0.09), Color("#4c5452"))
+	var box_pos: Vector3 = base + Vector3(reach * 1.32, 3.85, 0.0)
+	city.cube("dark", box_pos, Vector3(0.28, 0.86, 0.28), Color("#2c3231"))
+	var red_col: Color = Color("#4a1c1a") if green_now else Color("#ff3426")
+	var grn_col: Color = Color("#28e072") if green_now else Color("#194028")
+	city.cube("traffic_light" if not green_now else "dark",
+		box_pos + Vector3(0.0, 0.24, reach * 0.16), Vector3(0.16, 0.16, 0.05), red_col)
+	city.cube("traffic_light" if green_now else "dark",
+		box_pos + Vector3(0.0, -0.24, reach * 0.16), Vector3(0.16, 0.16, 0.05), grn_col)
+
+
+func bus_stop(at: Vector2, facing: float) -> void:
+	var y: float = CoastalLayout.STREET_Y + 0.14
+	# Steel shelter posts + cantilevered roof + tinted back glass + bench + warm backlit map panel
+	for dz: float in [-2.1, 2.1]:
+		city.cube("rail", Vector3(at.x - facing * 0.55, y + 1.32, at.y + dz),
+			Vector3(0.10, 2.64, 0.10), Color("#4e5957"))
+	city.cube("awning", Vector3(at.x + facing * 0.12, y + 2.66, at.y),
+		Vector3(1.65, 0.10, 4.85), Color("#586865"), Basis(Vector3.FORWARD, facing * 0.06))
+	city.cube("balcony_glass", Vector3(at.x - facing * 0.55, y + 1.36, at.y),
+		Vector3(0.05, 2.20, 4.05), Color("#7a9596"))
+	city.cube("fixture", Vector3(at.x - facing * 0.15, y + 0.48, at.y + 0.45),
+		Vector3(0.46, 0.10, 2.35), Color("#8c7356"))
+	# Warm backlit route-map lightbox at one end of the shelter
+	city.cube("dark", Vector3(at.x - facing * 0.08, y + 1.30, at.y - 2.18),
+		Vector3(1.05, 1.85, 0.14), Color("#3b4342"))
+	city.cube("streetlamp_glow", Vector3(at.x - facing * 0.08, y + 1.32, at.y - 2.10),
+		Vector3(0.86, 1.45, 0.05), Color("#ffe4b0"))
 
 
 func build_grid(xs: Array, zs: Array, first_row_exists: bool = false, last_row_exists: bool = false, green_axis: float = INF) -> void:
@@ -185,6 +278,8 @@ func build_residential_greens() -> void:
 			if i % 3 == 2:
 				city.cube("fixture", Vector3(plant_x, 2.27, center + 0.65),
 					Vector3(0.36, 0.21, 1.66), Color("#83694c"))
+			if i % 2 == 0:
+				streetlight(Vector3(path_x + 0.72, CoastalLayout.GROUND_Y, center), 4.6, -1.0)
 
 
 func cottage(site: Vector2, index: int) -> void:
@@ -193,7 +288,9 @@ func cottage(site: Vector2, index: int) -> void:
 	for side: float in [-1.0, 1.0]:
 		city.cube("roof", Vector3(site.x + side * 0.92, 4.79, site.y),
 			Vector3(2.19, 0.17, 6.48), Color("#766054"), Basis(Vector3.BACK, -side * 0.27))
-	city.cube("window", Vector3(site.x + 0.87, 3.27, site.y - 2.976), Vector3(0.78, 0.91, 0.05), Color("#646d62"))
+	city.cube("lit_window" if index % 2 == 0 else "window",
+		Vector3(site.x + 0.87, 3.27, site.y - 2.976), Vector3(0.78, 0.91, 0.05),
+		WARM_WINDOWS[index % WARM_WINDOWS.size()] if index % 2 == 0 else Color("#646d62"))
 	city.cube("fixture", Vector3(site.x - 0.54, 2.84, site.y - 2.991), Vector3(0.78, 2.03, 0.06), Color("#6e6656"))
 
 
@@ -262,6 +359,11 @@ func build_waterfront() -> void:
 		var channel: Vector2 = CoastalLayout.river_section(z)
 		road_x(channel.x + channel.y, -241.0 - HALF_ROAD, z)
 		road_x(WEST + 5.0, channel.x - channel.y - 8.0, z)
+	# Waterfront avenue streetlights so the rolling power outage sweeps visibly from the coast
+	for x: float in [-113.0, -54.0, -10.0, 34.0, 114.0]:
+		for i: int in range(8):
+			var lz: float = -830.0 + i * 62.0
+			streetlight(Vector3(x + HALF_ROAD + 0.65, CoastalLayout.GROUND_Y, lz), 5.6, -1.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 67011
 	for row: int in range(WATERFRONT_AXES.size() - 1):
@@ -295,24 +397,34 @@ func coastal_tower(tower: Vector3, rng: RandomNumberGenerator) -> void:
 	city.cube("distant", Vector3(site.x, base + shaft * 0.5, site.y), Vector3(width, shaft, depth), tone)
 	city.cube("distant", Vector3(site.x + width * 0.07, base + (shaft + height) * 0.5, site.y - 1.2),
 		Vector3(width * 0.74, height - shaft, depth * 0.78), tone.lightened(0.14))
+	# Rooftop mechanical crown + parapet
+	city.cube("concrete", Vector3(site.x + width * 0.07, base + height + 1.4, site.y - 1.2),
+		Vector3(width * 0.52, 2.8, depth * 0.54), tone.darkened(0.14))
 	for floor_y: int in range(9, int(height) - 1, 4):
 		var upper: bool = floor_y >= shaft
 		var facade_width: float = width * (0.74 if upper else 1.0)
 		var front_z: float = site.y - 1.2 + depth * 0.39 if upper else site.y + depth * 0.5
 		var bias: float = width * 0.07 if upper else 0.0
 		for bay: float in [-0.32, -0.11, 0.11, 0.32]:
-			var glass: Color = Color("#526a70").lerp(Color("#819294"), rng.randf())
-			if rng.randf() < 0.075:
-				glass = Color("#ab946e")
-			city.cube("window", Vector3(site.x + bias + facade_width * bay, base + floor_y, front_z + 0.08),
-				Vector3(facade_width * 0.15, 2.22, 0.17), glass)
+			var is_lit: bool = rng.randf() < 0.24
+			if is_lit:
+				var warm: Color = WARM_WINDOWS[int(absf(site.x + floor_y + bay * 10.0)) % WARM_WINDOWS.size()]
+				city.cube("lit_window", Vector3(site.x + bias + facade_width * bay, base + floor_y, front_z + 0.08),
+					Vector3(facade_width * 0.15, 2.22, 0.17), warm)
+			else:
+				var glass: Color = Color("#526a70").lerp(Color("#819294"), rng.randf())
+				city.cube("window", Vector3(site.x + bias + facade_width * bay, base + floor_y, front_z + 0.08),
+					Vector3(facade_width * 0.15, 2.22, 0.17), glass)
 		if floor_y % 12 == 1:
 			city.cube("concrete", Vector3(site.x + bias, base + floor_y - 1.5, front_z - 0.16),
 				Vector3(facade_width + 0.40, 0.31, 0.69), tone.lightened(0.08))
-	if height > 140.0:
+	if height > 100.0:
 		var mast: float = 9.0 if site.x < 0 else 13.0
-		city.cube("rail", Vector3(site.x + width * 0.15, base + height + mast * 0.5, site.y),
+		var mast_x: float = site.x + width * 0.15
+		city.cube("rail", Vector3(mast_x, base + height + mast * 0.5, site.y),
 			Vector3(0.63, mast, 0.63), Color("#a79f91"))
+		city.cube("beacon", Vector3(mast_x, base + height + mast + 0.45, site.y),
+			Vector3(0.72, 0.72, 0.72), Color("#ff3426"))
 
 
 func coastal_green(at: Vector2) -> void:
@@ -336,17 +448,21 @@ func distant_building(site: Vector2, height: float, rng: RandomNumberGenerator) 
 	city.cube("distant", Vector3(site.x, base + height * 0.5, site.y), Vector3(width, height, depth), tone)
 	city.cube("roof", Vector3(site.x + width * 0.12, base + height + 1.3, site.y),
 		Vector3(width * 0.56, 2.6, depth * 0.61), tone.darkened(0.12))
+	if height > 18.0:
+		city.cube("fixture", Vector3(site.x - width * 0.22, base + height + 1.1, site.y + depth * 0.18),
+			Vector3(2.1, 1.7, 2.1), Color("#8e9288"))
 	for index: int in range(int(height / 5.5)):
 		var y: float = base + 3.9 + index * 5.5
 		for bay: int in [-1, 0, 1]:
-			var tint: Color = tone.darkened(0.29 + 0.18 * fposmod(float(index + bay * 3) * 0.38, 1.0))
-			if (index + bay * 7 + int(absf(site.x))) % 19 == 0:
-				tint = Color("#a19370")
+			var is_lit: bool = (index * 5 + bay * 7 + int(absf(site.x + site.y))) % 7 == 0
+			var tint: Color = WARM_WINDOWS[(index + bay + int(absf(site.x))) % WARM_WINDOWS.size()] if is_lit \
+				else tone.darkened(0.29 + 0.18 * fposmod(float(index + bay * 3) * 0.38, 1.0))
+			var grp: String = "lit_window" if is_lit else "window"
 			for side: float in [-1.0, 1.0]:
-				city.cube("window", Vector3(site.x + bay * width * 0.28, y, site.y + side * (depth * 0.5 + 0.024)),
+				city.cube(grp, Vector3(site.x + bay * width * 0.28, y, site.y + side * (depth * 0.5 + 0.024)),
 					Vector3(width * 0.198, 1.75, 0.08), tint)
-			city.cube("window", Vector3(site.x - width * 0.5 - 0.025, y, site.y + bay * depth * 0.27),
-				Vector3(0.09, 1.61, depth * 0.16), tint)
+				city.cube(grp, Vector3(site.x + side * (width * 0.5 + 0.025), y, site.y + bay * depth * 0.27),
+					Vector3(0.09, 1.61, depth * 0.16), tint)
 		if index % 2 == 0:
 			city.cube("concrete", Vector3(site.x, y - 1.31, site.y + depth * 0.5),
 				Vector3(width * 0.92, 0.29, 0.52), tone.lightened(0.04))
@@ -396,16 +512,20 @@ func build_rooftop_host() -> void:
 		for side: float in [-1.0, 1.0]:
 			for bay: int in range(5):
 				var z: float = site.y + (bay - 2) * 3.39
-				city.cube("window", Vector3(site.x + side * 8.17, y + 0.38, z),
-					Vector3(0.09, 1.43, 1.93), Color("#647474").lightened((i + bay) % 4 * 0.06))
+				var is_lit: bool = (i * 3 + bay * 5 + int(side + 2.0)) % 9 == 0
+				city.cube("lit_window" if is_lit else "window", Vector3(site.x + side * 8.17, y + 0.38, z),
+					Vector3(0.09, 1.43, 1.93),
+					WARM_WINDOWS[(i + bay) % WARM_WINDOWS.size()] if is_lit else Color("#647474").lightened((i + bay) % 4 * 0.06))
 				city.cube("fixture", Vector3(site.x + side * 8.24, y - 0.34, z + 0.55),
 					Vector3(0.37, 0.33, 0.57), tone.lightened(0.13))
 			city.cube("concrete", Vector3(site.x + side * 8.24, y - 0.56, site.y),
 				Vector3(0.42, 0.17, 19.9), tone.darkened(0.16))
 		for bay: int in range(4):
 			var x: float = site.x + (bay - 1.5) * 3.33
-			city.cube("window", Vector3(x, y + 0.37, site.y - 9.96),
-				Vector3(1.83, 1.51, 0.09), Color("#6b7773"))
+			var north_lit: bool = (i * 5 + bay * 3) % 10 == 0
+			city.cube("lit_window" if north_lit else "window", Vector3(x, y + 0.37, site.y - 9.96),
+				Vector3(1.83, 1.51, 0.09),
+				WARM_WINDOWS[(i + bay) % WARM_WINDOWS.size()] if north_lit else Color("#6b7773"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 592
 	var neighbours := [
@@ -420,14 +540,21 @@ func build_rooftop_host() -> void:
 	]
 	for building: Array in neighbours:
 		var at: Vector2 = building[0]
-		var roof: float = 0.65 + float(building[3]) * 3.12
-		city.apartment_block(at, building[1], building[2], building[3], building[4], rng)
+		var floors: int = building[3]
+		var roof: float = 0.65 + float(floors) * 3.12
+		city.apartment_block(at, building[1], building[2], floors, building[4], rng)
+		# Extra rooftop mechanical chiller bank + antenna crossbars + beacon on tallest neighbour
 		city.cube("fixture", Vector3(at.x - 2.6, roof + 0.98, at.y + 1.6),
 			Vector3(1.64, 1.64, 2.16), Color("#858776"))
+		city.cube("dark", Vector3(at.x - 3.44, roof + 1.05, at.y + 1.6),
+			Vector3(0.06, 0.95, 1.45), Color("#424947"))
 		city.cube("rail", Vector3(at.x + 2.3, roof + 2.04, at.y + 2.9),
 			Vector3(0.095, 3.77, 0.095), Color("#7f786b"))
 		city.cube("rail", Vector3(at.x + 2.3, roof + 3.64, at.y + 2.9),
 			Vector3(2.19, 0.069, 0.069), Color("#7f786b"))
+		if floors >= 15:
+			city.cube("beacon", Vector3(at.x + 2.3, roof + 4.05, at.y + 2.9),
+				Vector3(0.24, 0.24, 0.24), Color("#ff3828"))
 	planter(Vector2(137.0, 131.0), Vector2(3.2, 5.2), 1.18)
 
 
@@ -466,8 +593,8 @@ func fill_blocks(axes: Array, rng: RandomNumberGenerator) -> void:
 				else:
 					distant_building(pos, rng.randf_range(9.0, height_limit * 3.1), rng)
 			planter(Vector2(start.x - 0.55, center.y), Vector2(2, 3), 0.95 + rng.randf() * 0.22)
-			if (row + column) % 3 == 0 and near:
-				streetlight(Vector3(end.x + 0.9, CoastalLayout.GROUND_Y, start.y + 2.0), 4.9, 1.0)
+			if (row + column) % 2 == 0 and near:
+				streetlight(Vector3(end.x + 0.9, CoastalLayout.GROUND_Y, start.y + 2.0), 5.1, 1.0)
 
 
 func residential_garden(site: Rect2) -> void:
@@ -497,6 +624,7 @@ func planter(at: Vector2, size: Vector2, scale: float) -> void:
 	city.cube("lawn", Vector3(at.x, 1.88, at.y), Vector3(size.x, 0.24, size.y), Color("#748161"))
 	city.tree_at(Vector3(at.x, 1.98, at.y), scale)
 
+
 func shophouse(site: Vector2, index: int, featured: bool) -> void:
 	var paints := [Color("#a9957b"), Color("#ad9f88"), Color("#b1b4a1"), Color("#9a9e88"),
 		Color("#bbada0"), Color("#9e9180"), Color("#a1aead")]
@@ -514,8 +642,9 @@ func shophouse(site: Vector2, index: int, featured: bool) -> void:
 		Vector3(width * 0.76, 2.04, 0.16), Color("#4f5550"))
 	for bay: int in [-1, 0, 1]:
 		var x: float = site.x + bay * width * 0.24
-		var shop_color: Color = Color("#a28c65") if featured and (index + bay) % 3 == 0 else Color("#52645d")
-		city.cube("window", Vector3(x, base + 1.12, front + 0.166),
+		var shop_lit: bool = featured and (index + bay) % 2 == 0
+		var shop_color: Color = WARM_WINDOWS[(index + bay + 2) % WARM_WINDOWS.size()] if shop_lit else Color("#52645d")
+		city.cube("lit_window" if shop_lit else "window", Vector3(x, base + 1.12, front + 0.166),
 			Vector3(width * 0.202, 1.74, 0.082), shop_color)
 		city.cube("rail", Vector3(x + width * 0.107, base + 1.13, front + 0.213),
 			Vector3(0.070, 1.79, 0.058), Color("#777967"))
@@ -540,8 +669,9 @@ func shophouse(site: Vector2, index: int, featured: bool) -> void:
 			Vector3(width + 0.16, 0.14, 0.32), walls.lightened(0.09))
 		for bay: int in [-1, 0, 1]:
 			var x: float = site.x + bay * width * 0.276
-			city.cube("window", Vector3(x, y, front + 0.032), Vector3(0.82, 1.31, 0.10),
-				Color("#5c7470") if (bay + row + index) % 11 != 0 else Color("#a08758"))
+			var win_lit: bool = (bay + row + index) % 5 == 0
+			city.cube("lit_window" if win_lit else "window", Vector3(x, y, front + 0.032), Vector3(0.82, 1.31, 0.10),
+				WARM_WINDOWS[(row + index) % WARM_WINDOWS.size()] if win_lit else Color("#5c7470"))
 			city.cube("rail", Vector3(x + 0.44, y, front + 0.092), Vector3(0.17, 1.40, 0.077),
 				walls.darkened(0.37))
 	# Alternating rooflines add gables, parapets and occasional mechanical tanks.
@@ -579,12 +709,14 @@ func signboard(title: String, at: Vector3, size: Vector2, lit: bool) -> void:
 	city.add_child(text)
 	if lit:
 		for side: float in [-1.0, 1.0]:
-			city.cube("signage", at + Vector3(0, side * size.y * 0.45, 0.075),
-				Vector3(size.x * 0.95, 0.035, 0.032), Color("#ca7370"))
+			city.cube("streetlamp_glow", at + Vector3(0, side * size.y * 0.45, 0.075),
+				Vector3(size.x * 0.95, 0.035, 0.032), Color("#ff8a7a"))
 
 
 func streetlight(base: Vector3, height: float, outward: float) -> void:
 	city.cube("rail", base + Vector3.UP * height * 0.5, Vector3(0.105, height, 0.105), Color("#5a6661"))
 	city.cube("rail", base + Vector3(outward * 0.55, height, 0.0), Vector3(1.12, 0.075, 0.10), Color("#5a6661"))
-	city.cube("signage", base + Vector3(outward * 1.04, height - 0.079, 0.0),
-		Vector3(0.33, 0.11, 0.22), Color("#c2a775"))
+	city.cube("dark", base + Vector3(outward * 1.04, height - 0.01, 0.0),
+		Vector3(0.38, 0.07, 0.25), Color("#424a48"))
+	city.cube("streetlamp_glow", base + Vector3(outward * 1.04, height - 0.082, 0.0),
+		Vector3(0.32, 0.09, 0.21), Color("#ffd898"))
