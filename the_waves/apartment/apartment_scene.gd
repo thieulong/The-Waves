@@ -19,6 +19,8 @@ var cinematic_view := false
 var preferred_quality := 1
 var render_scale_override: float
 var allow_reflections := true
+var tremor_intensity: float = 0.0
+var tremor_phase: float = 0.0
 
 
 func _enter_tree() -> void:
@@ -114,6 +116,7 @@ func _input(event: InputEvent) -> void:
 
 func set_view(index: int) -> void:
 	current_view = index
+	clear_camera_tremor()
 	observer.set_collision_mask_value(2, index == Perspective.SHIP)
 	observer.floating_deck = ship if index == Perspective.SHIP else null
 	# Ship motion is applied exactly once by the vessel transform signal.
@@ -206,6 +209,7 @@ func sync_event_ui() -> void:
 func _process(delta: float) -> void:
 	# The apartment is always a dry observer, even above a high exterior surface sample.
 	coast.update_traffic(ocean_state.sim_time)
+	update_impact_tremor(delta)
 	if not hud_visible:
 		return
 	status_elapsed += delta
@@ -220,6 +224,38 @@ func _process(delta: float) -> void:
 			%EventStatus.text += "\nThe Rooftop   •   Deck wash %d%%" % roundi(rooftop.overflow * 100.0)
 		else:
 			%EventStatus.text += "\nDry interior   •   Mean glass coverage %d%%" % roundi(glass.exterior_coverage * 100.0)
+
+
+func clear_camera_tremor() -> void:
+	tremor_intensity = 0.0
+	if observer != null and observer.camera != null:
+		observer.camera.h_offset = 0.0
+		observer.camera.v_offset = 0.0
+		if not observer.camera.top_level:
+			observer.camera.rotation.z = 0.0
+
+
+func update_impact_tremor(delta: float) -> void:
+	if observer == null or observer.camera == null:
+		return
+	var camera: Camera3D = observer.camera
+	var can_tremor: bool = not ocean_state.paused and not controls_blocked \
+		and not observer.reduce_camera_motion and not camera.top_level \
+		and ocean_state.tsunami.active and current_view == Perspective.APARTMENT
+	if not can_tremor:
+		clear_camera_tremor()
+		return
+	var target: float = clampf(glass.impact_strength * 0.85
+		+ smoothstep(0.72, 0.99, glass.exterior_coverage) * 0.24, 0.0, 1.0)
+	tremor_intensity = lerpf(tremor_intensity, target, 1.0 - exp(-delta * 9.0))
+	if tremor_intensity < 0.004:
+		clear_camera_tremor()
+		return
+	tremor_phase += delta * (22.0 + tremor_intensity * 16.0)
+	var amp: float = tremor_intensity * tremor_intensity
+	camera.h_offset = (sin(tremor_phase * 1.13) * 0.62 + sin(tremor_phase * 2.71) * 0.38) * 0.0072 * amp
+	camera.v_offset = (cos(tremor_phase * 1.47) * 0.66 + sin(tremor_phase * 3.19) * 0.34) * 0.0052 * amp
+	camera.rotation.z = sin(tremor_phase * 0.89) * 0.0026 * amp
 
 
 func _notification(what: int) -> void:

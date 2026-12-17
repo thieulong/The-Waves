@@ -18,6 +18,9 @@ var deck_finish: ShaderMaterial
 var film_finish: ShaderMaterial
 var deck_film: MeshInstance3D
 var spray: Array[MultiMeshInstance3D] = []
+var lantern_pivots: Array[Node3D] = []
+var lantern_phases: PackedFloat32Array = PackedFloat32Array()
+var quay_root: Node3D
 
 
 func build(root: Node3D) -> void:
@@ -35,6 +38,7 @@ func build(root: Node3D) -> void:
 	build_rigging(beam, trim, steel)
 	build_stern(beam, trim, roof)
 	build_deck_fittings(beam, trim, steel)
+	build_quay_pilings(dark_hull, beam, steel)
 	build_water_effects()
 
 
@@ -124,10 +128,11 @@ func build_deck(beam: ShaderMaterial, trim: ShaderMaterial) -> void:
 
 
 func build_pavilion(beam: ShaderMaterial, trim: ShaderMaterial, roof: ShaderMaterial, steel: StandardMaterial3D) -> void:
-	var lamp := solid(Color("#c0925a"), 0.52)
-	lamp.emission_enabled = true
-	lamp.emission = Color("#dbac68")
-	lamp.emission_energy_multiplier = 0.37
+	var lamp_glass := solid(Color("#f2be72"), 0.28)
+	lamp_glass.emission_enabled = true
+	lamp_glass.emission = Color("#ffac4c")
+	lamp_glass.emission_energy_multiplier = 2.4
+	var iron := solid(Color("#2d2c28"), 0.52, 0.72)
 	for z: float in [-11.4, -5.1, 1.0, 7.2, 12.0]:
 		for side: float in [-1.0, 1.0]:
 			var x: float = side * 4.38
@@ -144,15 +149,57 @@ func build_pavilion(beam: ShaderMaterial, trim: ShaderMaterial, roof: ShaderMate
 		box(Vector3(side * 2.80, 5.48, 0.30), Vector3(5.75, 0.26, 26.6), roof, false, true,
 			Basis(Vector3.BACK, -side * 0.212))
 		box(Vector3(side * 5.62, 4.92, 0.30), Vector3(0.23, 0.29, 27.0), trim)
-		for z: float in [-9.8, 9.15]:
-			box(Vector3(side * 3.93, 4.25, z), Vector3(0.12, 0.58, 0.12), steel)
-			box(Vector3(side * 3.93, 3.98, z), Vector3(0.24, 0.30, 0.24), lamp)
+		# Swinging warm maritime lanterns hung beneath the pavilion eaves.
+		for z: float in [-9.8, -3.4, 3.2, 9.15]:
+			var add_light: bool = absf(z) < 5.0
+			add_swinging_lantern(Vector3(side * 3.93, 4.72, z), iron, lamp_glass, add_light)
 		for z: float in [-5.8, 5.8]:
 			box(Vector3(side * 5.14, 0.43, z), Vector3(0.48, 0.16, 2.19), trim, true)
 			for end: float in [-0.84, 0.84]:
 				box(Vector3(side * 5.14, 0.24, z + end), Vector3(0.32, 0.46, 0.15), beam)
 	box(Vector3(0, 6.15, 0.30), Vector3(0.36, 0.29, 27.0), trim)
 	box(Vector3(-3.35, 0.26, 11.0), Vector3(0.88, 0.52, 1.16), trim, true)
+
+
+func add_swinging_lantern(anchor: Vector3, iron: Material, glass: Material, emit_light: bool) -> void:
+	var pivot := Node3D.new()
+	pivot.name = "SwingingLantern%d" % lantern_pivots.size()
+	pivot.position = anchor
+	vessel.add_child(pivot)
+	lantern_pivots.append(pivot)
+	lantern_phases.append(float(lantern_pivots.size()) * 1.37 + anchor.z * 0.21)
+	# Suspension chain/rod, hood, glowing amber core, 4 iron corner ribs, and base finial.
+	child_cylinder(pivot, Vector3(0.0, -0.25, 0.0), 0.014, 0.014, 0.50, iron)
+	child_cylinder(pivot, Vector3(0.0, -0.52, 0.0), 0.075, 0.165, 0.085, iron)
+	child_cylinder(pivot, Vector3(0.0, -0.70, 0.0), 0.115, 0.100, 0.29, glass)
+	child_cylinder(pivot, Vector3(0.0, -0.87, 0.0), 0.145, 0.085, 0.065, iron)
+	for corner: int in range(4):
+		var angle: float = float(corner) * PI * 0.5 + PI * 0.25
+		child_box(pivot, Vector3(cos(angle) * 0.125, -0.70, sin(angle) * 0.125), Vector3(0.018, 0.31, 0.018), iron)
+	if emit_light:
+		var light := OmniLight3D.new()
+		light.name = "LanternGlow"
+		light.position = Vector3(0.0, -0.72, 0.0)
+		light.light_color = Color("#ffac52")
+		light.light_energy = 1.35
+		light.omni_range = 10.5
+		light.omni_attenuation = 1.38
+		pivot.add_child(light)
+
+
+func update_lanterns(seconds: float, ship_pitch: float, ship_roll: float, lift_speed: float, side_impact: Vector2) -> void:
+	var storm_force: float = maxf(side_impact.x, side_impact.y)
+	var impact_energy: float = clampf(storm_force * 0.85 + absf(lift_speed) * 0.06, 0.0, 1.35)
+	for index: int in range(lantern_pivots.size()):
+		var phase: float = lantern_phases[index]
+		# Counteract hull tilt like a pendulum + harmonic wind/wave swing.
+		var wind_sway_x: float = sin(seconds * 2.15 + phase) * (0.045 + impact_energy * 0.22) \
+			+ sin(seconds * 4.4 + phase * 1.7) * impact_energy * 0.08
+		var wind_sway_z: float = cos(seconds * 1.85 + phase * 0.8) * (0.055 + impact_energy * 0.26) \
+			+ sin(seconds * 3.9 - phase) * impact_energy * 0.09
+		var swing_x: float = clampf(-ship_pitch * 1.15 + wind_sway_x, -0.58, 0.58)
+		var swing_z: float = clampf(-ship_roll * 1.25 + wind_sway_z, -0.62, 0.62)
+		lantern_pivots[index].rotation = Vector3(swing_x, 0.0, swing_z)
 
 
 func build_berth_fittings(wooden: ShaderMaterial, steel: StandardMaterial3D) -> void:
@@ -217,17 +264,49 @@ func build_stern(beam: ShaderMaterial, trim: ShaderMaterial, roof: ShaderMateria
 
 
 func build_deck_fittings(beam: Material, trim: Material, steel: Material) -> void:
-	var rope := solid(Color("#82735c"), 0.91)
+	var rope := solid(Color("#85755c"), 0.92)
+	var iron := solid(Color("#363834"), 0.54, 0.68)
 	for side: float in [-1.0, 1.0]:
-		var at := Vector3(side * 5.48, 0.081, -8.3 + side * 0.36)
-		for turn: int in range(4):
-			var coil := TorusMesh.new()
-			coil.inner_radius = 0.13 + turn * 0.087
-			coil.outer_radius = coil.inner_radius + 0.059
-			coil.rings = 18
-			coil.ring_segments = 8
-			coil.material = rope
-			mesh_node(coil).position = at + Vector3(0, turn * 0.013, 0)
+		# Primary Flemish rope coils + extra stacked hawser coils near fore & aft bollards.
+		for coil_cfg: Array in [
+			[Vector3(side * 5.48, 0.055, -8.3 + side * 0.36), 4, 2],
+			[Vector3(side * 5.25, 0.055, -13.1), 3, 2],
+			[Vector3(side * 5.32, 0.055, 8.9), 3, 1],
+		]:
+			var at: Vector3 = coil_cfg[0]
+			var turns: int = coil_cfg[1]
+			var layers: int = coil_cfg[2]
+			for layer: int in range(layers):
+				for turn: int in range(turns - layer):
+					var coil := TorusMesh.new()
+					coil.inner_radius = 0.12 + turn * 0.086 + layer * 0.03
+					coil.outer_radius = coil.inner_radius + 0.058
+					coil.rings = 18
+					coil.ring_segments = 8
+					coil.material = rope
+					mesh_node(coil).position = at + Vector3(0, layer * 0.062 + turn * 0.011, 0)
+		# Heavy cast-iron twin-horn bollards along both gunwales.
+		for bz: float in [-13.8, -4.4, 4.4, 14.1]:
+			var bx: float = side * 6.32
+			box(Vector3(bx, 0.055, bz), Vector3(0.46, 0.11, 1.02), iron)
+			for post_z: float in [-0.26, 0.26]:
+				timber_between(Vector3(bx, 0.10, bz + post_z), Vector3(bx, 0.56, bz + post_z), 0.125, 0.115, iron)
+				timber_between(Vector3(bx, 0.54, bz + post_z), Vector3(bx, 0.62, bz + post_z), 0.155, 0.145, iron)
+			if absf(bz) > 10.0:
+				var wrap := TorusMesh.new()
+				wrap.inner_radius = 0.13
+				wrap.outer_radius = 0.185
+				wrap.rings = 14
+				wrap.ring_segments = 8
+				wrap.material = rope
+				mesh_node(wrap).position = Vector3(bx, 0.28, bz - 0.26)
+				var wrap2 := TorusMesh.new()
+				wrap2.inner_radius = 0.13
+				wrap2.outer_radius = 0.185
+				wrap2.rings = 14
+				wrap2.ring_segments = 8
+				wrap2.material = rope
+				mesh_node(wrap2).position = Vector3(bx, 0.36, bz + 0.26)
 		var chest := Vector3(side * 4.65, 0.36, -15.0)
 		box(chest, Vector3(0.96, 0.70, 1.14), beam, true)
 		for runner: float in [-0.31, 0.31]:
@@ -237,6 +316,108 @@ func build_deck_fittings(beam: Material, trim: Material, steel: Material) -> voi
 			var pin := Vector3(side * 4.39, 0.91, pin_z)
 			timber_between(pin, pin + Vector3.UP * 0.29, 0.033, 0.055, trim)
 		box(Vector3(side * 4.39, 0.96, -10.48), Vector3(0.32, 0.09, 1.12), beam)
+
+
+func build_quay_pilings(dark_hull: Material, beam: Material, steel: Material) -> void:
+	# Static world-anchored weathered wooden quay pilings along the west-bank berth.
+	quay_root = Node3D.new()
+	quay_root.name = "WestBankQuayPilings"
+	quay_root.top_level = true
+	vessel.add_child(quay_root)
+	var rope := solid(Color("#776a54"), 0.94)
+	var iron := solid(Color("#3a342e"), 0.74, 0.52)
+	var piling_zs: Array[float] = [-656.0, -650.5, -645.0, -639.5, -634.0, -628.5, -623.0, -617.5, -612.0, -606.5, -601.0, -595.5, -590.0]
+	var prev_top := Vector3.ZERO
+	var has_prev := false
+	for idx: int in range(piling_zs.size()):
+		var z: float = piling_zs[idx]
+		var bank_x: float = CoastalLayout.river_bank(z, -1.0)
+		var px: float = bank_x + 0.55
+		var top_y: float = CoastalLayout.GROUND_Y + 2.25 + sin(float(idx) * 2.1) * 0.22
+		var lean_x: float = sin(float(idx) * 3.7) * 0.08
+		var base := Vector3(px, -6.5, z)
+		var top := Vector3(px + lean_x, top_y, z)
+		quay_cylinder(base, top, 0.27, 0.24, dark_hull)
+		# Rusted iron cap hoop near top of each piling.
+		quay_cylinder(top - Vector3.UP * 0.26, top - Vector3.UP * 0.14, 0.255, 0.255, iron)
+		# Mooring dolphin clusters at 3 key berth stations along the west bank.
+		if idx in [3, 6, 9]:
+			for off: Vector2 in [Vector2(-0.55, -0.45), Vector2(-0.55, 0.45), Vector2(0.42, 0.0)]:
+				var d_base := Vector3(px + off.x, -6.5, z + off.y)
+				var d_top := Vector3(px + off.x * 0.65, top_y + 0.78, z + off.y * 0.65)
+				quay_cylinder(d_base, d_top, 0.24, 0.21, dark_hull)
+			# Heavy rope lashing wrapping the dolphin cluster.
+			for r_y: float in [top_y - 0.15, top_y + 0.02, top_y + 0.19]:
+				var lash := TorusMesh.new()
+				lash.inner_radius = 0.42
+				lash.outer_radius = 0.52
+				lash.rings = 14
+				lash.ring_segments = 8
+				lash.material = rope
+				var lash_node := MeshInstance3D.new()
+				lash_node.mesh = lash
+				lash_node.position = Vector3(px - 0.14, r_y, z)
+				quay_root.add_child(lash_node)
+		# Horizontal timber waler beams & diagonal cross-braces linking adjacent pilings.
+		if has_prev:
+			for waler_y: float in [CoastalLayout.GROUND_Y + 0.35, CoastalLayout.GROUND_Y + 1.45]:
+				var wa := Vector3(prev_top.x + 0.24, waler_y, prev_top.z)
+				var wb := Vector3(top.x + 0.24, waler_y, top.z)
+				quay_beam(wa, wb, Vector2(0.18, 0.24), beam)
+			if idx % 2 == 1:
+				var da := Vector3(prev_top.x + 0.22, CoastalLayout.GROUND_Y + 0.40, prev_top.z)
+				var db := Vector3(top.x + 0.22, CoastalLayout.GROUND_Y + 1.42, top.z)
+				quay_beam(da, db, Vector2(0.12, 0.16), beam)
+		prev_top = top
+		has_prev = true
+
+
+func quay_cylinder(a: Vector3, b: Vector3, start: float, end: float, material: Material) -> void:
+	var cylinder := CylinderMesh.new()
+	cylinder.radial_segments = 10
+	cylinder.rings = 1
+	cylinder.height = a.distance_to(b)
+	cylinder.bottom_radius = start
+	cylinder.top_radius = end
+	cylinder.material = material
+	var instance := MeshInstance3D.new()
+	instance.mesh = cylinder
+	instance.transform = Transform3D(Basis(Quaternion(Vector3.UP, (b - a).normalized())), (a + b) * 0.5)
+	quay_root.add_child(instance)
+
+
+func quay_beam(a: Vector3, b: Vector3, width: Vector2, material: Material) -> void:
+	var primitive := BoxMesh.new()
+	primitive.size = Vector3(width.x, width.y, a.distance_to(b) + 0.12)
+	primitive.material = material
+	var instance := MeshInstance3D.new()
+	instance.mesh = primitive
+	instance.transform = Transform3D(Basis.looking_at((b - a).normalized()), (a + b) * 0.5)
+	quay_root.add_child(instance)
+
+
+func child_cylinder(parent: Node3D, at: Vector3, top_radius: float, bottom_radius: float, height: float, material: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top_radius
+	mesh.bottom_radius = bottom_radius
+	mesh.height = height
+	mesh.radial_segments = 12
+	mesh.rings = 1
+	mesh.material = material
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	parent.add_child(node)
+
+
+func child_box(parent: Node3D, at: Vector3, size: Vector3, material: Material) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	parent.add_child(node)
 
 
 func timber_between(a: Vector3, b: Vector3, start: float, end: float, material: Material) -> void:
@@ -335,8 +516,9 @@ func wood(tint: Color, boards: int = 0) -> ShaderMaterial:
 	return material
 
 
-func solid(tint: Color, roughness: float) -> StandardMaterial3D:
+func solid(tint: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
 	material.roughness = roughness
+	material.metallic = metallic
 	return material
