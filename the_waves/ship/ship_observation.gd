@@ -117,3 +117,4 @@ func update_contact(seconds: float, deck_y: float, frame: Basis) -> void:
 	var deck_flow: Vector2 = state.horizontal_flow_at(CENTER, seconds).rotated(CoastalLayout.SHIP_YAW)
 	geometry.update_water(seconds, impact * (0.78 if quality == 0 else 1.0), wash,
 		maxf(wet, state.rain * 0.46), deck_flow)
+	geometry.update_lanterns(seconds, pitch, roll, lift_speed, impact)

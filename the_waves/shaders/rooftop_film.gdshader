@@ -29,12 +29,15 @@ void fragment() {
 	float ripple = sin(along * 13.2 - simulation_time * 11.0 + 1.3 * sin(across * 5.2))
 		* cos(across * 9.1 - along * 3.5);
 	float curl = sin(across * 2.4 + sin(along * 2.4) - simulation_time * 3.6);
-	float foam = smoothstep(0.38, 0.83, ripple * 0.46 + curl * 0.52 + 0.29)
-		* max(contact, 0.29);
+	float micro = sin(along * 27.0 - simulation_time * 16.5 + across * 11.0) * 0.24;
+	float foam = smoothstep(0.32, 0.80, ripple * 0.46 + curl * 0.52 + micro + 0.30)
+		* max(contact, 0.34);
+	float leading_lip = (1.0 - smoothstep(0.0, 0.65, abs(boundary))) * smoothstep(-0.35, 0.35, boundary + 0.25);
+	foam = clamp(foam + leading_lip * (0.45 + contact * 0.42), 0.0, 1.0);
 	float moving = smoothstep(-0.4, 0.78, boundary + curl * 0.42);
 	float graze = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = mix(vec3(0.11, 0.24, 0.25), vec3(0.71, 0.77, 0.73), foam);
-	ROUGHNESS = 0.37 + 0.23 * foam;
-	SPECULAR = 0.35;
-	ALPHA = moving * overflow * (0.22 + graze * 0.24 + foam * 0.53);
+	ALBEDO = mix(vec3(0.08, 0.20, 0.22), vec3(0.75, 0.81, 0.78), foam);
+	ROUGHNESS = 0.36 + 0.24 * foam;
+	SPECULAR = 0.36;
+	ALPHA = moving * overflow * (0.26 + graze * 0.26 + foam * 0.56);
 }
