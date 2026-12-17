@@ -9,6 +9,7 @@ extends CharacterBody3D
 
 var spawn_transform: Transform3D
 var spawn_pitch: float
+var floating_deck: Node3D
 
 func _ready() -> void:
 	spawn_transform = global_transform
@@ -46,11 +47,26 @@ func _physics_process(delta: float) -> void:
 			look_by(look * delta * 1.65)
 
 	var direction: Vector3 = global_basis * Vector3(movement.x, 0.0, movement.y)
+	if floating_deck != null:
+		walk_on_deck(direction)
+		return
 	velocity.x = direction.x * walk_speed
 	velocity.z = direction.z * walk_speed
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+
+
+func walk_on_deck(direction: Vector3) -> void:
+	var normal: Vector3 = floating_deck.global_basis.y
+	velocity = direction.slide(normal) * walk_speed - normal * 3.3
+	move_and_slide()
+	# Keep the upright capsule at deck level when a large 8x transform lands
+	# between physics contact updates. The rail and column colliders still
+	# constrain both horizontal directions through move_and_slide.
+	var deck_position: Vector3 = floating_deck.to_local(global_position)
+	deck_position.y = clampf(deck_position.y, 0.90, 0.98)
+	global_position = floating_deck.to_global(deck_position)
 
 
 func reset_observer() -> void:

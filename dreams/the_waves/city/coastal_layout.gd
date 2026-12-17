@@ -20,3 +20,4 @@ const ROOF_ACCESS := Rect2(0.78, 4.05, 1.60, 2.24)
 const ROOFTOP_DECK_Y := 33.89
 const ROOFTOP_RESERVATION := Vector2(127.0, 105.0)
 const MOORING_RESERVATION := Vector2(-271.0, -856.0)
+const SHIP_CENTER := Vector2(-281.2, -856.0)

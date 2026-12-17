@@ -30,6 +30,7 @@ var wind: float = DEFAULT_WIND
 var swell: float = DEFAULT_SWELL
 var clarity: float = DEFAULT_CLARITY
 var cloud: float = DEFAULT_CLOUD
+var sheltered_swell := Vector4.ZERO
 var directions: PackedVector2Array = []
 var wave_numbers: Vector4
 var frequencies: Vector4
@@ -118,6 +119,12 @@ func surface_and_velocity_at(position_xz: Vector2, seconds: float) -> Vector4:
 	var surface := Vector4(sea_level, 0.0, 0.0, 0.0)
 	var radius: float = position_xz.length()
 	var radial_direction: Vector2 = position_xz / maxf(radius, 0.001)
+	var inlet_offset: Vector2 = position_xz - Vector2(sheltered_swell.x, sheltered_swell.y)
+	var inlet_radius: float = inlet_offset.length()
+	var inlet_blend: float = clampf((inlet_radius - 42.0) / 51.0, 0.0, 1.0)
+	var inlet_weight: float = sheltered_swell.z * (1.0 - inlet_blend * inlet_blend * (3.0 - 2.0 * inlet_blend))
+	var inlet_gradient: Vector2 = -6.0 * inlet_blend * (1.0 - inlet_blend) / 51.0 \
+		* sheltered_swell.z * inlet_offset / maxf(inlet_radius, 0.001)
 	for index: int in range(4):
 		var phase: float = wave_numbers[index] * directions[index].dot(position_xz) \
 			- frequencies[index] * seconds + PHASES[index]
@@ -128,8 +135,9 @@ func surface_and_velocity_at(position_xz: Vector2, seconds: float) -> Vector4:
 		var blend: float = clampf((radius - DETAIL_FADE_START[index]) / span, 0.0, 1.0)
 		var weight: float = 1.0 - blend * blend * (3.0 - 2.0 * blend)
 		var weight_slope: float = -6.0 * blend * (1.0 - blend) / span
+		weight += inlet_weight
 		var gradient: Vector2 = amplitude * (weight * slope * wave_numbers[index] * directions[index]
-			+ weight_slope * shape * radial_direction)
+			+ shape * (weight_slope * radial_direction + inlet_gradient))
 		surface.x += amplitude * weight * shape
 		surface.y += gradient.x
 		surface.z += gradient.y

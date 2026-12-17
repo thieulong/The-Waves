@@ -21,6 +21,7 @@ func build(blockout: Node3D) -> void:
 	build_mainland()
 	build_local_network()
 	build_waterfront()
+	build_berth_waterfront()
 	build_blocks()
 	build_rooftop_host()
 
@@ -41,13 +42,33 @@ func build_mainland() -> void:
 	for z: float in [-766.0, -575.0]:
 		waterfront_crossing(z)
 	var berth: Vector2 = CoastalLayout.MOORING_RESERVATION
-	city.cube("promenade", Vector3(berth.x, 1.18, berth.y), Vector3(7.8, 0.4, 37.0), Color("#94836a"))
+	city.cube("promenade", Vector3(berth.x + 2.70, 1.32, berth.y), Vector3(5.0, 0.62, 40.0), Color("#94836a"))
 	for index: int in range(5):
-		city.cube("rail", Vector3(berth.x - 3.2, 1.65, berth.y - 14.0 + index * 7.0),
+		city.cube("rail", Vector3(berth.x + 0.53, 2.08, berth.y - 14.0 + index * 7.0),
 			Vector3(0.26, 1.2, 0.26), Color("#55564c"))
 	for index: int in range(4):
 		var x: float = -180.0 + index * 30.0
 		city.cube("promenade", Vector3(x, 1.3, mouth - 12), Vector3(11.0, 1.55, 25.0), Color("#9e9482"))
+
+
+func build_berth_waterfront() -> void:
+	# Keep the river opening clear. Small sheds and cargo activity frame the berth.
+	for i: int in range(6):
+		var z: float = -884.0 + i * 14.9
+		var x: float = -315.6 - float(i % 2) * 9.0
+		var color := Color("#a49882").lerp(Color("#7c8479"), float(i % 3) * 0.26)
+		city.cube("concrete", Vector3(x, 4.82, z), Vector3(10.5, 6.04, 9.9), color)
+		for side: float in [-1.0, 1.0]:
+			city.cube("roof", Vector3(x + side * 2.72, 8.11, z), Vector3(5.85, 0.28, 10.55),
+				Color("#746654"), Basis(Vector3.BACK, -side * 0.18))
+		city.cube("fixture", Vector3(x + 5.28, 3.40, z), Vector3(0.16, 3.26, 3.84), Color("#686956"))
+		city.cube("window", Vector3(x + 4.00, 5.14, z + 4.96), Vector3(1.7, 1.1, 0.15), Color("#525f5d"))
+		city.tree_at(Vector3(-300.9, CoastalLayout.GROUND_Y, z + 4.0), 0.93 + float(i % 4) * 0.19)
+	for offset: float in [-18.0, 16.0]:
+		var z: float = CoastalLayout.MOORING_RESERVATION.y + offset
+		streetlight(Vector3(-264.2, CoastalLayout.GROUND_Y, z), 4.7, -1.0)
+		city.cube("concrete", Vector3(-265.5, 1.91, z), Vector3(1.5, 0.32, 1.65), Color("#91907c"))
+		city.cube("rail", Vector3(-265.5, 2.30, z), Vector3(0.53, 0.78, 0.45), Color("#656057"))
 
 
 func land(x0: float, x1: float, z0: float, z1: float) -> void:

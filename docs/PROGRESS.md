@@ -50,3 +50,7 @@ M04.1 was committed locally as `c59021b`. M05 is ready for review, with a protec
 ## M05.1 · Residential greenery and roof finish
 
 M05 (`2f49bb8`) and M04.1 (`c59021b`) are accepted. M05.1 greenery replaces the parallel roads at x=−10 and +34. Charcoal weathering and the guarded red access ladder are implemented. Headless and Metal apartment and rooftop suites passed and matched screenshots are recorded in the [M05.1 report](reports/M05_1_ENVIRONMENT_REFINEMENT_REPORT.md). Next, fit the wooden vessel to the existing western berth and integrate shared buoyancy and first-person movement.
+
+## M06 · The Ship
+
+M05.1 landed in `8ba8e09`. M06 is ready for review. The ship is playable at the mouth with the sampled vessel, local foam and wash, ship audio and three-location shared switching. All six existing and new headless and Metal suites passed. The native Computer Use handle resolved to another open Godot window, so the playable vessel was checked through automated graphical input. Final 1080p timing, stills, motion and lifecycle checks are recorded in the [M06 report](reports/M06_SHIP_REPORT.md). Known limits are authored spray sheets and a fixed horizontal mooring. Next step is creative and technical review. M07 requires separate authorisation.

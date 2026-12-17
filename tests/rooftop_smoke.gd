@@ -111,6 +111,8 @@ func test_roof_navigation(world: Node3D) -> void:
 	var time: float = world.ocean_state.sim_time
 	press_key(KEY_V)
 	await process_frame
+	press_key(KEY_V)
+	await process_frame
 	check(world.current_view == 0 and world.ocean_state.sim_time >= time,
 		"V selects the apartment during the same live simulation")
 	press_key(KEY_V)

@@ -116,7 +116,7 @@ The glass-water interaction is a signature feature. Exterior water covers and th
 
 A rooftop on a moderately tall building within a dense Hong Kong-inspired district.
 
-It is not the tallest building in the city.
+It sits below neighbouring taller buildings. The deck is dark weathered concrete, with a red steel ladder in a guarded access recess.
 
 The initial rooftop is a 33.89 m weathered concrete deck near XZ (127, 105) in an older residential neighbourhood. It has parapets, ventilation, drains and a stairwell structure. The player can switch to it from the apartment on the same timeline.
 
@@ -137,7 +137,7 @@ The building remains structurally intact.
 
 ### Dream 03 — The Ship
 
-A large, old wooden vessel moored along a river near its entrance to the ocean.
+A large, old wooden vessel moored about 54 m inland from the western river mouth, centred at XZ (−281.2, −856). The roughly 50.5 m hull supports an open timber pavilion and looks directly towards the ocean.
 
 The ship is not travelling offshore.
 
@@ -161,7 +161,7 @@ The primary water flow passes around the sides of the ship rather than directly 
 
 Water strikes the hull, producing visible side impacts, splashes and foam. Some water may spill onto the deck.
 
-The vessel responds with controlled buoyancy, pitching and rolling while remaining safely moored.
+The vessel responds to shared local water samples with controlled heave, pitch and roll. Short arms connect it to floating guides, and the mooring keeps its world X/Z position as the surge rises. The player can move on the protected deck and switch to the other viewpoints during the event.
 
 It must not capsize, break apart or be swept away.
 

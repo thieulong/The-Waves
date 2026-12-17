@@ -1,7 +1,9 @@
 extends "res://laboratories/ocean/ocean_lab.gd"
 
-enum Perspective { APARTMENT, ROOFTOP }
+enum Perspective { APARTMENT, ROOFTOP, SHIP }
+const LOCATION_NAMES := ["The Apartment", "The Rooftop", "The Ship"]
 
+@onready var ship: Node3D = $Ship
 @onready var rooftop: Node3D = $Rooftop
 @onready var studio: Node3D = $Studio
 @onready var coast: Node3D = $CoastalBlockout
@@ -10,6 +12,10 @@ enum Perspective { APARTMENT, ROOFTOP }
 
 var hud_visible: bool = false
 var closing: bool = false
+
+
+func _enter_tree() -> void:
+	$Ocean.berth_refinement = true
 
 
 func _ready() -> void:
@@ -24,9 +30,14 @@ func _ready() -> void:
 	ocean.water_material.set_shader_parameter("dry_room_heights",
 		Vector2(ApartmentLayout.FLOOR - 0.08, ApartmentLayout.FLOOR + ApartmentLayout.HEIGHT + 0.08))
 	ocean_state.set_event_preset(ApartmentLayout.event_preset())
+	var berth: Vector2 = CoastalLayout.SHIP_CENTER
+	ocean_state.sheltered_swell = Vector4(berth.x, berth.y, 0.48, 0.0)
+	ocean.sync_state()
 	coast.configure_water(ocean_state)
 	glass.configure(ocean_state, studio.windows)
 	rooftop.configure(ocean_state, ocean.water_material)
+	ship.configure(ocean_state, ocean.water_material)
+	ship.pose_changed.connect(carry_ship_observer)
 	apartment_audio.configure(ocean_state, glass, coast)
 	var environment: Environment = world_environment.environment
 	environment.fog_enabled = true
@@ -39,9 +50,16 @@ func _ready() -> void:
 	$CloudFilteredLight.directional_shadow_max_distance = 105.0
 	get_tree().auto_accept_quit = false
 	super._ready()
-	view_select.set_item_text(0, "The Apartment")
-	view_select.set_item_text(1, "The Rooftop")
-	set_view(Perspective.ROOFTOP if OS.get_cmdline_user_args().has("--rooftop") else Perspective.APARTMENT)
+	view_select.clear()
+	for label: String in LOCATION_NAMES:
+		view_select.add_item(label)
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	var initial := Perspective.APARTMENT
+	if arguments.has("--ship"):
+		initial = Perspective.SHIP
+	elif arguments.has("--rooftop"):
+		initial = Perspective.ROOFTOP
+	set_view(initial)
 	toggle_hud(false)
 
 
@@ -51,7 +69,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ocean_next_view"):
 		if not event.is_echo():
-			set_view(1 - current_view)
+			set_view((current_view + 1) % LOCATION_NAMES.size())
 		get_viewport().set_input_as_handled()
 	else:
 		super._input(event)
@@ -59,15 +77,26 @@ func _input(event: InputEvent) -> void:
 
 func set_view(index: int) -> void:
 	current_view = index
-	if index == Perspective.ROOFTOP:
+	observer.set_collision_mask_value(2, index == Perspective.SHIP)
+	observer.floating_deck = ship if index == Perspective.SHIP else null
+	# Ship motion is applied exactly once by the vessel transform signal.
+	observer.platform_floor_layers = 1
+	if index == Perspective.SHIP:
+		observer.set_spawn_pose(ship.spawn_pose(), deg_to_rad(-2.0))
+	elif index == Perspective.ROOFTOP:
 		observer.set_spawn_pose(rooftop.spawn_pose(), deg_to_rad(-7.0))
 	else:
 		var yaw := Basis(Vector3.UP, ApartmentLayout.LOOK_FRONT)
 		observer.set_spawn_pose(Transform3D(yaw, ApartmentLayout.SPAWN), deg_to_rad(-4.0))
-	apartment_audio.set_rooftop_profile(index == Perspective.ROOFTOP, rooftop)
+	apartment_audio.set_location_profile(index, rooftop, ship)
 	view_select.select(index)
-	get_node("HUD/Controls/Rows/TitleRow/Title").text = "Rooftop controls" if index == Perspective.ROOFTOP else "Apartment controls"
+	get_node("HUD/Controls/Rows/TitleRow/Title").text = LOCATION_NAMES[index] + " controls"
 	sync_event_ui()
+
+
+func carry_ship_observer(carry: Transform3D) -> void:
+	if current_view == Perspective.SHIP:
+		observer.global_position = carry * observer.global_position
 
 
 func reset_lab() -> void:
@@ -81,6 +110,7 @@ func set_quality(index: int) -> void:
 	super.set_quality(index)
 	glass.set_quality(index)
 	rooftop.set_quality(index)
+	ship.set_quality(index)
 	var environment: Environment = world_environment.environment
 	environment.ssao_enabled = index == 2
 	environment.ssao_radius = 1.7
@@ -110,7 +140,10 @@ func _process(delta: float) -> void:
 		status_elapsed = 0.0
 		var eye: Vector3 = observer.camera.global_position
 		update_event_status(ocean_state.elevation_at(Vector2(eye.x, eye.z), ocean_state.sim_time), false)
-		if current_view == Perspective.ROOFTOP:
+		if current_view == Perspective.SHIP:
+			%EventStatus.text += "\nThe Ship   •   Deck %.1f m   •   Hull wash %d%%" % [
+				ship.global_position.y, roundi(maxf(ship.impact.x, ship.impact.y) * 100.0)]
+		elif current_view == Perspective.ROOFTOP:
 			%EventStatus.text += "\nThe Rooftop   •   Deck wash %d%%" % roundi(rooftop.overflow * 100.0)
 		else:
 			%EventStatus.text += "\nDry interior   •   Mean glass coverage %d%%" % roundi(glass.exterior_coverage * 100.0)

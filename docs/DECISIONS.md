@@ -31,3 +31,6 @@
 | M05 | Switch one observer within the active city scene | A single clock, weather and traffic state support both locations, with local visual and audio profiles responding continuously |
 | M05.1 | Convert only the two nearest untrafficked longitudinal streets and retain their end collectors | Preserves street and highway connectivity. The new green spaces share the same dry ground and flood height |
 | M05.1 | Recess the red roof ladder beside the stairwell and keep the shaft behind a fixed guard | Gives the ladder genuine lower-level depth while preserving protected first-person circulation |
+| M06 | Use five shared-water samples for damped flotation, with fixed X/Z mooring and visible floating guides | Heave follows the actual wave and the caps bound pitch and roll. A timestamped filter preserves the same pose across switching and seeking |
+| M06 | Refine the one ocean mesh locally at the berth and blend deformation around the moving hull | Keeps the water continuous outside the hull and avoids a stationary dry volume. The global event and existing roof and studio protections retain their semantics |
+| M06 | Carry the first-person observer once with the vessel and solve locomotion in the deck plane | Maintains a natural upright eye height through the accelerated rise. Collision remains active against the deck, rails and pavilion |

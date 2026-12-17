@@ -11,11 +11,18 @@ uniform vec4 detail_fade_end;
 uniform float sea_level;
 uniform float sim_time;
 uniform float swell;
+uniform vec4 sheltered_swell;
 
 vec3 ordinary_surface(vec2 position_xz) {
 	vec3 surface = vec3(sea_level, 0.0, 0.0);
 	float radius = length(position_xz);
 	vec2 radial_direction = position_xz / max(radius, 0.001);
+	vec2 inlet_offset = position_xz - sheltered_swell.xy;
+	float inlet_radius = length(inlet_offset);
+	float inlet_blend = clamp((inlet_radius - 42.0) / 51.0, 0.0, 1.0);
+	float inlet_weight = sheltered_swell.z * (1.0 - inlet_blend * inlet_blend * (3.0 - 2.0 * inlet_blend));
+	vec2 inlet_gradient = -6.0 * inlet_blend * (1.0 - inlet_blend) / 51.0
+		* sheltered_swell.z * inlet_offset / max(inlet_radius, 0.001);
 	for (int index = 0; index < 4; index++) {
 		float phase = wave_numbers[index] * dot(directions[index], position_xz)
 			- frequencies[index] * sim_time + phases[index];
@@ -26,9 +33,10 @@ vec3 ordinary_surface(vec2 position_xz) {
 		float blend = clamp((radius - detail_fade_start[index]) / span, 0.0, 1.0);
 		float weight = 1.0 - blend * blend * (3.0 - 2.0 * blend);
 		float weight_slope = -6.0 * blend * (1.0 - blend) / span;
+		weight += inlet_weight;
 		surface.x += amplitude * weight * shape;
 		surface.yz += amplitude * (weight * slope * wave_numbers[index] * directions[index]
-			+ weight_slope * shape * radial_direction);
+			+ shape * (weight_slope * radial_direction + inlet_gradient));
 	}
 	return surface;
 }

@@ -47,3 +47,7 @@ The two ambientCG colour maps and local road ambience are tracked game assets. T
 ## M04.1 and M05
 
 The pinned engine captures the city and rooftop evidence into `reports-local/m04_1/` and `reports-local/m05/`. The existing shared FFmpeg and FFprobe tools encode and verify the rooftop video. The PNG sequence is removed after verification. No additional dependency or installation was needed. The clean/uninstall previews still list the locations of local imports, reports, runtime logs and the project-specific Application Support directory.
+
+## M06
+
+The project-local Godot runtime loads the vessel, shaders and two tracked PCM clips. The clips use Godot’s built-in WAV importer. Captures, FFmpeg video, smoke results and timing logs are in ignored `reports-local/m06/`. The pre-existing FFmpeg and FFprobe binaries handled encoding and decode validation. The PNG sequence is removed after the final encode. The setup, clean and uninstall workflows use the previously verified pinned installation and target project-owned paths.

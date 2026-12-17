@@ -157,3 +157,24 @@ Process peak RSS was 366.8 MiB in the V-Sync run and 366.6 MiB uncapped. The cor
 Compared with M04 uncapped, the three matched apartment views (room, highway, ocean) went from 137.5 / 126.7 / 147.0 FPS to 120.8 / 123.0 / 132.1 FPS. GPU medians changed from 5.83 / 7.39 / 5.21 ms to 7.64 / 7.65 / 6.91 ms. These cases render a substantially denser shared city, with the additional rooftop building and local wave branch in place. M04.1 already increased the ocean view to 6.82 ms. These timings have no per-pass breakdown. Distant buildings use batched silhouettes, rooftop effects touch a limited area, and all measured High cases clear 60 FPS.
 
 Low retains its 70% internal resolution and reduced water and glass detail. Medium and High use full-resolution rendering. High adds FXAA, SSAO and higher water quality. Low also reduces the detail of the deck’s wet-surface normals. Logs are under `reports-local/m05/`.
+
+## M06 · Three perspectives at 1080p
+
+Apple M3 Pro, 36 GB, Forward+ / Metal 4.0, High. The framebuffer and 3D resolution were both read back at 1920 × 1080. Each case warmed for 1.2 s and sampled at least 3 s. The V-Sync run had a cadence near 75 Hz. The uncapped run reported V-Sync mode 0. A separate pre-existing Godot window was open during measurement.
+
+| View or phase | V-Sync FPS | Frame p50 / p95 (ms) | GPU p50 (ms) | Uncapped FPS | Frame p50 / p95 (ms) | GPU p50 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Apartment · ordinary | 75.6 | 13.36 / 14.73 | 6.73 | 139.7 | 7.30 / 8.55 | 7.03 |
+| Roof · ordinary | 75.6 | 13.36 / 14.63 | 6.19 | 150.8 | 6.61 / 8.16 | 6.33 |
+| Ship · ordinary | 57.6 | 13.15 / 14.72 | 7.42 | 129.7 | 7.73 / 9.43 | 7.64 |
+| Ship · distant | 75.8 | 13.32 / 14.77 | 6.23 | 150.6 | 6.65 / 8.34 | 6.31 |
+| Ship · rise | 75.6 | 13.34 / 14.76 | 6.15 | 167.3 | 5.93 / 7.80 | 5.82 |
+| Ship · lateral impact | 75.6 | 13.34 / 14.71 | 6.69 | 139.1 | 7.22 / 8.96 | 7.12 |
+| Ship · sustained | 75.5 | 13.33 / 14.60 | 6.53 | 143.4 | 7.05 / 8.68 | 6.93 |
+| Ship · recession | 75.5 | 13.35 / 14.99 | 6.88 | 136.0 | 7.40 / 9.33 | 7.24 |
+
+The capped ordinary ship case averaged 57.6 FPS with a 14.72 ms frame p95. Its uncapped repeat averaged 129.7 FPS with a 9.43 ms p95 and a 7.64 ms GPU median. The elapsed average in the capped case includes stalls outside the central frame-time percentiles. The other V-Sync cases ran at 75.5–75.8 FPS. Across all uncapped cases, GPU medians ranged from 5.82 to 7.64 ms.
+
+Fifteen switches during the event took a median 12.76 ms and maximum 50.48 ms to the next drawn frame with V-Sync. The uncapped measurements were 6.51 ms and 35.19 ms. Peak RSS was 386.7 MiB capped and 387.8 MiB uncapped, versus 366.6 MiB for the M05 uncapped run. macOS peak memory footprint was 823.6 MiB capped and 857.1 MiB uncapped.
+
+The uncapped M05 apartment and roof ordinary cases measured 120.8 and 130.7 FPS. M06 recorded 139.7 and 150.8 FPS at the equivalent camera poses. The GPU medians changed from 7.64 and 5.77 ms to 7.03 and 6.33 ms. The busier roof draw cost about 0.56 ms more GPU time in the sampled run. Display cadence and concurrent load differed, so these short timings do not isolate the cost of the new location. Mesh refinement and spray are bounded to the berth. Low retains reduced water quality, 70% internal scale and attenuated side spray. Medium and High retain full resolution, and High still adds SSAO and FXAA. Raw logs are in `reports-local/m06/`.
