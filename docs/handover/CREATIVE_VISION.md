@@ -2,7 +2,7 @@
 
 **Applies to source commit `fc88679`.** Paul has creative and scope authority. [Onboarding](START_HERE.md) · [World coordinates](WORLD_AND_SCENARIOS.md) · [Accepted design](../GAME_DESIGN.md)
 
-The Waves recreates three recurring childhood dreams. The observer sees an enormous approaching wave, experiences anticipation and fear, and can stay to watch from a secure room, roof or vessel. The contrast between natural force and familiar shelter is central. First-person walking and looking convey scale. There is no death, combat, survival objective, timed escape, destruction requirement or horror progression. Tying the three locations to one event lets the player follow it as a continuous experience.
+The Waves recreates three recurring coastal scenarios. The observer sees an enormous approaching wave, experiences anticipation and fear, and can stay to watch from a secure room, roof or vessel. The contrast between natural force and familiar shelter is central. First-person walking and looking convey scale. There is no death, combat, survival objective, timed escape, destruction requirement or horror progression. Tying the three locations to one event lets the player follow it as a continuous experience.
 
 ## The Apartment
 
@@ -14,7 +14,7 @@ Exterior water briefly covers the panes at crest, then normally occupies roughly
 
 ## The Rooftop
 
-The original dream has a concrete rooftop in a dense, Hong Kong-inspired neighbourhood, below some taller neighbours. The accepted location is a weathered deck at y=33.89 m. Keep the parapets, vents, drains, equipment and stair bulkhead. The progressively refined dark-red steel ladder is now recessed closer to the middle beside the stairwell with low coping and a guard. The shaft has real visible depth. Climbing is outside the current design. The approach sightline between neighbours must stay open.
+The original concept has a concrete rooftop in a dense, Hong Kong-inspired neighbourhood, below some taller neighbours. The accepted location is a weathered deck at y=33.89 m. Keep the parapets, vents, drains, equipment and stair bulkhead. The progressively refined dark-red steel ladder is now recessed closer to the middle beside the stairwell with low coping and a guard. The shaft has real visible depth. Climbing is outside the current design. The approach sightline between neighbours must stay open.
 
 The wave reaches roof level, spills in a shallow sheet, and passes around the building without taking the observer. Some wet film and pooling remain during the surge and drain as streets emerge. A view from the deck should communicate water at the roof edge and below the eye. Existing deformation can leave an edge depression visible from some angles. Future treatment should preserve the collision and water agreement while improving that appearance.
 
@@ -32,4 +32,4 @@ The accepted atmosphere is a dark windy **6 PM** coastal evening with light stea
 
 The ordinary water precedes a distant gradual approach, steep leading rise, large visible crest, sustained flooding and smooth recession. Reference height settings are 40 m crest, 33.93 m surge, a 65-second hold and 120-second recession. The river and local structures change what the player sees and hears during the same event. Geographic and safety requirements and the approach sequence are fixed. Architecture modules, vegetation, furnishings, weathering, façade density, night-time accent colours, material authoring and film detail are flexible within the accepted mood and performance budget.
 
-Current artistic compromises include repeated procedural geometry, simplified vegetation and rigging, stylised interiors, limited off-screen reflections, repeated foam detail and bounded roof, ship and glass interactions. The experience uses dream-scale physics. Improvements should keep the protected sightlines and avoid new mechanics unless Paul approves them.
+Current artistic compromises include repeated procedural geometry, simplified vegetation and rigging, stylised interiors, limited off-screen reflections, repeated foam detail and bounded roof, ship and glass interactions. The experience uses heightened surreal-scale physics. Improvements should keep the protected sightlines and avoid new mechanics unless Paul approves them.

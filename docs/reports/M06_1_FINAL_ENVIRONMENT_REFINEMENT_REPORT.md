@@ -17,7 +17,7 @@ The numerical ship crest is 56.90 s, and the default sweep reached 43.70 m deck 
 [Current city, ladder, shelter and river captures](../../reports-local/m06_1). Compare the matched window images with `reports-local/m04_1/03-front-window.png`, `04-highway-window.png` and `05-ocean-window.png`. The M05.1 ladder comparison is `reports-local/m05_1/06-red-access-ladder.png`. The M06.1 captures use deterministic poses. See the M07 report for direct play, timings and consolidated evidence.
 
 ```sh
-./'Launch Dream Simulator.command' --ship
+./'Launch The Waves.command' --ship
 ./tools/test_ship.sh --graphical
-./'Launch Dream Simulator.command' --resolution 1152x648 --script res://tools/ship_evidence.gd
+./'Launch The Waves.command' --resolution 1152x648 --script res://tools/ship_evidence.gd
 ```

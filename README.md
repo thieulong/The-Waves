@@ -1,12 +1,10 @@
 # The Waves
 
-The Waves is a first-person coastal dream about watching an enormous wave from a protected place. Choose The Apartment, The Rooftop or The Ship from the title menu. All three share a rainy coastal city inspired by Singapore and Hong Kong.
-
-*The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2.*
+The Waves is a first-person coastal experience about watching an enormous wave from a protected place. Choose The Apartment, The Rooftop or The Ship from the title menu. All three share a rainy coastal city inspired by Singapore and Hong Kong.
 
 ## Play on Apple Silicon
 
-Open [The Waves.app](exports/The%20Waves.app) in Finder. Choose **Enter the dream** and select a location. The local build is ad-hoc signed and is intended for this Mac. Distribution of downloaded copies requires separate Developer ID signing and notarization. [Godot macOS running guide](https://docs.godotengine.org/en/4.8/tutorials/export/running_on_macos.html)
+Open [The Waves.app](exports/The%20Waves.app) in Finder. Choose **Enter** and select a location. The local build is ad-hoc signed and is intended for this Mac. Distribution of downloaded copies requires separate Developer ID signing and notarization. [Godot macOS running guide](https://docs.godotengine.org/en/4.8/tutorials/export/running_on_macos.html)
 
 For the source build, double-click **Launch The Waves.command** or run:
 

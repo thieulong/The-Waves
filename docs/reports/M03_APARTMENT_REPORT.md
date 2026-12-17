@@ -4,7 +4,7 @@
 
 ## 1. Executive summary
 
-The Apartment is now the default scene and the first actual dream perspective. It is a furnished sixth-floor studio with three glass faces overlooking a vintage coastal blockout. The same travelling tsunami reaches the glass, covers it briefly at peak, settles near the lower third during the surge and recedes while the room stays dry. The original development laboratories remain accessible.
+The Apartment is now the default scene and the first actual gameplay perspective. It is a furnished sixth-floor studio with three glass faces overlooking a vintage coastal blockout. The same travelling tsunami reaches the glass, covers it briefly at peak, settles near the lower third during the surge and recedes while the room stays dry. The original development laboratories remain accessible.
 
 ## 2. Apartment architecture
 
@@ -73,13 +73,13 @@ The city shell is a sightline prototype. Vehicles follow cosmetic lane paths ind
 
 ## 17. Launch
 
-Double-click **Launch Dream Simulator.command**. For explicit Terminal routes:
+Double-click **Launch The Waves.command**. For explicit Terminal routes:
 
 ```sh
-./'Launch Dream Simulator.command'
-./'Launch Dream Simulator.command' --tsunami
-./'Launch Dream Simulator.command' --ocean
-./'Launch Dream Simulator.command' --foundation
+./'Launch The Waves.command'
+./'Launch The Waves.command' --tsunami
+./'Launch The Waves.command' --ocean
+./'Launch The Waves.command' --foundation
 ./tools/test_apartment.sh --graphical
 ```
 

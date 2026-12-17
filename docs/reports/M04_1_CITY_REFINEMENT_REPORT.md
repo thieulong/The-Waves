@@ -31,8 +31,8 @@ The complete measured footprint was about 226 MiB including the engine, imports,
 ## Reproduction
 
 ```sh
-./'Launch Dream Simulator.command'
-./'Launch Dream Simulator.command' --resolution 1280x720 --script res://tools/apartment_evidence.gd
+./'Launch The Waves.command'
+./'Launch The Waves.command' --resolution 1280x720 --script res://tools/apartment_evidence.gd
 ./tools/test_foundation.sh --graphical
 ./tools/test_ocean.sh --graphical
 ./tools/test_tsunami.sh --graphical

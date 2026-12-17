@@ -1,15 +1,15 @@
 # M07 · The Waves unified experience
 
-Dream-Simulator launches to a compact selection screen for The Apartment, The Rooftop and The Ship. Each card uses a current render from its location. There is one shared world behind the menu. M06.1 landed in `29f665b` above accepted M06 (`143da8b`). [Final environment refinement](M06_1_FINAL_ENVIRONMENT_REFINEMENT_REPORT.md)
+The Waves launches to a compact selection screen for The Apartment, The Rooftop and The Ship. Each card uses a current render from its location. There is one shared world behind the menu. M06.1 landed in `29f665b` above accepted M06 (`143da8b`). [Final environment refinement](M06_1_FINAL_ENVIRONMENT_REFINEMENT_REPORT.md)
 
 ## Player controls and settings
 
 ```sh
 ./tools/setup.sh
-./'Launch Dream Simulator.command'
-./'Launch Dream Simulator.command' --apartment
-./'Launch Dream Simulator.command' --rooftop
-./'Launch Dream Simulator.command' --ship
+./'Launch The Waves.command'
+./'Launch The Waves.command' --apartment
+./'Launch The Waves.command' --rooftop
+./'Launch The Waves.command' --ship
 ```
 
 | Input | Behaviour |
@@ -25,7 +25,7 @@ Dream-Simulator launches to a compact selection screen for The Apartment, The Ro
 
 Pause resumes the prior clock state. Choosing a location from Pause changes only the observation point. Returning to Main menu ends the session. Starting from a title card starts an ordinary world at time zero. Advanced settings and reset-event behaviour stay in the simulation panel.
 
-Settings persist in `user://settings.cfg`, under Dream-Simulator’s existing project-owned macOS runtime directory. They include window resolution and fullscreen, graphics quality, game audio volume, mouse sensitivity, rain and reduced screen-rain motion. Rendering uses the established Low, Medium and High scales. The advanced panel still owns wave parameters. The stock development laboratories remain available through their launcher flags.
+Settings persist in `user://settings.cfg`, under The Waves’ existing project-owned macOS runtime directory. They include window resolution and fullscreen, graphics quality, game audio volume, mouse sensitivity, rain and reduced screen-rain motion. Rendering uses the established Low, Medium and High scales. The advanced panel still owns wave parameters. The stock development laboratories remain available through their launcher flags.
 
 ## Rendered review and input
 
@@ -55,9 +55,9 @@ The measured attributable footprint was about **281 MiB before consolidation** a
 
 ```sh
 ./tools/test_unified.sh --graphical
-./'Launch Dream Simulator.command' --resolution 1280x720 --script res://tools/unified_evidence.gd
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/unified_evidence.gd -- --benchmark
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --disable-vsync --script res://tools/unified_evidence.gd -- --benchmark
+./'Launch The Waves.command' --resolution 1280x720 --script res://tools/unified_evidence.gd
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --script res://tools/unified_evidence.gd -- --benchmark
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --disable-vsync --script res://tools/unified_evidence.gd -- --benchmark
 ./tools/disk_usage.sh
 ```
 

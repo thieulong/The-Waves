@@ -16,17 +16,17 @@ M00 is ready for Paul's review. A native Godot project opens directly into a pla
 - Main scene with scene-authored geometry and colliders, a flat blue ocean and haze against a procedural overcast sky.
 - First-person mouse look and WASD walking. Click to capture, Escape or focus loss to release, R to restore the starting pose, and configurable speed, sensitivity and pitch limit.
 - Live FPS and control hints, a 1280 × 720 default logical window, and a macOS launcher requiring no editor configuration.
-- Reserved modular folders for future dreams and shared resources. Full creative handover requirements are retained in the game design.
+- Reserved modular folders for future scenarios and shared resources. Full creative handover requirements are retained in the game design.
 
 ## 4. Files created
 
 | Area | Files |
 | --- | --- |
-| Root | `AGENTS.md`, `README.md`, `.gitignore`, `project.godot`, `Launch Dream Simulator.command` |
+| Root | `AGENTS.md`, `README.md`, `.gitignore`, `project.godot`, `Launch The Waves.command` |
 | Documentation | `GAME_DESIGN.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `PROGRESS.md`, `ASSETS.md`, `PERFORMANCE.md`, `DECISIONS.md` and this report, all under `docs/` |
 | Runtime | `core/player/first_person_observer.gd`, `core/ui/lab_display.gd`, `laboratories/foundation/foundation.tscn` and `overcast_sky.gdshader`, with generated Godot resource UID sidecars tracked |
 | Automation | `tools/find_godot.sh`, `tools/test_foundation.sh` and `tests/foundation_smoke.gd` |
-| Directory scaffolding | Empty `.gitkeep` files under the reserved dream, core and shared asset folders |
+| Directory scaffolding | Empty `.gitkeep` files under the reserved scenario, core and shared asset folders |
 
 ## 5. Tests and actual results
 
@@ -39,7 +39,7 @@ M00 is ready for Paul's review. A native Godot project opens directly into a pla
 | Visual inspection | Reviewed the game viewport captured during an actual graphical run. Visible deck and parapets, blue ocean, ocean horizon, overcast sky and FPS display |
 | Repository hygiene | Verified ignore patterns for Godot caches, exports, build and temp folders, macOS metadata and local environment files. Reviewed staged changes and found no source files above 1 MiB |
 
-Reproduce with `./tools/test_foundation.sh --graphical --screenshot=/tmp/dream-simulator-m00.png`. The graphical smoke test briefly captures the mouse.
+Reproduce with `./tools/test_foundation.sh --graphical --screenshot=/tmp/the-waves-m00.png`. The graphical smoke test briefly captures the mouse.
 
 ## 6. Known limitations and unverified checks
 
@@ -51,14 +51,14 @@ About 112 KiB for the source tree and 24 KiB for the local cache when measured, 
 
 ## 8. Architecture decisions and deviations
 
-The main scene lives in a foundation laboratory, leaving the dream folders available for implementation milestones. Physical parapets restrict walking through collision. A lightweight static sky shader and a flat ocean plane satisfy the M00 visibility test. The default window is 1280 × 720 with click-to-capture, while the launcher accepts Godot CLI arguments for diagnostics. See [decisions](../DECISIONS.md).
+The main scene lives in a foundation laboratory, leaving the scenario folders available for implementation milestones. Physical parapets restrict walking through collision. A lightweight static sky shader and a flat ocean plane satisfy the M00 visibility test. The default window is 1280 × 720 with click-to-capture, while the launcher accepts Godot CLI arguments for diagnostics. See [decisions](../DECISIONS.md).
 
 ## 9. Launch instructions
 
-Double-click **Launch Dream Simulator.command** in Finder, or open Terminal in the repository and run:
+Double-click **Launch The Waves.command** in Finder, or open Terminal in the repository and run:
 
 ```sh
-./'Launch Dream Simulator.command'
+./'Launch The Waves.command'
 ```
 
 Click the game window to capture the mouse. Use WASD and the mouse to move and look. Press Escape to release the cursor, R to reset or Command-Q to quit.

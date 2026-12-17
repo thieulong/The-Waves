@@ -36,16 +36,14 @@ if $full; then
     fi
     targets=("$project_dir")
 fi
-if $include_runtime_data; then targets+=("$runtime_data" "$legacy_data"); fi
+if $include_runtime_data; then targets+=("$runtime_data"); fi
 
 printf 'Removal targets and estimated allocated size. The local installation includes the Godot engine and macOS export template.\n'
 for target in "${targets[@]}"; do describe_path "$target"; done
 printf 'Retained external items that this script does not manage:\n'
 describe_path "$legacy_engine"
-describe_path "$legacy_preview"
 if ! $include_runtime_data; then
     describe_path "$runtime_data"
-    describe_path "$legacy_data"
 fi
 if ! $apply; then
     printf 'Preview only. --apply explicitly confirms the selected removal mode.\n'

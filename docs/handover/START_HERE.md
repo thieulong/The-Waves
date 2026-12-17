@@ -2,7 +2,7 @@
 
 **M10.2 rebranding on performance source baseline `fc88679`.** The accepted 1.0.0 functional baseline is `e7401a4`, tagged locally as `release/v1.0.0`. This is the M10.2 handover for **The Waves** with the Antigravity workflow supplement. Use `git log -1 -- docs/handover` for the documentation revision and `git log -1 -- tools/visual_review.sh` for the automated review workflow.
 
-**The Waves** is Paul's standalone first-person coastal dream experience. It brings The Apartment, The Rooftop and The Ship into one fictional rainy coastal city, where the player watches a huge wave from protected locations and can change perspective during the same event. *The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2.*
+**The Waves** is Paul's standalone first-person coastal experience. It brings The Apartment, The Rooftop and The Ship into one fictional rainy coastal city, where the player watches a huge wave from protected locations and can change perspective during the same event.
 
 ## Run the existing game
 
@@ -43,9 +43,9 @@ Use `rooftop` or `ship` as the first argument for another location. The command 
 | Path | Start here when changing |
 | --- | --- |
 | [project.godot](../../project.godot) | App entry, input, renderer and added asset import features |
-| [Main scene](../../dreams/the_waves/scenes/the_waves.tscn) and [shared city scene](../../dreams/the_waves/apartment/apartment.tscn) | Playable composition and location nodes |
-| [World controller](../../dreams/the_waves/apartment/apartment_scene.gd) and [menu](../../dreams/the_waves/ui/experience_menu.gd) | Perspective switching, options and gameplay controls |
-| [dreams/the_waves](../../dreams/the_waves) | World, structures, water, shaders, weather, audio and assets |
+| [Main scene](../../the_waves/scenes/the_waves.tscn) and [shared city scene](../../the_waves/apartment/apartment.tscn) | Playable composition and location nodes |
+| [World controller](../../the_waves/apartment/apartment_scene.gd) and [menu](../../the_waves/ui/experience_menu.gd) | Perspective switching, options and gameplay controls |
+| [the_waves](../../the_waves) | World, structures, water, shaders, weather, audio and assets |
 | [core](../../core), [shared_assets](../../shared_assets) | Reusable observer and interface code, shared reusable assets |
 | [laboratories](../../laboratories), [tests](../../tests), [tools](../../tools) | Development scenes, detached solver, regressions, profiling, setup and export |
 | [docs](..) | Current design, project rules, attribution, progress, decisions and historical reports |

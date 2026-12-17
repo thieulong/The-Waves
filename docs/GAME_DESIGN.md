@@ -5,17 +5,17 @@
 - Title: The Waves
 - Repository: The-Waves (`https://github.com/thieulong/The-Waves`)
 - Internal identifier: `the_waves`
-- Genre: Immersive first-person coastal dream experience
+- Genre: Immersive first-person coastal experience
 - Primary platform: macOS on Apple Silicon
 - Target hardware: Apple M3 Pro with 36 GB unified memory
 
-The Waves is a standalone first-person experience built around three protected coastal perspectives: The Apartment, The Rooftop and The Ship. The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2.
+The Waves is a standalone first-person experience built around three protected coastal perspectives: The Apartment, The Rooftop and The Ship.
 
-The codebase remains modular under `dreams/the_waves/`, `core/` and `shared_assets/` to support clean maintenance and future expansion.
+The codebase remains modular under `the_waves/`, `core/` and `shared_assets/` to support clean maintenance and future expansion.
 
 ## 3. Creative vision
 
-The Waves recreates three recurring childhood dreams involving enormous ocean waves approaching a coastal city.
+The Waves recreates three recurring coastal scenarios involving enormous ocean waves approaching a coastal city.
 
 The experience is not a disaster survival game. It is about observing an overwhelming natural phenomenon from a place of relative safety.
 
@@ -69,11 +69,11 @@ The water is dark blue-grey, with slate troughs and locally translucent blue wat
 
 Do not use muddy brown floodwater, excessive debris or floating rubbish as default effects.
 
-Physical motion should be convincing, although the wave's appearance and the survival of observation locations intentionally follow dream logic.
+Physical motion should be convincing, although the wave's appearance and the survival of observation locations intentionally follow heightened surreal logic.
 
-## 5. Dream scenarios
+## 5. Perspectives
 
-### Dream 01 — The Apartment
+### Perspective 01 — The Apartment
 
 A small studio apartment on level 11, with its carpet 33 m above normal sea level.
 
@@ -97,7 +97,7 @@ The apartment district is primarily inspired by older Singapore.
 
 The wave approaches from the ocean visible through the left windows.
 
-The reference crest is about 40 m. The default 33.93 m surge holds for about 65 simulation seconds, then recedes over roughly 120 seconds. These settings establish the dream’s scale and pacing.
+The reference crest is about 40 m. The default 33.93 m surge holds for about 65 simulation seconds, then recedes over roughly 120 seconds. These settings establish the experience’s scale and pacing.
 
 As it reaches the apartment:
 
@@ -112,7 +112,7 @@ The apartment remains dry and structurally intact.
 
 The glass-water interaction is a signature feature. Exterior water covers and then exposes the lower city. After recession the highway stays empty, wet and quieter until reset. The buildings remain intact.
 
-### Dream 02 — The Rooftop
+### Perspective 02 — The Rooftop
 
 A rooftop on a moderately tall building within a dense Hong Kong-inspired district.
 
@@ -135,7 +135,7 @@ The player can observe the flooded city in all directions.
 
 The building remains structurally intact.
 
-### Dream 03 — The Ship
+### Perspective 03 — The Ship
 
 A three-masted historical wooden ship moored to the west bank beyond a bend in the western river at XZ (−396, −624). Its 60 m hull has a raised stern, secured canvas and a sheltered first-person deck. The bow view leads into the curved urban channel.
 
@@ -194,6 +194,6 @@ For the first full event, use a 24 m main crest and a distinct 17 m sustained su
 
 ## The Apartment prototype
 
-The first actual dream perspective is a modest level-11 studio with three steel-framed glass faces, a charcoal carpet and a bed against the solid wall. Standing by the bed and facing the residential blocks, the six-lane highway lies between the host and the white residential towers, then extends inland through the right-hand view. The harbour and bridge are to the left. The left windows are the main crest sightline. The exterior surge typically reaches about the lower third of the glazing. The brief crest can cover every pane before it settles and recedes. The room stays dry and the player remains protected.
+The first actual gameplay perspective is a modest level-11 studio with three steel-framed glass faces, a charcoal carpet and a bed against the solid wall. Standing by the bed and facing the residential blocks, the six-lane highway lies between the host and the white residential towers, then extends inland through the right-hand view. The harbour and bridge are to the left. The left windows are the main crest sightline. The exterior surge typically reaches about the lower third of the glazing. The brief crest can cover every pane before it settles and recedes. The room stays dry and the player remains protected.
 
 The level-11 apartment preset uses a 40 m crest, a 33.93 m surge held for 65 s behind the crest, and a 120 s recession. The TV faces the bed. Afternoon light remains overcast and windy. City composition layers nearby roofs, street trees and neighbourhoods with a more varied distant skyline. The user-supplied photograph guided composition only.

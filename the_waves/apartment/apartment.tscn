@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://laboratories/ocean/ocean_lab.tscn" id="1"]
+[ext_resource type="Script" path="res://the_waves/apartment/apartment_scene.gd" id="2"]
+[ext_resource type="Script" path="res://the_waves/apartment/studio_geometry.gd" id="3"]
+[ext_resource type="Script" path="res://the_waves/city/coastal_blockout.gd" id="4"]
+[ext_resource type="Script" path="res://the_waves/apartment/glass_interaction.gd" id="5"]
+[ext_resource type="Script" path="res://the_waves/audio/soundscape.gd" id="6"]
+
+[ext_resource type="Script" path="res://the_waves/rooftop/roof_observation.gd" id="7"]
+
+[ext_resource type="Script" path="res://the_waves/ship/ship_observation.gd" id="8"]
+
+[node name="TheApartment" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Studio" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="CoastalBlockout" type="Node3D" parent="."]
+script = ExtResource("4")
+
+[node name="GlassInteraction" type="Node3D" parent="."]
+script = ExtResource("5")
+
+[node name="Soundscape" type="Node3D" parent="."]
+script = ExtResource("6")
+
+[node name="Rooftop" type="Node3D" parent="."]
+script = ExtResource("7")
+
+[node name="Ship" type="Node3D" parent="."]
+script = ExtResource("8")

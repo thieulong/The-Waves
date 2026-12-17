@@ -71,7 +71,7 @@ The paths below are relative to the repository root. Godot and Git both ignore t
 | 5-second motion preview | `reports-local/m01/ocean-motion.mp4` |
 | Profile logs | `reports-local/m01/performance-vsync.txt` and `reports-local/m01/performance-uncapped.txt` |
 
-Regenerate the screenshots from Terminal with `./'Launch Dream Simulator.command' --resolution 1280x720 --script res://tools/ocean_evidence.gd`. The same script with `-- --clip` saves a temporary PNG sequence for optional encoding.
+Regenerate the screenshots from Terminal with `./'Launch The Waves.command' --resolution 1280x720 --script res://tools/ocean_evidence.gd`. The same script with `-- --clip` saves a temporary PNG sequence for optional encoding.
 
 ## 12. Rendering limits
 
@@ -83,11 +83,11 @@ M00.1 was committed before ocean implementation. The signed Godot bundle and edi
 
 ## 14. Launch and regression
 
-Double-click **Launch Dream Simulator.command** for Ocean Laboratory, or run:
+Double-click **Launch The Waves.command** for Ocean Laboratory, or run:
 
 ```sh
-./'Launch Dream Simulator.command'
-./'Launch Dream Simulator.command' res://laboratories/foundation/foundation.tscn
+./'Launch The Waves.command'
+./'Launch The Waves.command' res://laboratories/foundation/foundation.tscn
 ./tools/test_ocean.sh --graphical
 ./tools/test_foundation.sh --graphical
 ```

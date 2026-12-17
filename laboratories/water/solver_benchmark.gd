@@ -1,7 +1,7 @@
 extends SceneTree
 
 const KERNEL: RDShaderFile = preload("res://laboratories/water/shallow_water.glsl")
-const CITY := preload("res://dreams/the_waves/city/coastal_blockout.gd")
+const CITY := preload("res://the_waves/city/coastal_blockout.gd")
 const DOMAIN_ORIGIN := Vector2(-461.0, -972.0)
 const DOMAIN_WIDTH := 640.0
 const GRAVITY := 9.81

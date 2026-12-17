@@ -1,6 +1,6 @@
 extends "res://tools/ocean_evidence.gd"
 
-const APARTMENT := preload("res://dreams/the_waves/apartment/apartment.tscn")
+const APARTMENT := preload("res://the_waves/apartment/apartment.tscn")
 const APARTMENT_OUTPUT := "res://reports-local/m04_1"
 const ROOM_SHIFT := Vector3.UP * (ApartmentLayout.FLOOR - 18.0)
 const HOLD_END := 80.0 + 195.0 * 0.47 / 25.0 + ApartmentLayout.SURGE_HOLD

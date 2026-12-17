@@ -40,19 +40,19 @@ On the M3 Pro at actual 1920 × 1080, High, nine cases ran at 119.7–120.7 FPS 
 
 ## Storage and installation
 
-The complete attributable footprint was approximately 243 MiB, including 127 MiB for the local engine and 99 MiB for retained evidence across the milestones. No new packages or imported assets were needed. Setup verified the pinned 4.8 arm64 bundle. The clean and uninstall previews listed the project-owned engine, imports, logs, reports and exact Dream-Simulator runtime directory. They left the shared Godot directories and the separate historical preview outside the removal list. The allocation breakdown and previews are in `reports-local/m05/`.
+The complete attributable footprint was approximately 243 MiB, including 127 MiB for the local engine and 99 MiB for retained evidence across the milestones. No new packages or imported assets were needed. Setup verified the pinned 4.8 arm64 bundle. The clean and uninstall previews listed the project-owned engine, imports, logs, reports and exact The Waves runtime directory. They left the shared Godot directories and the separate historical preview outside the removal list. The allocation breakdown and previews are in `reports-local/m05/`.
 
 ## Launch and repeat
 
 ```sh
 ./tools/setup.sh
-./'Launch Dream Simulator.command'
-./'Launch Dream Simulator.command' --rooftop
+./'Launch The Waves.command'
+./'Launch The Waves.command' --rooftop
 ./tools/test_rooftop.sh --graphical
 ./tools/test_apartment.sh --graphical
-./'Launch Dream Simulator.command' --resolution 1280x720 --script res://tools/rooftop_evidence.gd
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/rooftop_evidence.gd -- --benchmark
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --disable-vsync --script res://tools/rooftop_evidence.gd -- --benchmark
+./'Launch The Waves.command' --resolution 1280x720 --script res://tools/rooftop_evidence.gd
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --script res://tools/rooftop_evidence.gd -- --benchmark
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --disable-vsync --script res://tools/rooftop_evidence.gd -- --benchmark
 ./tools/disk_usage.sh
 ```
 

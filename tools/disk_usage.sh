@@ -10,7 +10,7 @@ measure() {
 
 source_size="$(du -sk -I .git -I .local -I .godot -I exports -I build -I tmp -I reports-local "$project_dir" | cut -f1)"
 printf '%8s KiB  Source, docs, fixtures and original assets (assets also itemised below)\n' "$source_size"
-measure 'Original dream assets' "$project_dir/dreams/the_waves/assets"
+measure 'Original game assets' "$project_dir/the_waves/assets"
 measure 'Shared asset folder' "$project_dir/shared_assets"
 measure Engine "$local_dir/engine/Godot.app"
 measure 'Local editor data' "$local_dir/engine/editor_data"
@@ -29,10 +29,8 @@ measure 'Visual evidence' "$project_dir/reports-local"
 measure 'Checkout total' "$project_dir"
 measure 'External M00 app' "$legacy_engine"
 measure 'External runtime data' "$runtime_data"
-measure 'Legacy runtime data' "$legacy_data"
-measure 'External M00 preview' "$legacy_preview"
 total=0
-for target in "$project_dir" "$legacy_engine" "$runtime_data" "$legacy_data" "$legacy_preview"; do
+for target in "$project_dir" "$legacy_engine" "$runtime_data"; do
     if [[ -e "$target" ]]; then
         size="$(du -sk "$target" | cut -f1)"
         total=$((total + size))

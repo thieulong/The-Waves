@@ -1,12 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://laboratories/ocean/ocean_lab.gd" id="1"]
-[ext_resource type="Script" path="res://dreams/the_waves/water/ocean_state.gd" id="2"]
-[ext_resource type="Script" path="res://dreams/the_waves/water/ocean_surface.gd" id="3"]
+[ext_resource type="Script" path="res://the_waves/water/ocean_state.gd" id="2"]
+[ext_resource type="Script" path="res://the_waves/water/ocean_surface.gd" id="3"]
 [ext_resource type="Script" path="res://core/player/first_person_observer.gd" id="4"]
 [ext_resource type="Script" path="res://core/ui/lab_display.gd" id="5"]
-[ext_resource type="Shader" path="res://dreams/the_waves/shaders/ocean_surface.gdshader" id="6"]
-[ext_resource type="Shader" path="res://dreams/the_waves/shaders/ocean_sky.gdshader" id="7"]
+[ext_resource type="Shader" path="res://the_waves/shaders/ocean_surface.gdshader" id="6"]
+[ext_resource type="Shader" path="res://the_waves/shaders/ocean_sky.gdshader" id="7"]
 
 [ext_resource type="Script" path="res://laboratories/ocean/tsunami_controls.gd" id="8"]
 

@@ -1,6 +1,6 @@
 extends "res://tests/ship_smoke.gd"
 
-const THE_WAVES := preload("res://dreams/the_waves/scenes/the_waves.tscn")
+const THE_WAVES := preload("res://the_waves/scenes/the_waves.tscn")
 
 
 func run() -> void:

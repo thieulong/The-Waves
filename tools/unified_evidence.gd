@@ -1,6 +1,6 @@
 extends "res://tools/ship_evidence.gd"
 
-const ENTRY := preload("res://dreams/the_waves/scenes/the_waves.tscn")
+const ENTRY := preload("res://the_waves/scenes/the_waves.tscn")
 const FINAL_OUTPUT := "res://reports-local/m07"
 
 

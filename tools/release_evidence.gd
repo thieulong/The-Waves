@@ -37,7 +37,7 @@ func capture_interface(output: String) -> void:
 	await create_timer(0.74).timeout
 	await save_frame(output.path_join("title.png"))
 	active_preview.show_screen(active_preview.Screen.LOCATIONS)
-	await save_frame(output.path_join("dream-selection.png"))
+	await save_frame(output.path_join("perspective-selection.png"))
 	active_preview.open_settings(active_preview.Screen.TITLE)
 	await save_frame(output.path_join("settings-display.png"))
 	var scroll: ScrollContainer = active_preview.content.find_children("*", "ScrollContainer", true, false)[0]

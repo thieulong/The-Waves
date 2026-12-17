@@ -1,6 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
-#include "res://dreams/the_waves/shaders/ocean_waves.gdshaderinc"
+#include "res://the_waves/shaders/ocean_waves.gdshaderinc"
 
 void fragment() {
 	float sample_index = floor(UV.x * 8.0);

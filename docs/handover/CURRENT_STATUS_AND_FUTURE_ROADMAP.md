@@ -1,6 +1,6 @@
 # Current status and future roadmap
 
-**Applies to M10.2 (built on performance baseline `fc88679`).** This is M10.2 after M00–M09, M10.0 and M10.1. The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2. The accepted functional baseline is 1.0.0 at `e7401a4` (`release/v1.0.0`). The rebuilt app at `exports/The Waves.app` retains bundle version 1.0.0 and incorporates the M10 performance recovery and M10.2 rebranding. Use `git log -1 -- docs/handover` for the documentation commit. Use `git status --short --branch` for live status. [Progress](../PROGRESS.md) · [Development history](DEVELOPMENT_HISTORY.md)
+**Applies to M10.2 (built on performance baseline `fc88679`).** This is M10.2 after M00–M09, M10.0 and M10.1. The accepted functional baseline is 1.0.0 at `e7401a4` (`release/v1.0.0`). The rebuilt app at `exports/The Waves.app` retains bundle version 1.0.0 and incorporates the M10 performance recovery and M10.2 rebranding. Use `git log -1 -- docs/handover` for the documentation commit. Use `git status --short --branch` for live status. [Progress](../PROGRESS.md) · [Development history](DEVELOPMENT_HISTORY.md)
 
 ## Implemented and verified
 
@@ -17,7 +17,7 @@ The checkout at delivery occupies about 0.85 GiB. The complete attributable foot
 - Objective audio output and mix transitions were verified. Human listening and final balance approval remain open.
 - One M3 Pro and selected display modes were tested. Other hardware, longer thermal soak, hardware input-to-photon timing and external notarized distribution remain open. Raw measurements retain desktop interruptions rather than hiding them. Full Retina Ultra remains expensive.
 - The production scene inherits the ocean lab's composition. This is deliberate reuse. A future refactor would need migration and fully matched behavioural testing.
-- Repository and workspace transition: the local directory rename to `The-Waves` and GitHub repository rename from `thieulong/Dream-Simulator` to `thieulong/The-Waves` (`https://github.com/thieulong/The-Waves`) were completed in M10.2. Future relocation to an external SSD remains a planned post-M10.2 step. Any future Unreal Engine prototype will live in a separate `The-Waves-Unreal` workspace when separately authorized.
+- Repository and workspace transition: the local directory `The-Waves` and GitHub repository `thieulong/The-Waves` (`https://github.com/thieulong/The-Waves`) are active. Future relocation to an external SSD remains a planned post-M10.2 step. Any future Unreal Engine prototype will live in a separate `The-Waves-Unreal` workspace when separately authorized.
 
 ## Roadmap proposals, subject to Paul's approval
 

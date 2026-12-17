@@ -2,7 +2,7 @@ extends Node
 ## Forward+ profiling via the production scene and the real observer/input path.
 ## Sections seek between phases only. Within every measured section the clock runs at 1×.
 
-const WORLD := preload("res://dreams/the_waves/scenes/the_waves.tscn")
+const WORLD := preload("res://the_waves/scenes/the_waves.tscn")
 const SECTIONS := [
 	["apartment-ordinary", 0, -1.0], ["roof-ordinary", 1, -1.0], ["ship-ordinary", 2, -1.0],
 	["approach", 1, 32.0], ["coast-arrival", 1, 43.0], ["ship-impact", 2, 57.0],

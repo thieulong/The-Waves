@@ -2,9 +2,9 @@
 
 Godot 4, GDScript and GPU shaders form the native runtime. The reference machine is an Apple M3 Pro with 36 GB of unified memory. Forward+ over Metal is the M00 macOS baseline. Blender and procedural generation are options for later milestones where they reduce authoring effort or asset footprint.
 
-The default entry is `dreams/the_waves/scenes/the_waves.tscn`. It inherits the shared city and observation scene from `dreams/the_waves/apartment/apartment.tscn` and adds the experience menu. The ocean and tsunami laboratory uses `laboratories/ocean/ocean_lab.tscn`. The original `laboratories/foundation/foundation.tscn` remains available for regression checks. `core/player/` provides reusable observer controls and `core/ui/` holds the FPS and keyboard display. Input actions are configured centrally. Mouse capture is opt-in and releases on focus loss. Reset restores the chosen spawn and clears observer velocity.
+The default entry is `the_waves/scenes/the_waves.tscn`. It inherits the shared city and observation scene from `the_waves/apartment/apartment.tscn` and adds the experience menu. The ocean and tsunami laboratory uses `laboratories/ocean/ocean_lab.tscn`. The original `laboratories/foundation/foundation.tscn` remains available for regression checks. `core/player/` provides reusable observer controls and `core/ui/` holds the FPS and keyboard display. Input actions are configured centrally. Mouse capture is opt-in and releases on focus loss. Reset restores the chosen spawn and clears observer velocity.
 
-The `dreams/the_waves/` tree groups locations, world scenes, shaders, water and assets (retained from the original project layout; the project was previously named Dream-Simulator and was officially renamed The Waves during M10.2). `core/` is for reusable player, simulation, environment, audio and UI code. `shared_assets/` is for shared reusable assets, `laboratories/` for isolated development scenes, `tools/` for automation and `tests/` for validation. Empty directories use tracked placeholders. Introduce runtime boundaries as features require them.
+The `the_waves/` tree groups locations, world scenes, shaders, water and assets. `core/` is for reusable player, simulation, environment, audio and UI code. `shared_assets/` is for shared reusable assets, `laboratories/` for isolated development scenes, `tools/` for automation and `tests/` for validation. Empty directories use tracked placeholders. Introduce runtime boundaries as features require them.
 
 ## Shared world
 
@@ -19,7 +19,7 @@ The apartment, rooftop and ship use one coordinate system, clock, weather state 
 | C · Urban flooding | The global height field overlays terrain and details via depth testing. A curved river remap and bounded transport estimate guide local motion. A separate numerical laboratory remains outside the production scene |
 | D · Local interactions | GPU-oriented foam, bubbles, splashes, turbulence, glass impacts and underwater visibility, rooftop overflow, and buoyancy and strikes along the hull |
 
-Use a hybrid approximation suited to the dream and target hardware. Global 3D fluid dynamics and scientific tsunami prediction are outside the design.
+Use a hybrid approximation suited to the experience and target hardware. Global 3D fluid dynamics and scientific tsunami prediction are outside the design.
 
 ## Local toolchain
 

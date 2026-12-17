@@ -44,12 +44,12 @@ Run from the checkout:
 
 ```sh
 ./tools/setup.sh
-./'Launch Dream Simulator.command'
-./'Launch Dream Simulator.command' --resolution 1920x1080
+./'Launch The Waves.command'
+./'Launch The Waves.command' --resolution 1920x1080
 ./tools/test_apartment.sh --graphical
-./'Launch Dream Simulator.command' --resolution 1280x720 --script res://tools/apartment_evidence.gd
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/apartment_evidence.gd -- --benchmark
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --disable-vsync --script res://tools/apartment_evidence.gd -- --benchmark
+./'Launch The Waves.command' --resolution 1280x720 --script res://tools/apartment_evidence.gd
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --script res://tools/apartment_evidence.gd -- --benchmark
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --disable-vsync --script res://tools/apartment_evidence.gd -- --benchmark
 ./tools/disk_usage.sh
 ```
 

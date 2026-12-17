@@ -70,8 +70,8 @@ Every phase has a near and elevated PNG under `reports-local/m02/`. Filenames st
 Reproduce the stills with the first command. The second renders a PNG sequence. The third encodes it using the existing FFmpeg installation.
 
 ```sh
-./'Launch Dream Simulator.command' --resolution 1280x720 --script res://tools/ocean_evidence.gd -- --event
-./'Launch Dream Simulator.command' --resolution 800x450 --script res://tools/ocean_evidence.gd -- --event --clip
+./'Launch The Waves.command' --resolution 1280x720 --script res://tools/ocean_evidence.gd -- --event
+./'Launch The Waves.command' --resolution 800x450 --script res://tools/ocean_evidence.gd -- --event --clip
 ffmpeg -framerate 30 -i reports-local/m02/clip-frames/%04d.png -c:v libx264 -crf 21 -pix_fmt yuv420p -movflags +faststart reports-local/m02/tsunami-approach-and-crest.mp4
 ```
 
@@ -93,16 +93,16 @@ The signed, pinned Godot 4.8 app under `.local/engine/` remains the default. Pau
 
 ## 15. Launch and test
 
-Double-click **Launch Dream Simulator.command**, or from the checkout run:
+Double-click **Launch The Waves.command**, or from the checkout run:
 
 ```sh
-./'Launch Dream Simulator.command'
+./'Launch The Waves.command'
 ./tools/test_tsunami.sh --graphical
 ./tools/test_ocean.sh --graphical
 ./tools/test_foundation.sh --graphical
 ```
 
-Press V for the elevated deck, T to trigger, and Tab to open the Tsunami tab and change playback speed. To reopen the original M00 scene, run `./'Launch Dream Simulator.command' res://laboratories/foundation/foundation.tscn`.
+Press V for the elevated deck, T to trigger, and Tab to open the Tsunami tab and change playback speed. To reopen the original M00 scene, run `./'Launch The Waves.command' res://laboratories/foundation/foundation.tscn`.
 
 ## 16. Git
 

@@ -1,6 +1,6 @@
 # Performance and storage
 
-*The project was previously named Dream-Simulator and was officially renamed The Waves during M10.2. Historical M00–M10.1 measurements below were originally captured under the earlier launcher name; reproduction commands now use `Launch The Waves.command`.*
+*Reproduction commands below use `Launch The Waves.command`.*
 
 ## Targets
 

@@ -49,11 +49,11 @@ Total attributable storage was approximately 266 MiB, including the pinned 127 M
 
 ```sh
 ./tools/setup.sh
-./'Launch Dream Simulator.command' --ship
+./'Launch The Waves.command' --ship
 ./tools/test_ship.sh --graphical
-./'Launch Dream Simulator.command' --resolution 1280x720 --script res://tools/ship_evidence.gd
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --script res://tools/ship_evidence.gd -- --benchmark
-/usr/bin/time -l ./'Launch Dream Simulator.command' --resolution 1920x1080 --disable-vsync --script res://tools/ship_evidence.gd -- --benchmark
+./'Launch The Waves.command' --resolution 1280x720 --script res://tools/ship_evidence.gd
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --script res://tools/ship_evidence.gd -- --benchmark
+/usr/bin/time -l ./'Launch The Waves.command' --resolution 1920x1080 --disable-vsync --script res://tools/ship_evidence.gd -- --benchmark
 ./tools/disk_usage.sh
 ```
 

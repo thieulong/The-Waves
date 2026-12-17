@@ -21,15 +21,15 @@ For future assets, record the original source URL or author, licence, attributio
 
 ## M03 additions
 
-All apartment and exterior assets were authored for the project (then named Dream-Simulator; officially renamed The Waves during M10.2). They use no third-party source or attribution. The geometry and surface shaders generate their render data when the scene loads.
+All apartment and exterior assets were authored for The Waves. They use no third-party source or attribution. The geometry and surface shaders generate their render data when the scene loads.
 
 | Asset | Location | Ownership | Size |
 | --- | --- | --- | --- |
-| Studio shell, clothing, bed, pillows, blanket, lamp, furniture and furnishings | `dreams/the_waves/apartment/studio_geometry.gd`, `dreams/the_waves/shaders/studio_surface.gdshader` | Project-owned | Tracked script sources |
-| Residential blocks, highway, vehicles, shoreline and bridge | `dreams/the_waves/city/coastal_blockout.gd` | Project-owned | Tracked script source |
-| Exterior glass optics and local effects | `dreams/the_waves/apartment/glass_interaction.gd`, `dreams/the_waves/shaders/apartment_glass.gdshader` | Project-owned | Shader and script only |
-| Muffled wind and water loops | `dreams/the_waves/assets/apartment_audio/window_wind.wav` and `water_rush.wav` | Project-owned, procedurally synthesised | 96,044 bytes each |
-| Soft water impact | `dreams/the_waves/assets/apartment_audio/soft_impact.wav` | Project-owned, procedurally synthesised | 36,844 bytes |
+| Studio shell, clothing, bed, pillows, blanket, lamp, furniture and furnishings | `the_waves/apartment/studio_geometry.gd`, `the_waves/shaders/studio_surface.gdshader` | Project-owned | Tracked script sources |
+| Residential blocks, highway, vehicles, shoreline and bridge | `the_waves/city/coastal_blockout.gd` | Project-owned | Tracked script source |
+| Exterior glass optics and local effects | `the_waves/apartment/glass_interaction.gd`, `the_waves/shaders/apartment_glass.gdshader` | Project-owned | Shader and script only |
+| Muffled wind and water loops | `the_waves/assets/apartment_audio/window_wind.wav` and `water_rush.wav` | Project-owned, procedurally synthesised | 96,044 bytes each |
+| Soft water impact | `the_waves/assets/apartment_audio/soft_impact.wav` | Project-owned, procedurally synthesised | 36,844 bytes |
 
 ## M04 additions
 
@@ -37,9 +37,9 @@ The two downloaded 1K colour maps are supplied by ambientCG under [CC0 1.0](http
 
 | Asset | Source | Original ZIP / checked-in JPG | Godot imported texture |
 | --- | --- | ---: | ---: |
-| `dreams/the_waves/assets/city_surfaces/Asphalt012_Color.jpg` | [Asphalt 012](https://ambientcg.com/view?id=Asphalt012) | 8,507,722 / 1,009,615 bytes | 1,166,038 bytes |
-| `dreams/the_waves/assets/city_surfaces/Concrete034_Color.jpg` | [Concrete 034](https://ambientcg.com/view?id=Concrete034) | 3,657,575 / 269,501 bytes | 248,562 bytes |
-| `dreams/the_waves/assets/apartment_audio/road_murmur.wav` | Project-authored, synthesised | 64,044 bytes | WAV import generated locally |
+| `the_waves/assets/city_surfaces/Asphalt012_Color.jpg` | [Asphalt 012](https://ambientcg.com/view?id=Asphalt012) | 8,507,722 / 1,009,615 bytes | 1,166,038 bytes |
+| `the_waves/assets/city_surfaces/Concrete034_Color.jpg` | [Concrete 034](https://ambientcg.com/view?id=Concrete034) | 3,657,575 / 269,501 bytes | 248,562 bytes |
+| `the_waves/assets/apartment_audio/road_murmur.wav` | Project-authored, synthesised | 64,044 bytes | WAV import generated locally |
 
 Shophouses, cranes, signboards, towers, trees and street furniture are project-authored. Shop lettering is fictional. The supplied skyline photo was used as a composition reference during review.
 
@@ -51,7 +51,7 @@ The enlarged city, planted blocks and rooftop service equipment are project-auth
 
 The new greenery, houses, recessed ladder, hull, pavilion and mooring guides are project-authored. Surface wear, timber grain, wash and spray are procedural. There are two new local sound clips. They were generated for the project with Python’s standard library, with no runtime dependency or third-party source.
 
-| File in `dreams/the_waves/assets/ship_audio/` | Source and attribution | Original WAV |
+| File in `the_waves/assets/ship_audio/` | Source and attribution | Original WAV |
 | --- | --- | ---: |
 | `hull_water.wav` | Project-owned band-shaped noise and varying wave envelope | 217,344 bytes |
 | `timber_creak.wav` | Project-owned modulated partials and decay envelope | 88,244 bytes |
@@ -62,7 +62,7 @@ The three masts, secured canvas, rigging, curved banks and refined wet surfaces 
 
 ## M08.1 · Surface materials
 
-Source is ambientCG by Lennart Demes under [CC0 1.0](https://docs.ambientcg.com/license/). Attribution is optional and redistribution is permitted. The source packages were acquired separately. The active JPEG maps in `dreams/the_waves/assets/pbr/` are byte-identical extracts with the resolution suffix removed from their names. The game uses metre-based projection, tint and wetness where applicable. Imported maps use mipmaps and GPU texture compression.
+Source is ambientCG by Lennart Demes under [CC0 1.0](https://docs.ambientcg.com/license/). Attribution is optional and redistribution is permitted. The source packages were acquired separately. The active JPEG maps in `the_waves/assets/pbr/` are byte-identical extracts with the resolution suffix removed from their names. The game uses metre-based projection, tint and wetness where applicable. Imported maps use mipmaps and GPU texture compression.
 
 | Asset | Maps and active use | Original ZIP bytes | Active source bytes | Imported S3TC bytes |
 | --- | --- | ---: | ---: | ---: |
@@ -76,7 +76,7 @@ City silhouettes, tapered tree branches, garment folds, curved hull panels and a
 
 ## M08.5 · Field recordings and soundscape
 
-Each source listing identifies the recording as CC0 1.0. Attribution is optional and game redistribution is permitted. The active WAVs in `dreams/the_waves/assets/soundscape/` are editorial cuts from the public high-quality MP3 previews. Each cut was filtered, resampled to 44.1 kHz, peak matched and crossfaded into a loop. Godot imports the sounds as QOA. The original sizes below refer to the downloaded previews.
+Each source listing identifies the recording as CC0 1.0. Attribution is optional and game redistribution is permitted. The active WAVs in `the_waves/assets/soundscape/` are editorial cuts from the public high-quality MP3 previews. Each cut was filtered, resampled to 44.1 kHz, peak matched and crossfaded into a loop. Godot imports the sounds as QOA. The original sizes below refer to the downloaded previews.
 
 | Active asset | Recordist and source | Edit and use | Preview / active WAV / imported bytes |
 | --- | --- | --- | ---: |
@@ -93,4 +93,4 @@ The project’s synthesised soft impact and short timber creak remain as event a
 
 ## M09 · Interface and application icon
 
-The title and three location cards in `dreams/the_waves/ui/previews/` use project-rendered The Waves imagery. The application icon in `dreams/the_waves/ui/the-waves-icon.png` is project-authored artwork. Both are included with the local release. The Godot runtime license and third-party copyright notices ship as readable app resources. [Godot licence](GODOT_LICENSE.txt) · [Godot copyright notices](GODOT_COPYRIGHT.txt)
+The title and three location cards in `the_waves/ui/previews/` use project-rendered The Waves imagery. The application icon in `the_waves/ui/the-waves-icon.png` is project-authored artwork. Both are included with the local release. The Godot runtime license and third-party copyright notices ship as readable app resources. [Godot licence](GODOT_LICENSE.txt) · [Godot copyright notices](GODOT_COPYRIGHT.txt)

@@ -1,10 +1,10 @@
 # M09 final release
 
-Dream-Simulator 1.0.0 contains The Waves, one continuous rainy coastal world with The Apartment, The Rooftop and The Ship. Choose **Enter a dream** to start a fresh observation. **T** starts the wave, **V** changes perspectives on the current timeline and **R** restarts the selected session. The optional start delay is off by default.
+The Waves 1.0.0 contains one continuous rainy coastal world with The Apartment, The Rooftop and The Ship. Choose **Enter** to start a fresh observation. **T** starts the wave, **V** changes perspectives on the current timeline and **R** restarts the selected session. The optional start delay is off by default.
 
 ## Apple Silicon application
 
-Open [Dream-Simulator.app](../../exports/Dream-Simulator.app) from Finder. The local bundle is Apple Silicon arm64, with a custom icon, bundle identifier `com.dreamsimulator.thewaves` and version 1.0.0. The pinned Godot release template runs independently of the editor. An ad-hoc signature passed strict local code-sign verification. Gatekeeper's distribution assessment rejected the local ad-hoc build. Developer ID signing and notarization are pending for any external distribution. The app was kept local. [Godot macOS guidance](https://docs.godotengine.org/en/4.8/tutorials/export/running_on_macos.html) · [Apple notarization guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/)
+Open [The Waves.app](../../exports/The Waves.app) from Finder. The local bundle is Apple Silicon arm64, with a custom icon, bundle identifier `com.thewaves.app` and version 1.0.0. The pinned Godot release template runs independently of the editor. An ad-hoc signature passed strict local code-sign verification. Gatekeeper's distribution assessment rejected the local ad-hoc build. Developer ID signing and notarization are pending for any external distribution. The app was kept local. [Godot macOS guidance](https://docs.godotengine.org/en/4.8/tutorials/export/running_on_macos.html) · [Apple notarization guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/)
 
 The app was opened through the project’s Finder window and loaded the title and all three perspectives. Desktop Computer Use triggered and paused the shared wave, then observed the same frozen time on the ship, in the apartment and on the rooftop. The packaged app saved Ultra and a 60 FPS cap, and both were visible after relaunch. The existing preference file was restored and its original checksum verified. The local 75 Hz display delivered approximately 37 FPS when the 60 FPS cap and V-Sync were both enabled. The recommended review setting uses V-Sync on and the FPS limit set to Unlimited. Scripted source tests additionally verified reset, controls, timed start, restored defaults, shared soundscape transitions and isolated preference round-tripping.
 
@@ -12,11 +12,11 @@ Audited app resources include the ship, roof and glass shaders, Godot bus layout
 
 ## Presentation and controls
 
-The rebuilt title has separate dream selection, settings, controls and about pages. The location cards and title use current game renders. The optional first-session prompt can be dismissed and opened again through the controls page. Ordinary settings support four quality tiers, resolution, fullscreen, V-Sync, FPS limit, rendering scale, reflections, sensitivity, field of view, reduced motion, rain and separate volume controls. The developer event panel remains available through **Tab**.
+The rebuilt title has separate perspective selection, settings, controls and about pages. The location cards and title use current game renders. The optional first-session prompt can be dismissed and opened again through the controls page. Ordinary settings support four quality tiers, resolution, fullscreen, V-Sync, FPS limit, rendering scale, reflections, sensitivity, field of view, reduced motion, rain and separate volume controls. The developer event panel remains available through **Tab**.
 
 | Player screen | Evidence |
 | --- | --- |
-| Startup and dream selection | [Title](../../reports-local/m09/title.png) · [Locations](../../reports-local/m09/dream-selection.png) |
+| Startup and perspective selection | [Title](../../reports-local/m09/title.png) · [Locations](../../reports-local/m09/perspective-selection.png) |
 | Controls and first session | [Controls](../../reports-local/m09/controls.png) · [Optional first-session guide](../../reports-local/m09/first-session.png) |
 | Preferences | [Display settings](../../reports-local/m09/settings-display.png) · [Sound and observation settings](../../reports-local/m09/settings-observation.png) |
 | Pause and project information | [Pause and continue](../../reports-local/m09/pause.png) · [About](../../reports-local/m09/about.png) |
@@ -45,7 +45,7 @@ The M08 endurance profile used the final world and water with default reflection
 ./tools/uninstall.sh --include-runtime-data
 ```
 
-Use `./tools/export_macos.sh --replace` to refresh a previously built local bundle. The source launcher remains available as `./'Launch Dream Simulator.command'`. Preview and destructive fixture tests verified regenerable cleanup, refusal of an external symlink and project-owned dependency removal. Clean and uninstall both list the local app. Uninstall explicitly lists the shared source and release preference directory only when requested. The fixture testing preserved the active checkout and live Application Support data. [Maintenance and runtime inventory](../DEPENDENCIES.md)
+Use `./tools/export_macos.sh --replace` to refresh a previously built local bundle. The source launcher remains available as `./'Launch The Waves.command'`. Preview and destructive fixture tests verified regenerable cleanup, refusal of an external symlink and project-owned dependency removal. Clean and uninstall both list the local app. Uninstall explicitly lists the shared source and release preference directory only when requested. The fixture testing preserved the active checkout and live Application Support data. [Maintenance and runtime inventory](../DEPENDENCIES.md)
 
 The checkout uses about 0.84 GiB, including the 158 MiB standalone app, local toolchain, Git history, imports and evidence. Cleanup reclaimed 42.1 MiB across 50 verified redundant files and retained the matched screenshots and playable final video. [Final storage inventory](../../reports-local/m09/disk-usage.txt) · [Removed files and checksums](../../reports-local/m09/obsolete-media-removed.tsv)
 

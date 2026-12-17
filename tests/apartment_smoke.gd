@@ -1,6 +1,6 @@
 extends SceneTree
 
-const STUDIO_SCENE := preload("res://dreams/the_waves/apartment/apartment.tscn")
+const STUDIO_SCENE := preload("res://the_waves/apartment/apartment.tscn")
 
 var failures: int = 0
 
@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(ProjectSettings.get_setting("application/run/main_scene") == "res://dreams/the_waves/scenes/the_waves.tscn",
+	check(ProjectSettings.get_setting("application/run/main_scene") == "res://the_waves/scenes/the_waves.tscn",
 		"The Waves menu is the default project entry")
 	var apartment: Node3D = STUDIO_SCENE.instantiate()
 	root.add_child(apartment)
