@@ -17,6 +17,8 @@ func run() -> void:
 	var output: String = ProjectSettings.globalize_path(SHIP_EVIDENCE_OUTPUT)
 	if arguments.has("--environment"):
 		output = output.path_join("environment")
+	elif arguments.has("--water"):
+		output = output.path_join("water")
 	if DirAccess.make_dir_recursive_absolute(output) != OK:
 		quit(1)
 		return
@@ -39,6 +41,9 @@ func run() -> void:
 		await capture_ship_walkthrough(output)
 	elif arguments.has("--environment"):
 		await capture_environment(output)
+	elif arguments.has("--water"):
+		lab.set_quality(3)
+		await capture_water(output)
 	else:
 		await capture_ship_views(output)
 	lab.weather.stop()
@@ -49,6 +54,45 @@ func run() -> void:
 	await lab.tree_exited
 	await process_frame
 	quit(1 if evidence_failed else 0)
+
+
+func capture_water(output: String) -> void:
+	await create_timer(1.0).timeout
+	lab.set_view(1)
+	seek(0.0)
+	world_pose(Vector3(75, 8, -995), Vector3(10, 3, -1340), 68.0)
+	await save_frame(output.path_join("deep-water.png"))
+	seek(26.0)
+	await save_frame(output.path_join("offshore-wave.png"))
+	seek(43.2)
+	world_pose(Vector3(28, 74, -802), Vector3(-86, 22, -958), 67.0)
+	await save_frame(output.path_join("coastal-impact.png"))
+	seek(66.0)
+	world_pose(Vector3(54, 57, -291), Vector3(11, 16, -461), 72.0)
+	await save_frame(output.path_join("urban-inundation.png"))
+	seek(78.85)
+	lab.set_view(0)
+	pose(GLASS)
+	await save_frame(output.path_join("glass-impact.png"))
+	seek(112.0)
+	await save_frame(output.path_join("glass-surge.png"))
+	lab.set_view(1)
+	select_pose(1, LIP)
+	seek(83.5)
+	await save_frame(output.path_join("roof-overflow.png"))
+	select_pose(1, WASH)
+	seek(161.0)
+	await save_frame(output.path_join("roof-recession.png"))
+	lab.set_view(2)
+	seek(crest_age - 3.1)
+	fixed_pose([Vector3(46, 69, 31), Vector3(0, 28, -22), 69.0])
+	await save_frame(output.path_join("river-bend.png"))
+	seek(crest_age - 1.6)
+	ship_pose(SIDE)
+	await save_frame(output.path_join("ship-lateral-impact.png"))
+	seek(crest_age + 28.0)
+	ship_pose(PAVILION)
+	await save_frame(output.path_join("ship-surge.png"))
 
 
 func benchmark_lighting(output: String) -> void:

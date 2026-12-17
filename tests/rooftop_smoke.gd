@@ -145,7 +145,7 @@ func test_roof_render(world: Node3D, crest_time: float) -> void:
 	print("Deck GPU sample: source %s (%.2f m), protected %s" % [unrestricted, decode_height(unrestricted), protected])
 	check(decode_height(unrestricted) > 38.1 and protected.b > 0.08,
 		"Metal reads unrestricted crest above deck and opaque walkable roof with protection enabled")
-	camera.global_position = Vector3(site.x - 1.0, 55.0, site.y - 23.0)
+	camera.global_position = Vector3(site.x - 1.0, 55.0, site.y - 15.0)
 	var blend: float = decode_height(await center_pixel())
 	material.set_shader_parameter("roof_shape", Vector4.ZERO)
 	var regular: float = decode_height(await center_pixel())

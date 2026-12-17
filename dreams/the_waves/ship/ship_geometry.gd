@@ -1,7 +1,8 @@
 extends RefCounted
 
 const WOOD := preload("res://dreams/the_waves/shaders/ship_timber.gdshader")
-const SPRAY := preload("res://dreams/the_waves/shaders/ship_spray.gdshader")
+const SHIP_FILM := preload("res://dreams/the_waves/shaders/ship_film.gdshader")
+const DROPLETS := preload("res://dreams/the_waves/water/impact_droplets.gd")
 const DECK_LAYER := 2
 # z, half beam. Negative z is the bow.
 const SECTIONS := [
@@ -14,9 +15,9 @@ const STRAKES := [Vector2(-7.95, 0.21), Vector2(-7.1, 0.63), Vector2(-5.55, 0.86
 
 var vessel: Node3D
 var deck_finish: ShaderMaterial
-var spray_finish: ShaderMaterial
 var film_finish: ShaderMaterial
-var spray_meshes: Array[MeshInstance3D] = []
+var deck_film: MeshInstance3D
+var spray: Array[MultiMeshInstance3D] = []
 
 
 func build(root: Node3D) -> void:
@@ -251,45 +252,35 @@ func timber_between(a: Vector3, b: Vector3, start: float, end: float, material: 
 
 
 func build_water_effects() -> void:
-	spray_finish = ShaderMaterial.new()
-	spray_finish.shader = SPRAY
-	film_finish = spray_finish.duplicate()
-	film_finish.set_shader_parameter("deck_film", true)
+	film_finish = ShaderMaterial.new()
+	film_finish.shader = SHIP_FILM
 	for side: float in [-1.0, 1.0]:
-		var mesh := PlaneMesh.new()
-		mesh.size = Vector2(4.95, 38.9)
-		mesh.orientation = PlaneMesh.FACE_X
-		var panel := mesh_node(mesh)
-		panel.position = Vector3(side * 7.36, -1.62, 0.0)
-		# Keep phase and spray height in deck coordinates for both panels.
-		mesh.center_offset = panel.position
-		panel.position = Vector3.ZERO
-		panel.material_override = spray_finish
-		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		panel.visible = false
-		spray_meshes.append(panel)
+		var emitter := DROPLETS.new()
+		vessel.add_child(emitter)
+		emitter.position = Vector3(side * 7.58, -2.4, -0.4)
+		emitter.rotation.y = side * PI * 0.5
+		emitter.initialize(Vector2(36.0, 0.70), 3.1, 6.2, 187.0 + side * 57.0)
+		spray.append(emitter)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(14.55, 30.6)
 	plane.subdivide_width = 16
 	plane.subdivide_depth = 30
-	var deck_film := mesh_node(plane)
+	deck_film = mesh_node(plane)
 	deck_film.position.y = 0.018
 	deck_film.material_override = film_finish
 	deck_film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	deck_film.visible = false
-	spray_meshes.append(deck_film)
 
 
-func update_water(seconds: float, side_impact: Vector2, wash: float, wet: float) -> void:
+func update_water(seconds: float, side_impact: Vector2, wash: float, wet: float, flow: Vector2) -> void:
 	deck_finish.set_shader_parameter("spray", wet)
 	deck_finish.set_shader_parameter("voyage_time", seconds)
-	spray_meshes[0].visible = side_impact.x > 0.08
-	spray_meshes[1].visible = side_impact.y > 0.08
-	spray_meshes[2].visible = wash > 0.035
-	spray_finish.set_shader_parameter("event_time", seconds)
-	spray_finish.set_shader_parameter("side_impact", side_impact)
+	for index: int in range(spray.size()):
+		spray[index].update_impact(seconds, smoothstep(0.24, 0.81, side_impact[index]))
+	deck_film.visible = wash > 0.035
 	film_finish.set_shader_parameter("event_time", seconds)
 	film_finish.set_shader_parameter("deck_wash", wash)
+	film_finish.set_shader_parameter("deck_current", flow)
 
 
 func quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, reverse: bool) -> void:

@@ -69,6 +69,7 @@ func run() -> void:
 	var wash_time: float = 0.0
 	var max_open_deck_gap: float = -100.0
 	var masking_time: float = 0.0
+	var visible_burst: bool = false
 	for step: int in range(1241):
 		var time: float = step * 0.25
 		seek_roof(state, time)
@@ -78,6 +79,7 @@ func run() -> void:
 		max_roll = maxf(max_roll, absf(vessel.roll))
 		limits = limits and current.is_finite() and current.x == site.x and current.z == site.y 			and current.y > vessel.local_water + 2.70
 		max_impact = max_impact.max(vessel.impact)
+		visible_burst = visible_burst or vessel.geometry.spray[0].visible or vessel.geometry.spray[1].visible
 		if vessel.wash > max_wash:
 			max_wash = vessel.wash
 			wash_time = time
@@ -96,6 +98,8 @@ func run() -> void:
 		"both sides produce crest impact and the deck wash response activates")
 	check(vessel.wash == 0.0 and vessel.wet < 0.04 and vessel.global_position.y < 5.2,
 		"late recession restores ordinary draft and clears local wash")
+	check(visible_burst and not vessel.geometry.spray[0].visible and not vessel.geometry.spray[1].visible,
+		"volumetric ship bursts activate at impact and clear after recession")
 	seek_roof(state, time_crest + 26.0)
 	check(absf(vessel.local_water - ApartmentLayout.SURGE) < 0.55 and vessel.global_position.y > 37.9,
 		"ship keeps its freeboard throughout the sustained surge")

@@ -353,6 +353,21 @@ func configure_water(state: OceanState) -> void:
 	state.event_changed.connect(on_event_changed)
 
 
+func building_footprints() -> Array[Rect2]:
+	var footprints: Array[Rect2] = []
+	for group: String in ["Concrete", "Distant"]:
+		var models: MultiMesh = get_node(group).multimesh
+		for index: int in range(models.instance_count):
+			var frame: Transform3D = models.get_instance_transform(index)
+			var dimensions: Vector3 = frame.basis.get_scale().abs()
+			if dimensions.x < 4.0 or dimensions.z < 4.0 or dimensions.y < 5.0:
+				continue
+			var center := Vector2(frame.origin.x, frame.origin.z)
+			var extent := Vector2(dimensions.x, dimensions.z)
+			footprints.append(Rect2(center - extent * 0.5, extent))
+	return footprints
+
+
 func on_event_changed() -> void:
 	if not traffic_state.tsunami.active:
 		reset_traffic()

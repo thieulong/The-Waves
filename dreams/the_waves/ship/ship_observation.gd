@@ -48,6 +48,8 @@ func invalidate_sample() -> void:
 
 func set_quality(tier: int) -> void:
 	quality = tier
+	for emitter: MultiMeshInstance3D in geometry.spray:
+		emitter.set_quality(tier)
 
 
 func spawn_pose() -> Transform3D:
@@ -112,4 +114,6 @@ func update_contact(seconds: float, deck_y: float, frame: Basis) -> void:
 	water.set_shader_parameter("vessel_yaw", CoastalLayout.SHIP_YAW)
 	water.set_shader_parameter("vessel_plane", Vector2(-frame.y.x, -frame.y.z) / maxf(frame.y.y, 0.85))
 	water.set_shader_parameter("vessel_impact", impact)
-	geometry.update_water(seconds, impact * (0.78 if quality == 0 else 1.0), wash, maxf(wet, state.rain * 0.46))
+	var deck_flow: Vector2 = state.horizontal_flow_at(CENTER, seconds).rotated(CoastalLayout.SHIP_YAW)
+	geometry.update_water(seconds, impact * (0.78 if quality == 0 else 1.0), wash,
+		maxf(wet, state.rain * 0.46), deck_flow)

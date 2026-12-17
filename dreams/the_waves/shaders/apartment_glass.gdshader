@@ -50,14 +50,16 @@ void fragment() {
 	float graze = pow(1.0 - clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0), 4.0);
 
 	// Optical distance through the water next to the window is a bounded approximation.
-	float optical_path = max(wave_depth, 0.0) * mix(0.42, 1.30, graze);
-	float absorption = 1.0 - exp(-optical_path * 0.54);
-	vec3 tint = mix(vec3(0.040, 0.139, 0.146), vec3(0.017, 0.050, 0.062), absorption);
-	float alpha = mix(0.024 + 0.105 * graze, 0.48 + absorption * 0.30, submersion);
+	float optical_path = max(wave_depth, 0.0) * mix(0.54, 1.59, graze);
+	float absorption = 1.0 - exp(-optical_path * 0.77);
+	vec3 tint = mix(vec3(0.036, 0.117, 0.124), vec3(0.010, 0.031, 0.039), absorption);
+	float alpha = mix(0.024 + 0.105 * graze, 0.46 + absorption * 0.44, submersion);
 
-	float scrawl = sin(p.x * 13.0 + p.y * 19.0 - sim_time * (4.0 + visual_flow))
-		* sin(p.x * 7.7 - p.y * 24.0 + sim_time * 3.3 + wall_seed);
-	float light_streak = pow(max(scrawl * 0.6 + 0.4, 0.0), 3.0) * submersion * motion;
+	float meander = sin(p.y * 2.6 + p.x * 1.54 + wall_seed) * 4.3
+		+ cos(p.y * 4.1 - p.x * 2.3) * 2.4;
+	float scrawl = sin(p.x * 13.0 + p.y * 19.0 - sim_time * (4.0 + visual_flow) + meander)
+		* sin(p.x * 7.7 - p.y * 24.0 + sim_time * 3.3 + wall_seed - meander * 0.50);
+	float light_streak = pow(max(scrawl * 0.6 + 0.4, 0.0), 3.0) * submersion * motion * (1.0 - absorption * 0.65);
 	tint += light_streak * vec3(0.049, 0.083, 0.078);
 
 	float along = p.x * 11.2 + wall_seed - sim_time * visual_flow;
@@ -71,6 +73,14 @@ void fragment() {
 		* sin(p.x * 27.0 - p.y * 36.0);
 	float foam = at_line * (0.19 + patch * 0.84) * mix(0.52, foam_lace, impact)
 		* max(motion, impact * 1.26);
+	if (quality > 1 && impact > 0.03) {
+		float pull = p.y + sin(along * 0.51 + sim_time * 2.7) * 0.10;
+		float lace = bubble_pattern(vec2(along * 1.58, pull * 36.0));
+		float torn = bubble_pattern(vec2(along * 0.66 + cos(pull * 4.0), pull * 19.0 - sim_time * 3.7));
+		float intermittent = smoothstep(0.18, 0.77, patch * 0.55 + cluster * 0.45);
+		foam += (lace * 0.55 + torn * 0.46) * impact * intermittent
+			* (1.0 - smoothstep(0.15, 0.80, abs(wave_depth))) * 0.88;
+	}
 	vec2 turbulent_drift = vec2(sin(p.y * 8.2 + p.x * 3.0 + sim_time * 1.4),
 		cos(p.x * 4.2 + p.y * 3.4 - sim_time * 1.9)) * (0.31 + impact * 0.31);
 	float bubbles = bubble_pattern(vec2(p.x * 11.0 - sim_time * visual_flow * 0.55,

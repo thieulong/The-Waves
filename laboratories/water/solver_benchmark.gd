@@ -57,18 +57,9 @@ func rasterize_city() -> void:
 	var city := Node3D.new()
 	city.set_script(CITY)
 	root.add_child(city)
-	for group: String in ["Concrete", "Distant"]:
-		var models: MultiMesh = city.get_node(group).multimesh
-		for index: int in range(models.instance_count):
-			var frame: Transform3D = models.get_instance_transform(index)
-			var dimensions: Vector3 = frame.basis.get_scale().abs()
-			if dimensions.x < 4.0 or dimensions.z < 4.0 or dimensions.y < 5.0:
-				continue
-			var center := Vector2(frame.origin.x, frame.origin.z)
-			var extent := Vector2(dimensions.x, dimensions.z)
-			var footprint := Rect2(center - extent * 0.5, extent)
-			if footprint.intersects(Rect2(DOMAIN_ORIGIN, Vector2.ONE * DOMAIN_WIDTH)):
-				coastal_obstacles.append(footprint)
+	for footprint: Rect2 in city.building_footprints():
+		if footprint.intersects(Rect2(DOMAIN_ORIGIN, Vector2.ONE * DOMAIN_WIDTH)):
+			coastal_obstacles.append(footprint)
 	city.free()
 	print("Coastal domain overlays %d building footprints on the authored terrain and river." % coastal_obstacles.size())
 

@@ -2,10 +2,11 @@ extends Node3D
 
 const DECK_Y := CoastalLayout.ROOFTOP_DECK_Y
 const HALF_SIZE := Vector2(8.2, 10.0)
-const DRY_MARGIN := 7.0
-const BLEND_LIMIT := 42.0
+const DRY_MARGIN := 0.88
+const BLEND_LIMIT := 9.2
 const DECK_SHADER := preload("res://dreams/the_waves/shaders/rooftop_concrete.gdshader")
 const FILM_SHADER := preload("res://dreams/the_waves/shaders/rooftop_film.gdshader")
+const DROPLETS := preload("res://dreams/the_waves/water/impact_droplets.gd")
 const CONCRETE := preload("res://dreams/the_waves/assets/city_surfaces/Concrete034_Color.jpg")
 
 var state: OceanState
@@ -16,6 +17,7 @@ var contact: float = 0.0
 var overflow: float = 0.0
 var wetness: float = 0.0
 var local_height: float = 0.0
+var spray: MultiMeshInstance3D
 
 
 func _ready() -> void:
@@ -156,6 +158,9 @@ func box(at: Vector3, size: Vector3, material: Material, solid: bool = false) ->
 
 func configure(world: OceanState, water: ShaderMaterial) -> void:
 	state = world
+	spray = DROPLETS.new()
+	add_child(spray)
+	spray.initialize(Vector2(15.5, 0.51), 1.75, 2.46, 580.0)
 	var site: Vector2 = CoastalLayout.ROOFTOP_RESERVATION
 	water.set_shader_parameter("roof_shape", Vector4(site.x, site.y, DECK_Y, 1.0))
 	water.set_shader_parameter("roof_footprint", HALF_SIZE)
@@ -166,6 +171,7 @@ func configure(world: OceanState, water: ShaderMaterial) -> void:
 
 func set_quality(tier: int) -> void:
 	deck_material.set_shader_parameter("quality", tier)
+	spray.set_quality(tier)
 
 
 func spawn_pose() -> Transform3D:
@@ -182,7 +188,9 @@ func sync_surface() -> void:
 	wetness = 0.0
 	if state.tsunami.active:
 		var direction: Vector2 = state.tsunami.direction()
-		var lip: Vector2 = site - direction * (HALF_SIZE.y + 1.2)
+		var along: float = minf(HALF_SIZE.x / maxf(0.001, absf(direction.x)),
+			HALF_SIZE.y / maxf(0.001, absf(direction.y)))
+		var lip: Vector2 = site - direction * (along + 1.2)
 		var sample: Vector4 = state.surface_and_velocity_at(lip, time)
 		var at_crest: float = time + state.tsunami.signed_distance(lip, time) / state.tsunami.speed
 		var peak: float = state.elevation_at(lip, at_crest)
@@ -197,6 +205,9 @@ func sync_surface() -> void:
 		var film_direction: Vector2 = direction if flow.length_squared() < 0.09 else flow.normalized()
 		deck_material.set_shader_parameter("flow", film_direction)
 		film_material.set_shader_parameter("flow", film_direction)
+		spray.position = Vector3(-direction.x * along, 0.40, -direction.y * along)
+		spray.rotation.y = atan2(direction.x, direction.y)
+	spray.update_impact(time, contact)
 	deck_material.set_shader_parameter("simulation_time", time)
 	deck_material.set_shader_parameter("wash", Vector3(overflow, contact, wetness))
 	film.visible = overflow > 0.035

@@ -5,8 +5,10 @@ extends MeshInstance3D
 const SECTORS := 256
 const RINGS := 310
 const BERTH_DIVISIONS := 8
+const CITY_RASTER := Rect2(-452, -912, 868, 1424)
+const CITY_PIXEL := 2.0
 
-var berth_refinement := false
+var city_refinement := false
 
 var water_material: ShaderMaterial
 
@@ -61,6 +63,34 @@ func set_quality(tier: int) -> void:
 	water_material.set_shader_parameter("quality", tier)
 
 
+func configure_city(coast: Node3D) -> void:
+	var resolution := Vector2i(CITY_RASTER.size / CITY_PIXEL)
+	var terrain := Image.create_empty(resolution.x, resolution.y, false, Image.FORMAT_RGB8)
+	for footprint: Rect2 in coast.building_footprints():
+		var area: Rect2 = footprint.grow(15.0)
+		var first := Vector2i(((area.position - CITY_RASTER.position) / CITY_PIXEL).floor()).max(Vector2i.ZERO)
+		var last := Vector2i(((area.end - CITY_RASTER.position) / CITY_PIXEL).ceil()).min(resolution)
+		for y: int in range(first.y, last.y):
+			for x: int in range(first.x, last.x):
+				var point: Vector2 = CITY_RASTER.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * CITY_PIXEL
+				var closest: Vector2 = point.clamp(footprint.position, footprint.end)
+				var influence: float = 1.0 - smoothstep(0.0, 15.0, point.distance_to(closest))
+				var old: Color = terrain.get_pixel(x, y)
+				terrain.set_pixel(x, y, Color(maxf(old.r, influence), old.g, old.b))
+	for street: Rect2 in coast.street_footprints:
+		var first := Vector2i(((street.position - CITY_RASTER.position) / CITY_PIXEL).floor()).max(Vector2i.ZERO)
+		var last := Vector2i(((street.end - CITY_RASTER.position) / CITY_PIXEL).ceil()).min(resolution)
+		var longitudinal: bool = street.size.y > street.size.x * 1.3
+		var transverse: bool = street.size.x > street.size.y * 1.3
+		for y: int in range(first.y, last.y):
+			for x: int in range(first.x, last.x):
+				var old: Color = terrain.get_pixel(x, y)
+				terrain.set_pixel(x, y, Color(old.r, maxf(old.g, float(transverse)), maxf(old.b, float(longitudinal))))
+	water_material.set_shader_parameter("city_detail", ImageTexture.create_from_image(terrain))
+	water_material.set_shader_parameter("city_bounds", Vector4(CITY_RASTER.position.x, CITY_RASTER.position.y,
+		CITY_RASTER.size.x, CITY_RASTER.size.y))
+
+
 ## A single indexed disk with 0.72 m near rings and progressively wider rings
 ## outside 43 m. Adjacent tiers use the same vertices and cannot form T-junctions.
 func build_radial_mesh(sectors: int, rings: int) -> ArrayMesh:
@@ -75,8 +105,13 @@ func build_radial_mesh(sectors: int, rings: int) -> ArrayMesh:
 			vertices.append(Vector3(radial.x, 0.0, radial.y))
 	var fine: Dictionary[int, bool] = {}
 	var boundaries: Dictionary[int, int] = {}
-	if berth_refinement:
-		mark_berth_cells(vertices, sectors, rings, fine, boundaries)
+	if city_refinement:
+		mark_refined_cells(vertices, sectors, rings, fine, boundaries,
+			Rect2(CoastalLayout.SHIP_CENTER - Vector2(52, 69), Vector2(104, 138)))
+		mark_refined_cells(vertices, sectors, rings, fine, boundaries,
+			Rect2(CoastalLayout.ROOFTOP_RESERVATION - Vector2(29, 32), Vector2(58, 64)))
+		mark_refined_cells(vertices, sectors, rings, fine, boundaries,
+			Rect2(-166.0, CoastalLayout.COAST_Z - 85.0, 344.0, 160.0))
 	for ring: int in range(rings):
 		for sector: int in range(sectors):
 			var cell: int = ring * sectors + sector
@@ -103,13 +138,13 @@ func build_radial_mesh(sectors: int, rings: int) -> ArrayMesh:
 
 
 
-func mark_berth_cells(vertices: PackedVector3Array, sectors: int, rings: int,
-		fine: Dictionary[int, bool], boundaries: Dictionary[int, int]) -> void:
-	var berth: Vector2 = CoastalLayout.SHIP_CENTER
-	var limit := Rect2(berth - Vector2(52, 69), Vector2(104, 138))
+func mark_refined_cells(vertices: PackedVector3Array, sectors: int, rings: int,
+		fine: Dictionary[int, bool], boundaries: Dictionary[int, int], limit: Rect2) -> void:
+	var radius: float = limit.get_center().length()
+	var half_diagonal: float = limit.size.length() * 0.5
 	for ring: int in range(1, rings - 1):
 		var distance: float = vertices[1 + ring * sectors].x
-		if absf(distance - berth.length()) > 105.0:
+		if absf(distance - radius) > half_diagonal + 20.0:
 			continue
 		for sector: int in range(sectors):
 			var cell: int = ring * sectors + sector

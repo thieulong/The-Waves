@@ -1,0 +1,32 @@
+shader_type spatial;
+render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
+
+uniform float event_time;
+uniform float deck_wash;
+uniform vec2 deck_current;
+varying vec3 vessel_point;
+
+float breakup(vec2 p) {
+	return sin(p.x * 2.71 + 1.39 * sin(p.y * 1.89)) * sin(p.y * 2.22 + 0.81 * cos(p.x));
+}
+
+void vertex() {
+	vessel_point = VERTEX;
+	VERTEX.y += (0.017 + 0.012 * sin(VERTEX.z * 3.7 - event_time * 7.5)) * deck_wash;
+}
+
+void fragment() {
+	vec2 flow = normalize(deck_current + vec2(0.001, 0.01));
+	float along = vessel_point.z;
+	vec2 moving = vessel_point.xz - flow * event_time * 0.72;
+	float patches = smoothstep(0.08, 0.92, 0.57 + 0.40 * breakup(moving * vec2(0.86, 0.62)));
+	float foam = smoothstep(0.38, 0.82, breakup(moving * vec2(4.0, 3.22)) * 0.39
+		+ breakup(moving * vec2(9.1, 4.45) + vec2(2.1)) * 0.21 + 0.42);
+	float limit = 6.58 - deck_wash * (1.7 + patches);
+	float extent = smoothstep(limit, limit + 0.52, abs(vessel_point.x));
+	float tips = 1.0 - smoothstep(9.5, 15.5, abs(along));
+	ALBEDO = mix(vec3(0.097, 0.18, 0.18), vec3(0.70, 0.80, 0.77), foam);
+	EMISSION = ALBEDO * 0.13;
+	ROUGHNESS = mix(0.24, 0.68, foam);
+	ALPHA = extent * tips * patches * deck_wash * (0.19 + foam * 0.54);
+}

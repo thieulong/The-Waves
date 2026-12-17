@@ -2,6 +2,7 @@ extends Node3D
 
 const SAMPLE_COUNT := 13
 const DRY_MARK := ApartmentLayout.FLOOR - 0.25
+const DROPLETS := preload("res://dreams/the_waves/water/impact_droplets.gd")
 
 var state: OceanState
 var panes: Array[MeshInstance3D] = []
@@ -11,6 +12,7 @@ var impact_strength: float = 0.0
 var exterior_coverage: float = 0.0
 var peak_wet_mark: float = DRY_MARK
 var sample_values: Array[PackedVector3Array] = []
+var spray: Array[MultiMeshInstance3D] = []
 
 
 func configure(ocean_state: OceanState, windows: Array[MeshInstance3D]) -> void:
@@ -24,6 +26,11 @@ func configure(ocean_state: OceanState, windows: Array[MeshInstance3D]) -> void:
 		var values := PackedVector3Array()
 		values.resize(SAMPLE_COUNT)
 		sample_values.append(values)
+		var emitter := DROPLETS.new()
+		pane.get_parent().add_child(emitter)
+		emitter.position.z = 0.24
+		emitter.initialize(Vector2(5.4, 0.24), 0.89, 2.25, 290.0 + spray.size() * 67.0, 0.43)
+		spray.append(emitter)
 	state.time_changed.connect(update_windows)
 	state.settings_changed.connect(update_windows)
 	state.event_changed.connect(on_event_changed)
@@ -52,6 +59,7 @@ func update_windows() -> void:
 		var material: ShaderMaterial = pane.material_override
 		var samples: PackedVector3Array = sample_values[index]
 		var marks: PackedFloat32Array = wet_marks[index]
+		var wall_force: float = 0.0
 		for point_index: int in range(SAMPLE_COUNT):
 			var across: float = lerpf(-ApartmentLayout.HALF_WIDTH, ApartmentLayout.HALF_WIDTH,
 				float(point_index) / (SAMPLE_COUNT - 1))
@@ -66,10 +74,15 @@ func update_windows() -> void:
 			var submerged: float = coverage_for_height(water.x)
 			exterior_coverage += submerged
 			if submerged > 0.01 and submerged < 0.99:
-				impact_strength = maxf(impact_strength, smoothstep(0.25, 2.8, water.w))
+				wall_force = maxf(wall_force, smoothstep(0.25, 2.8, water.w))
+		impact_strength = maxf(impact_strength, wall_force)
+		var center_height: float = samples[SAMPLE_COUNT / 2].x
+		spray[index].position.y = clampf(center_height - ApartmentLayout.FLOOR - 0.10, -0.7, 2.82)
+		spray[index].update_impact(state.sim_time, wall_force)
 		sample_values[index] = samples
 		wet_marks[index] = marks
-		var travel: Vector2 = state.tsunami.direction()
+		var flow: Vector2 = state.horizontal_flow_at(Vector2(wall.global_position.x, wall.global_position.z), state.sim_time)
+		var travel: Vector2 = state.tsunami.direction() if flow.length_squared() < 0.04 else flow.normalized()
 		material.set_shader_parameter("samples", samples)
 		material.set_shader_parameter("wet_marks", marks)
 		material.set_shader_parameter("sim_time", state.sim_time)
@@ -80,6 +93,8 @@ func update_windows() -> void:
 func set_quality(tier: int) -> void:
 	for pane: MeshInstance3D in panes:
 		pane.material_override.set_shader_parameter("quality", tier)
+	for emitter: MultiMeshInstance3D in spray:
+		emitter.set_quality(tier)
 
 
 func coverage_for_height(elevation: float) -> float:

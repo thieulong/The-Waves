@@ -20,7 +20,7 @@ var preferred_quality := 1
 
 
 func _enter_tree() -> void:
-	$Ocean.berth_refinement = true
+	$Ocean.city_refinement = true
 
 
 func _ready() -> void:
@@ -47,6 +47,7 @@ func _ready() -> void:
 	var berth: Vector2 = CoastalLayout.SHIP_CENTER
 	ocean_state.sheltered_swell = Vector4(berth.x, berth.y, 0.48, 0.0)
 	ocean.sync_state()
+	ocean.configure_city(coast)
 	coast.configure_water(ocean_state)
 	glass.configure(ocean_state, studio.windows)
 	rooftop.configure(ocean_state, ocean.water_material)

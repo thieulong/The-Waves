@@ -6,6 +6,8 @@ render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled, depth_draw_
 
 uniform sampler2D opaque_color : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D opaque_depth : hint_depth_texture, repeat_disable, filter_nearest;
+uniform sampler2D city_detail : filter_linear, repeat_disable;
+uniform vec4 city_bounds;
 uniform float wind = 0.55;
 uniform float clarity = 0.72;
 uniform int quality = 1;
@@ -110,6 +112,39 @@ float scene_view_depth(vec2 uv, mat4 inverse_projection) {
 	return -point.z / max(point.w, 0.00001);
 }
 
+vec3 trace_wet_reflection(vec3 origin, vec3 direction, mat4 projection, mat4 inverse_projection) {
+	float travel = 0.67;
+	for (int step = 0; step < 9; step++) {
+		vec3 ray = origin + travel * direction;
+		if (ray.z > -0.12) {
+			break;
+		}
+		vec4 clip = projection * vec4(ray, 1.0);
+		vec2 uv = clip.xy * (0.5 / clip.w) + 0.5;
+		vec2 borders = min(uv, 1.0 - uv);
+		if (min(borders.x, borders.y) < 0.003) {
+			break;
+		}
+		float depth_delta = -ray.z - scene_view_depth(uv, inverse_projection);
+		if (depth_delta > 0.16 && depth_delta < 1.3 + 0.12 * travel) {
+			float confidence = smoothstep(0.004, 0.12, min(borders.x, borders.y))
+				* (1.0 - smoothstep(18.0, 47.0, travel));
+			return vec3(uv, confidence);
+		}
+		travel = travel * 1.56 + 0.55;
+	}
+	return vec3(0.0);
+}
+
+float channel_weight(vec2 point) {
+	float reach = clamp((point.y - river_profile.y) / max(river_profile.z, 1.0), 0.0, 1.0);
+	float s = sin(PI * reach);
+	float radius = 15.0 + 13.0 * s * s;
+	float from_center = abs(point.x - river_profile.x + river_profile.w * s);
+	return (1.0 - smoothstep(radius - 8.0, radius + 5.0, from_center))
+		* smoothstep(0.0, 0.07, reach) * (1.0 - smoothstep(0.93, 1.0, reach));
+}
+
 void fragment() {
 	if (dry_room_enabled && water_world.x > dry_room_bounds.x && water_world.z > dry_room_bounds.y
 			&& water_world.x < dry_room_bounds.z && water_world.z < dry_room_bounds.w
@@ -130,6 +165,17 @@ void fragment() {
 	float distance_to_eye = length(eye);
 	vec3 direction_to_eye = eye / max(distance_to_eye, 0.001);
 	float ripple_fade = 1.0 - smoothstep(25.0, 110.0, distance_to_eye);
+	vec2 city_uv = (water_world.xz - city_bounds.xy) / max(city_bounds.zw, vec2(1.0));
+	bool within_city = city_bounds.z > 0.0 && all(greaterThan(city_uv, vec2(0.0))) && all(lessThan(city_uv, vec2(1.0)));
+	vec3 district = within_city ? texture(city_detail, city_uv).rgb : vec3(0.0);
+	float channel = within_city ? channel_weight(water_world.xz) : 0.0;
+	float floodplain = within_city ? 1.0 - channel : 0.0;
+	float phase_strength = smoothstep(0.12, 7.5, event_surface.x);
+	float flow_speed = length(transport_velocity);
+	vec2 drift = flow_speed > 0.06 ? transport_velocity / flow_speed : tsunami_direction;
+	vec2 street = normalize(drift * (vec2(0.8) + district.gb * 0.9));
+	drift = mix(drift, street, floodplain * phase_strength * 0.64);
+	vec2 across = vec2(drift.y, -drift.x);
 	float gust = mix(0.64, 1.32, cloud_noise(water_world.xz * 0.16 - vec2(0.09, 0.04) * sim_time));
 	vec2 detail = ripple(water_world.xz, vec2(0.80, 0.60), 5.1, 5.5)
 		+ ripple(water_world.xz, vec2(0.14, 0.99), 8.1, 6.4) * 0.66;
@@ -145,6 +191,14 @@ void fragment() {
 		detail += ripple(water_world.xz, vec2(0.97, -0.24), 21.5, 9.2) * 0.26;
 	}
 	float roughness = mix(0.035, 0.20, wind) * gust;
+	float shear = smoothstep(1.2, 13.0, flow_speed);
+	float slope_foam = smoothstep(0.10, 0.31, length(event_surface.yz));
+	float stirring = phase_strength * max(shear * (0.37 + floodplain * 0.27), slope_foam);
+	roughness = clamp(roughness + stirring * 0.18 + district.r * phase_strength * 0.07 - channel * 0.033, 0.04, 0.50);
+	if (quality > 0) {
+		detail += ripple(water_world.xz, across, 7.4 + channel * 10.0, 4.0 + flow_speed * 0.38)
+			* (channel * 0.35 + stirring * 0.74);
+	}
 	vec2 gradient = wave_gradient
 		+ detail * gust * ripple_fade * mix(0.010, 0.095, wind);
 	vec3 normal = normalize(vec3(-gradient.x, 1.0, -gradient.y));
@@ -156,11 +210,19 @@ void fragment() {
 		horizon_color() * 0.68, roughness * 1.6);
 	float facing = max(dot(normal, direction_to_eye), 0.0);
 	float fresnel = 0.0204 + 0.9796 * pow(1.0 - facing, 5.0);
+	if (quality >= 3 && distance_to_eye < 68.0 && fresnel > 0.08 && slope_foam < 0.08) {
+		vec3 trace = trace_wet_reflection(VERTEX, normalize((VIEW_MATRIX * vec4(reflected, 0.0)).xyz),
+			PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+		if (trace.z > 0.0) {
+			vec3 reflected_scene = texture(opaque_color, trace.xy).rgb;
+			sky_reflection = mix(sky_reflection, reflected_scene, trace.z * (1.0 - roughness) * 0.43);
+		}
+	}
 
 	float lift = water_world.y - sea_level - event_surface.x;
 	float loft = smoothstep(-0.65, 0.64, lift);
-	vec3 depth_color = mix(vec3(0.008, 0.021, 0.028), vec3(0.016, 0.049, 0.057), loft);
-	vec3 shallow_color = vec3(0.037, 0.17, 0.174);
+	vec3 depth_color = mix(vec3(0.005, 0.016, 0.022), vec3(0.014, 0.041, 0.050), loft);
+	vec3 shallow_color = vec3(0.029, 0.117, 0.124);
 	vec3 transmitted = mix(depth_color, shallow_color, 0.06 + facing * 0.19);
 	// At long range, use body colour instead of sampling mostly sky and far geometry.
 	if (distance_to_eye < 145.0) {
@@ -178,10 +240,13 @@ void fragment() {
 				refracted_uv = distorted;
 			}
 		}
-		vec3 extinction = vec3(0.90, 0.39, 0.285) * mix(2.12, 0.53, clarity);
+		float stirred_sediment = stirring * floodplain * (0.32 + 0.68 * district.r);
+		vec3 extinction = (vec3(0.84, 0.36, 0.285) + stirred_sediment * vec3(0.11, 0.12, 0.13))
+			* mix(2.12, 0.53, clarity);
 		vec3 transmittance = exp(-extinction * min(water_path, 80.0));
 		vec3 color_below = texture(opaque_color, refracted_uv).rgb;
-		vec3 filtered = color_below * transmittance + transmitted * (1.0 - transmittance);
+		float clear_backing = 1.0 - smoothstep(0.045, 0.19, length(event_surface.yz)) * 0.96;
+		vec3 filtered = mix(transmitted, color_below, transmittance * clear_backing);
 		transmitted = mix(filtered, transmitted, smoothstep(80.0, 145.0, distance_to_eye));
 	}
 
@@ -206,10 +271,28 @@ void fragment() {
 	water *= 1.0 - 0.28 * event_weight * crest_depth;
 	if (tsunami_active && event_surface.x > tsunami_shape.x * 0.75) {
 		float upper = smoothstep(tsunami_shape.x * 0.78, tsunami_shape.x * 0.97, event_surface.x);
-		float crest_patch = cloud_noise(water_world.xz * vec2(0.080, 0.21) + vec2(sim_time * 0.1));
-		float whitewater = upper * smoothstep(0.50, 0.80, crest_patch)
-			* smoothstep(0.03, 0.20, length(event_surface.yz)) * 0.32;
-		water = mix(water, vec3(0.47, 0.56, 0.59), whitewater);
+		vec2 crest_pos = vec2(water_world.x * 0.12, water_world.z * 0.16 - water_world.y * 0.23)
+			- transport_velocity * 0.043;
+		float crest_patch = cloud_noise(crest_pos) * 0.69 + cloud_noise(crest_pos * 3.57) * 0.31;
+		float ragged = cloud_noise(crest_pos * 7.3 + vec2(cloud_noise(crest_pos * 2.0) * 2.5));
+		float whitewater = upper * smoothstep(0.48, 0.78, crest_patch * 0.74 + ragged * 0.26)
+			* smoothstep(0.025, 0.19, length(event_surface.yz)) * 0.64;
+		water = mix(water, vec3(0.60, 0.70, 0.71), whitewater);
+	}
+	if (within_city && stirring > 0.004) {
+		// Direction-dependent breakup and renewal. The shared velocity is a
+		// transport estimate, so no separate raster advection accumulates state.
+		vec2 shifted = water_world.xz - drift * sim_time * (1.15 + channel * 1.4);
+		vec2 current = vec2(dot(shifted, across),
+			dot(shifted, drift) - water_world.y * 1.61 * slope_foam);
+		vec2 threads = current * vec2(0.65 + channel * 0.54, 0.14);
+		float large = cloud_noise(threads + vec2(0.0, cloud_noise(current * 0.22) * 0.75));
+		float small = cloud_noise(threads * vec2(4.4, 3.1));
+		float breakup = smoothstep(0.52, 0.80, large * 0.69 + small * 0.31);
+		float edge = district.r * (1.0 - smoothstep(0.84, 1.0, district.r)) * 3.0;
+		float amount = stirring * (edge * 0.38 + slope_foam * 0.31 + channel * 0.23);
+		amount *= 1.0 - smoothstep(160.0, 560.0, distance_to_eye) * 0.74;
+		water = mix(water, vec3(0.63, 0.72, 0.70), breakup * amount);
 	}
 	// A world-space patch of exterior surface foam, gated by contact and rise.
 	if (dry_room_enabled && tsunami_active && water_world.y > dry_room_heights.x - 0.24) {
