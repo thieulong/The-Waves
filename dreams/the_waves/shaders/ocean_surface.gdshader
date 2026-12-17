@@ -21,16 +21,24 @@ uniform vec2 roof_footprint;
 uniform vec2 roof_blend;
 uniform vec4 vessel_center = vec4(0.0);
 uniform vec2 vessel_plane;
+uniform float vessel_yaw;
+
+vec2 vessel_space(vec2 world) {
+	vec2 p = world - vessel_center.xz;
+	float c = cos(vessel_yaw);
+	float s = sin(vessel_yaw);
+	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+}
 uniform vec2 vessel_impact;
 
 float hull_beam(float z) {
-	float bow = smoothstep(-25.0, -12.0, z);
-	float stern = 1.0 - smoothstep(14.0, 25.8, z) * 0.56;
-	return max(0.25, 6.65 * bow * stern);
+	float bow = smoothstep(-30.0, -14.0, z);
+	float stern = 1.0 - smoothstep(17.0, 30.6, z) * 0.56;
+	return max(0.25, 7.50 * bow * stern);
 }
 
 float hull_offset(vec2 p) {
-	vec2 gap = vec2(max(abs(p.x) - hull_beam(p.y), 0.0), max(abs(p.y - 0.2) - 25.0, 0.0));
+	vec2 gap = vec2(max(abs(p.x) - hull_beam(p.y), 0.0), max(abs(p.y - 0.2) - 30.0, 0.0));
 	return length(gap);
 }
 
@@ -62,17 +70,18 @@ void vertex() {
 	}
 
 	if (vessel_center.w > 0.0) {
-		vec2 hull = position_world.xz - vessel_center.xz;
-		if (abs(hull.x) < 22.0 && abs(hull.y) < 39.0) {
+		vec2 hull = vessel_space(position_world.xz);
+		if (abs(hull.x) < 22.0 && abs(hull.y) < 45.0) {
 			float offset = hull_offset(hull);
 			float easing = smoothstep(0.20, 8.9, offset);
-			float limit = vessel_center.y + dot(vessel_plane, hull) - 0.37;
+			float limit = vessel_center.y + dot(vessel_plane, position_world.xz - vessel_center.xz) - 0.37;
 			float displaced = max(surface.x - limit, 0.0);
 			surface.x -= displaced * (1.0 - easing);
 			if (displaced > 0.0) {
 				float mix_parameter = clamp((offset - 0.2) / 8.7, 0.0, 1.0);
 				vec2 outward = vec2(hull_offset(hull + vec2(0.14, 0.0)) - offset,
 					hull_offset(hull + vec2(0.0, 0.14)) - offset) / 0.14;
+				outward = vec2(cos(vessel_yaw)*outward.x + sin(vessel_yaw)*outward.y, -sin(vessel_yaw)*outward.x + cos(vessel_yaw)*outward.y);
 				surface.yz = mix(vessel_plane, surface.yz, easing)
 					+ outward * displaced * (6.0 * mix_parameter * (1.0 - mix_parameter) / 8.7);
 			}
@@ -105,11 +114,11 @@ void fragment() {
 		discard;
 	}
 	if (vessel_center.w > 0.0) {
-		vec2 hull = water_world.xz - vessel_center.xz;
-		float deck = vessel_center.y + dot(vessel_plane, hull);
+		vec2 hull = vessel_space(water_world.xz);
+		float deck = vessel_center.y + dot(vessel_plane, water_world.xz - vessel_center.xz);
 		// Catch interpolated pixels through the structural hull. The blended
 		// geometric surface already carries the advancing water outside it.
-		if (abs(hull.y - 0.2) < 24.5 && abs(hull.x) < hull_beam(hull.y) - 0.26
+		if (abs(hull.y - 0.2) < 29.5 && abs(hull.x) < hull_beam(hull.y) - 0.26
 				&& water_world.y > deck - 0.13) {
 			discard;
 		}
@@ -227,7 +236,7 @@ void fragment() {
 			(0.18 + smoothstep(0.0, 3.4, drive) * 0.52) * smoothstep(0.02, 1.1, roof_relief));
 	}
 	if (vessel_center.w > 0.0) {
-		vec2 hull = water_world.xz - vessel_center.xz;
+		vec2 hull = vessel_space(water_world.xz);
 		if (abs(hull.x) < 17.5 && abs(hull.y) < 37.0) {
 			float edge_distance = abs(abs(hull.x) - hull_beam(hull.y));
 			float side = hull.x < 0.0 ? vessel_impact.x : vessel_impact.y;

@@ -5,6 +5,7 @@ uniform vec2 footprint;
 uniform vec2 center;
 uniform vec3 wash;
 uniform vec2 flow = vec2(0.0, 1.0);
+uniform float rain;
 uniform float simulation_time;
 uniform int quality = 1;
 varying vec3 local_point;
@@ -40,7 +41,8 @@ void fragment() {
 	float film = curtain * smoothstep(0.19, 0.69, eddy) * wash.x;
 	float pocket = smoothstep(0.27, 0.82, irregular(p * vec2(1.06, 1.41)))
 		* (smoothstep(0.39, 0.88, wall) * 0.68 + 0.22) * wash.z;
-	float wet = clamp(max(film, pocket + wash.z * curtain * 0.22), 0.0, 1.0);
+	float ordinary_wet = rain * (0.38 + smoothstep(0.17, 0.83, irregular(p * 0.93)) * 0.46);
+	float wet = clamp(max(ordinary_wet, max(film, pocket + wash.z * curtain * 0.22)), 0.0, 1.0);
 	float ripple = sin(run.y * 15.0 - simulation_time * 12.2 + sin(run.x * 4.7) * 1.5)
 		* cos(run.x * 7.3 + run.y * 4.2 - simulation_time * 2.9);
 	float caustic = smoothstep(0.22, 0.87, ripple) * film;

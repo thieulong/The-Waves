@@ -46,6 +46,7 @@ func sync_state() -> void:
 func sync_event() -> void:
 	var event: TsunamiEvent = state.tsunami
 	water_material.set_shader_parameter("tsunami_active", event.active)
+	water_material.set_shader_parameter("river_profile", event.river_profile)
 	water_material.set_shader_parameter("tsunami_direction", event.direction())
 	water_material.set_shader_parameter("tsunami_shape", event.shape_parameters())
 	water_material.set_shader_parameter("tsunami_timing", event.timing_parameters())

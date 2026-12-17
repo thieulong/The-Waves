@@ -26,6 +26,9 @@ var paused: bool = false
 var playback_speed: float = 1.0
 var tsunami := TsunamiEvent.new()
 var event_preset: Dictionary = {}
+var default_wind: float = DEFAULT_WIND
+var default_cloud: float = DEFAULT_CLOUD
+var rain: float = 0.38
 var wind: float = DEFAULT_WIND
 var swell: float = DEFAULT_SWELL
 var clarity: float = DEFAULT_CLARITY
@@ -82,10 +85,10 @@ func apply_event_defaults() -> void:
 func reset() -> void:
 	apply_event_defaults()
 	reset_event()
-	wind = DEFAULT_WIND
+	wind = default_wind
 	swell = DEFAULT_SWELL
 	clarity = DEFAULT_CLARITY
-	cloud = DEFAULT_CLOUD
+	cloud = default_cloud
 	settings_changed.emit()
 	time_changed.emit()
 

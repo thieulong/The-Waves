@@ -6,6 +6,7 @@ uniform float wet_marks[13];
 uniform float sim_time;
 uniform float wall_seed;
 uniform float visual_flow;
+uniform float rain;
 uniform int quality = 1;
 
 varying vec3 world_position;
@@ -95,6 +96,13 @@ void fragment() {
 		* smoothstep(0.02, 0.85, residual) * (1.0 - submersion);
 	float bright = clamp(max(foam, bubbles * 0.77) + splash + drip * 0.16 + max(0.0, streak) * 0.12, 0.0, 0.91);
 	vec3 glaze = mix(vec3(0.49, 0.55, 0.55), tint, submersion);
+	float line_cell = floor(UV.x * 144.0);
+	float seed_rain = cell_hash(vec2(line_cell, wall_seed + 9.0));
+	float trail = fract(UV.y * (4.0 + 9.0 * seed_rain) - sim_time * (0.15 + seed_rain * 0.35) + seed_rain);
+	float rain_line = (1.0 - smoothstep(0.022, 0.076, abs(fract(UV.x * 144.0) - seed_rain)))
+		* smoothstep(0.53, 0.90, trail) * step(0.61, seed_rain) * rain * (1.0 - submersion);
+	bright = max(bright, rain_line * 0.56);
+	alpha += rain_line * 0.25;
 	ALBEDO = mix(glaze, vec3(0.77, 0.83, 0.80), bright);
 	ALPHA = min(0.94, alpha + bright * 0.58);
 }

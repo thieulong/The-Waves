@@ -65,13 +65,14 @@ func test_room(apartment: Node3D) -> void:
 
 func test_city_layout(apartment: Node3D) -> void:
 	var coast: Node3D = apartment.coast
-	var river_center: float = (CoastalLayout.RIVER_WEST + CoastalLayout.RIVER_EAST) * 0.5
 	var river_open: bool = true
-	for z: float in [-920.0, -857.0, -665.0, -432.0]:
-		river_open = river_open and not covers(coast.land_footprints, Vector2(river_center, z))
-	check(river_open and covers(coast.land_footprints, Vector2(river_center, -380.0))
-		and covers(coast.land_footprints, Vector2(CoastalLayout.RIVER_WEST - 8.0, -600.0)),
-		"river connects to the distant harbour with continuous banks and an inland head")
+	for z: float in [-901.0, -857.0, -665.0, -432.0]:
+		var section: Vector2 = CoastalLayout.river_section(z)
+		river_open = river_open and not covers(coast.land_footprints, Vector2(section.x, z))
+		river_open = river_open and covers(coast.land_footprints, Vector2(section.x - section.y - 6.0, z))
+	check(river_open and covers(coast.land_footprints, Vector2(-282.0, -380.0))
+		and CoastalLayout.river_section(-645.0).x < -340.0,
+		"curved river connects to the distant harbour with continuous banks and an inland head")
 	var city_dry: bool = true
 	var state: OceanState = apartment.ocean_state
 	# Bound each ordinary component at the top of the supported swell slider.
@@ -83,7 +84,7 @@ func test_city_layout(apartment: Node3D) -> void:
 		and CoastalLayout.COAST_Z <= -800.0 and not covers(coast.land_footprints, Vector2(0, -920)),
 		"continuous mainland keeps the apartment and nearby streets above ordinary water")
 	var connected: bool = true
-	for x: float in [-113.0, -70.0, -30.0, 79.0, 114.0, 159.0]:
+	for x: float in [-183.0, -113.0, -54.0, 79.0, 114.0, 159.0]:
 		for z: int in range(-360, 460, 2):
 			connected = connected and covers(coast.street_footprints, Vector2(x, z))
 	for x: int in range(-240, 355, 2):

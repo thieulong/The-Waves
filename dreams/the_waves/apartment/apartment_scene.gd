@@ -1,6 +1,7 @@
 extends "res://laboratories/ocean/ocean_lab.gd"
 
 enum Perspective { APARTMENT, ROOFTOP, SHIP }
+const EVENING := preload("res://dreams/the_waves/weather/evening_weather.gd")
 const LOCATION_NAMES := ["The Apartment", "The Rooftop", "The Ship"]
 
 @onready var ship: Node3D = $Ship
@@ -10,6 +11,7 @@ const LOCATION_NAMES := ["The Apartment", "The Rooftop", "The Ship"]
 @onready var glass: Node3D = $GlassInteraction
 @onready var apartment_audio: Node = $ApartmentAudio
 
+var weather: CanvasLayer
 var hud_visible: bool = false
 var closing: bool = false
 
@@ -30,6 +32,15 @@ func _ready() -> void:
 	ocean.water_material.set_shader_parameter("dry_room_heights",
 		Vector2(ApartmentLayout.FLOOR - 0.08, ApartmentLayout.FLOOR + ApartmentLayout.HEIGHT + 0.08))
 	ocean_state.set_event_preset(ApartmentLayout.event_preset())
+	ocean_state.tsunami.river_profile = CoastalLayout.RIVER_PROFILE
+	ocean.sync_event()
+	ocean_state.default_cloud = 0.91
+	ocean_state.default_wind = 0.68
+	ocean_state.cloud = ocean_state.default_cloud
+	ocean_state.wind = ocean_state.default_wind
+	$CloudFilteredLight.light_energy = 0.20
+	$CloudFilteredLight.light_color = Color("#b8c7de")
+	world_environment.environment.ambient_light_energy = 0.43
 	var berth: Vector2 = CoastalLayout.SHIP_CENTER
 	ocean_state.sheltered_swell = Vector4(berth.x, berth.y, 0.48, 0.0)
 	ocean.sync_state()
@@ -61,6 +72,17 @@ func _ready() -> void:
 		initial = Perspective.ROOFTOP
 	set_view(initial)
 	toggle_hud(false)
+	atmosphere.set_shader_parameter("evening", 1.0)
+	ocean.water_material.set_shader_parameter("evening", 1.0)
+	weather = EVENING.new()
+	add_child(weather)
+	weather.configure(self)
+	apartment_audio.weather_audio = weather.rain_audio
+
+
+func set_rain(level: float) -> void:
+	ocean_state.rain = clampf(level, 0.0, 1.0)
+	ocean_state.settings_changed.emit()
 
 
 func _input(event: InputEvent) -> void:

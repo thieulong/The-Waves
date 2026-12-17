@@ -54,3 +54,7 @@ M05 (`2f49bb8`) and M04.1 (`c59021b`) are accepted. M05.1 greenery replaces the 
 ## M06 · The Ship
 
 M05.1 landed in `8ba8e09`. M06 is ready for review. The ship is playable at the mouth with the sampled vessel, local foam and wash, ship audio and three-location shared switching. All six existing and new headless and Metal suites passed. The native Computer Use handle resolved to another open Godot window, so the playable vessel was checked through automated graphical input. Final 1080p timing, stills, motion and lifecycle checks are recorded in the [M06 report](reports/M06_SHIP_REPORT.md). Known limits are authored spray sheets and a fixed horizontal mooring. Next step is creative and technical review. M07 requires separate authorisation.
+
+## M06.1 · Final environment refinement
+
+M06 (`143da8b`) and M05.1 (`8ba8e09`) are accepted. M06.1 replaces the active environment with fewer local roads, a central lower ladder, rainy evening, the curved western river, and the relocated three-mast ship. The routed CPU/GPU graph, 8× ship movement and viewpoint regressions passed. Next, integrate the player-facing menu, pause and settings without instantiating a second simulation, then audit generated historical media and finish M07 playback and performance QA.

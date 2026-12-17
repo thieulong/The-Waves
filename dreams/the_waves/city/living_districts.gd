@@ -7,10 +7,10 @@ const EAST := 413.0
 const NORTH := 508.0
 const HALF_ROAD := 3.3
 const WALK := 1.24
-const WEST_AXES := [-241.0, -198.0, -155.0, -113.0, -70.0, -30.0, -10.0]
-const EAST_AXES := [34.0, 79.0, 114.0, 159.0, 205.0, 251.0, 304.0, 357.0]
-const CROSS_AXES := [-370.0, -309.0, -256.0, -197.0, -141.0, -84.0, -36.0, 23.0,
-	82.0, 144.0, 205.0, 268.0, 332.0, 397.0, 470.0]
+const WEST_AXES := [-241.0, -183.0, -113.0, -54.0, -10.0]
+const EAST_AXES := [34.0, 79.0, 114.0, 159.0, 226.0, 294.0, 357.0]
+const CROSS_AXES := [-370.0, -287.0, -196.0, -102.0, -36.0, 23.0, 82.0, 144.0, 256.0, 358.0, 470.0]
+const EAST_CROSS_AXES := [-370.0, -278.0, -176.0, -84.0, -36.0, 23.0, 82.0, 144.0, 233.0, 354.0, 470.0]
 const WATERFRONT_AXES := [-842.0, -761.0, -674.0, -594.0, -515.0, -438.0, -370.0]
 
 var city: Node3D
@@ -27,48 +27,69 @@ func build(blockout: Node3D) -> void:
 
 
 func build_mainland() -> void:
-	var west_bank: float = CoastalLayout.RIVER_WEST
-	var east_bank: float = CoastalLayout.RIVER_EAST
 	var mouth: float = CoastalLayout.COAST_Z
 	var head: float = CoastalLayout.RIVER_INLAND_Z
-	land(WEST, west_bank, mouth, head)
-	land(east_bank, EAST, mouth, head)
 	land(WEST, EAST, head, NORTH)
-	# Quay caps remain on solid land and the full river surface connects to sea.
-	for bank: float in [west_bank, east_bank]:
-		var offset: float = -1.5 if bank == west_bank else 1.5
-		city.cube("promenade", Vector3(bank + offset, CoastalLayout.GROUND_Y + 0.10, (mouth + head) * 0.5),
-			Vector3(2.9, 0.20, head - mouth), Color("#a39a86"))
-	for z: float in [-766.0, -575.0]:
+	for i: int in range(45):
+		var z0: float = lerpf(mouth, head, float(i) / 45.0)
+		var z1: float = lerpf(mouth, head, float(i + 1) / 45.0)
+		var first: Vector2 = CoastalLayout.river_section(z0)
+		var last: Vector2 = CoastalLayout.river_section(z1)
+		bank(WEST, first.x - first.y, last.x - last.y, z0, z1)
+		bank(EAST, first.x + first.y, last.x + last.y, z0, z1)
+	for z: float in [-515.0, -438.0]:
 		waterfront_crossing(z)
 	var berth: Vector2 = CoastalLayout.MOORING_RESERVATION
-	city.cube("promenade", Vector3(berth.x + 2.70, 1.32, berth.y), Vector3(5.0, 0.62, 40.0), Color("#94836a"))
-	for index: int in range(5):
-		city.cube("rail", Vector3(berth.x + 0.53, 2.08, berth.y - 14.0 + index * 7.0),
-			Vector3(0.26, 1.2, 0.26), Color("#55564c"))
+	var bank_at_berth: Vector2 = CoastalLayout.river_section(berth.y)
+	city.cube("promenade", Vector3(bank_at_berth.x + bank_at_berth.y + 1.4, 1.56, berth.y),
+		Vector3(6.2, 0.55, 37.0), Color("#968674"))
+	for i: int in range(6):
+		city.cube("rail", Vector3(bank_at_berth.x + bank_at_berth.y - 0.50, 1.83, berth.y - 16.0 + i * 6.4),
+			Vector3(0.32, 1.2, 0.32), Color("#565951"))
 	for index: int in range(4):
 		var x: float = -180.0 + index * 30.0
 		city.cube("promenade", Vector3(x, 1.3, mouth - 12), Vector3(11.0, 1.55, 25.0), Color("#9e9482"))
 
 
+func bank(outer: float, x0: float, x1: float, z0: float, z1: float) -> void:
+	var y: float = CoastalLayout.GROUND_Y
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var a := Vector3(outer, y, z0)
+	var b := Vector3(x0, y, z0)
+	var c := Vector3(x1, y, z1)
+	var d := Vector3(outer, y, z1)
+	var e: Vector3 = b - Vector3.UP * 8.0
+	var f: Vector3 = c - Vector3.UP * 8.0
+	for point: Vector3 in ([a, b, c, a, c, d, b, e, f, b, f, c] if outer < x0 else
+			[a, c, b, a, d, c, b, f, e, b, c, f]):
+		surface.add_vertex(point)
+	surface.generate_normals()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = surface.commit()
+	var finish := StandardMaterial3D.new()
+	finish.albedo_color = Color("#85877a")
+	mesh.material_override = finish
+	city.add_child(mesh)
+	var low: float = minf(x0, x1) if outer < x0 else outer
+	var high: float = maxf(x0, x1) if outer < x0 else outer
+	var origin: float = outer if outer < x0 else high
+	var edge: float = low if outer < x0 else maxf(x0, x1)
+	city.land_footprints.append(Rect2(minf(origin, edge), z0, absf(origin - edge), z1-z0))
+
+
 func build_berth_waterfront() -> void:
-	# Keep the river opening clear. Small sheds and cargo activity frame the berth.
-	for i: int in range(6):
-		var z: float = -884.0 + i * 14.9
-		var x: float = -315.6 - float(i % 2) * 9.0
-		var color := Color("#a49882").lerp(Color("#7c8479"), float(i % 3) * 0.26)
-		city.cube("concrete", Vector3(x, 4.82, z), Vector3(10.5, 6.04, 9.9), color)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7418
+	for i: int in range(20):
+		var z: float = -872.0 + i * 21.0
+		var section: Vector2 = CoastalLayout.river_section(z)
 		for side: float in [-1.0, 1.0]:
-			city.cube("roof", Vector3(x + side * 2.72, 8.11, z), Vector3(5.85, 0.28, 10.55),
-				Color("#746654"), Basis(Vector3.BACK, -side * 0.18))
-		city.cube("fixture", Vector3(x + 5.28, 3.40, z), Vector3(0.16, 3.26, 3.84), Color("#686956"))
-		city.cube("window", Vector3(x + 4.00, 5.14, z + 4.96), Vector3(1.7, 1.1, 0.15), Color("#525f5d"))
-		city.tree_at(Vector3(-300.9, CoastalLayout.GROUND_Y, z + 4.0), 0.93 + float(i % 4) * 0.19)
-	for offset: float in [-18.0, 16.0]:
-		var z: float = CoastalLayout.MOORING_RESERVATION.y + offset
-		streetlight(Vector3(-264.2, CoastalLayout.GROUND_Y, z), 4.7, -1.0)
-		city.cube("concrete", Vector3(-265.5, 1.91, z), Vector3(1.5, 0.32, 1.65), Color("#91907c"))
-		city.cube("rail", Vector3(-265.5, 2.30, z), Vector3(0.53, 0.78, 0.45), Color("#656057"))
+			var x: float = section.x + side * (section.y + 10.0 + float(i % 3) * 2.2)
+			var floors: int = 2 + (i * 7) % 5
+			city.apartment_block(Vector2(x, z), 12.5, 11.8, floors,
+				Color("#a09582").lerp(Color("#7c8987"), rng.randf()), rng, false)
+			city.tree_at(Vector3(x - side * 5.0, CoastalLayout.GROUND_Y, z + 8.5), 1.20 + (i % 4) * 0.19)
 
 
 func land(x0: float, x1: float, z0: float, z1: float) -> void:
@@ -82,7 +103,7 @@ func land(x0: float, x1: float, z0: float, z1: float) -> void:
 
 func build_local_network() -> void:
 	build_grid(WEST_AXES, CROSS_AXES, false, false, CoastalLayout.RESIDENTIAL_GREENS[0])
-	build_grid(EAST_AXES, CROSS_AXES, false, false, CoastalLayout.RESIDENTIAL_GREENS[1])
+	build_grid(EAST_AXES, EAST_CROSS_AXES, false, false, CoastalLayout.RESIDENTIAL_GREENS[1])
 	build_residential_greens()
 	for z: float in [CROSS_AXES.front(), CROSS_AXES.back()]:
 		# These cross streets connect the two parallel networks beyond the
@@ -207,8 +228,9 @@ func main_connector(start_z: float, end_z: float) -> void:
 
 
 func waterfront_crossing(z: float) -> void:
-	var west: float = CoastalLayout.RIVER_WEST
-	var east: float = CoastalLayout.RIVER_EAST
+	var section: Vector2 = CoastalLayout.river_section(z)
+	var west: float = section.x - section.y - 8.0
+	var east: float = section.x + section.y
 	var center: float = (west + east) * 0.5
 	paving(Vector2(center, z), Vector2(east - west, 2.0 * HALF_ROAD))
 	for side: float in [-1.0, 1.0]:
@@ -221,16 +243,13 @@ func waterfront_crossing(z: float) -> void:
 
 
 func build_waterfront() -> void:
-	var quays := [-386.0, -346.0, -306.0]
-	var core := [-241.0, -155.0, -70.0, -10.0]
-	var coast_east := [34.0, 114.0, 205.0, 304.0, 357.0]
-	build_grid(quays, [-845.0, -766.0, -673.0, -575.0, -475.0, -400.0])
+	var core := [-241.0, -183.0, -113.0, -54.0, -10.0]
+	var coast_east := [34.0, 114.0, 226.0, 294.0, 357.0]
 	build_grid(core, WATERFRONT_AXES, false, true)
 	build_grid(coast_east, WATERFRONT_AXES, false, true)
-	road_x(-306.0 + HALF_ROAD, CoastalLayout.RIVER_WEST, -766.0)
-	road_x(-306.0 + HALF_ROAD, CoastalLayout.RIVER_WEST, -575.0)
-	for z: float in [-766.0, -575.0]:
-		road_x(CoastalLayout.RIVER_EAST, -241.0 - HALF_ROAD, z)
+	for z: float in [-515.0, -438.0]:
+		var channel: Vector2 = CoastalLayout.river_section(z)
+		road_x(channel.x + channel.y, -241.0 - HALF_ROAD, z)
 	# Distant waterfront and skyline are solid low-detail silhouettes.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 67011
@@ -294,7 +313,7 @@ func build_blocks() -> void:
 		city.apartment_block(Vector2(-0.8, z), 7.1, 8.1, height, tone, rng, true)
 		planter(Vector2(3.82, z + 2.7), Vector2(1.45, 2.1), 0.82)
 	for i: int in range(6):
-		var x: float = -153.0 + i * 7.1
+		var x: float = -164.0 + i * 7.1
 		shophouse(Vector2(x, 91.0), i, true)
 		shophouse(Vector2(x, 133.0), i + 8, i % 2 == 0)
 	# A lower lane of old residences sits in front of the reserved rooftop.
@@ -345,15 +364,16 @@ func build_rooftop_host() -> void:
 
 
 func fill_blocks(axes: Array, rng: RandomNumberGenerator) -> void:
+	var cross_streets: Array = CROSS_AXES if axes[0] < 0.0 else EAST_CROSS_AXES
 	for column: int in range(axes.size() - 1):
-		for row: int in range(CROSS_AXES.size() - 1):
-			var start := Vector2(axes[column] + 6.5, CROSS_AXES[row] + 7.0)
-			var end := Vector2(axes[column + 1] - 6.5, CROSS_AXES[row + 1] - 7.0)
+		for row: int in range(cross_streets.size() - 1):
+			var start := Vector2(axes[column] + 6.5, cross_streets[row] + 7.0)
+			var end := Vector2(axes[column + 1] - 6.5, cross_streets[row + 1] - 7.0)
 			var site := Rect2(start, end - start)
 			var center: Vector2 = site.get_center()
 			if site.size.x < 15.0 or end.x <= -10.0 and start.x >= -30.0:
 				continue
-			if center.x > -155.0 and center.x < -110.0 and center.y > 82.0 and center.y < 144.0:
+			if center.x > -183.0 and center.x < -113.0 and center.y > 82.0 and center.y < 144.0:
 				continue
 			if center.x > 34.0 and center.x < 114.0 and center.y > -84.0 and center.y < 82.0:
 				residential_garden(site)
@@ -367,8 +387,10 @@ func fill_blocks(axes: Array, rng: RandomNumberGenerator) -> void:
 				continue
 			var near: bool = absf(center.x) < 164.0 and absf(center.y) < 155.0
 			var height_limit: int = 5 if center.x > -32.0 and center.x < 159.0 and center.y < -34.0 else 10
-			for side: float in [-1.0, 1.0]:
-				var pos: Vector2 = center + Vector2(rng.randf_range(-2.3, 2.3), side * site.size.y * 0.25)
+			var plots: int = 3 if site.size.y > 78.0 else 2
+			for index: int in range(plots):
+				var along: float = (index + 0.5) / plots - 0.5
+				var pos: Vector2 = center + Vector2(rng.randf_range(-4.8, 4.8), along * site.size.y)
 				var size := Vector2(rng.randf_range(10.0, 14.2), rng.randf_range(10.0, 15.0))
 				if near:
 					var color := Color("#c4b7a1").lerp(Color("#9eaaa6"), rng.randf())

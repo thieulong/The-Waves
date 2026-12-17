@@ -21,6 +21,7 @@ var recession_duration: float = DEFAULTS.recession_duration
 var heading_degrees: float = DEFAULTS.heading_degrees
 var start_time: float = 0.0
 var active: bool = false
+var river_profile := Vector4.ZERO
 
 
 func reset_parameters() -> void:
@@ -41,7 +42,20 @@ func timing_parameters() -> Vector4:
 	return Vector4(start_time, start_distance, speed, surge_duration)
 
 
+func routed_point(point: Vector2) -> Vector2:
+	if river_profile.z <= 0.0 or point.y <= river_profile.y or point.y >= river_profile.y + river_profile.z:
+		return point
+	var reach: float = point.y - river_profile.y
+	var s: float = sin(PI * reach / river_profile.z)
+	var across: float = point.x - (river_profile.x - river_profile.w * s)
+	var width: float = 15.0 + 13.0 * s * s
+	var influence: float = (1.0 - smoothstep(width - 5.0, width + 52.0, absf(across))) \
+		* smoothstep(0.0, 65.0, reach) * (1.0 - smoothstep(river_profile.z - 63.0, river_profile.z, reach))
+	return point.lerp(Vector2(river_profile.x, river_profile.y + reach * 1.064 + across * 0.46), influence)
+
+
 func signed_distance(position_xz: Vector2, seconds: float) -> float:
+	position_xz = routed_point(position_xz)
 	var forward: Vector2 = direction()
 	var cross: Vector2 = Vector2(forward.y, -forward.x)
 	var lateral: float = cross.dot(position_xz)
@@ -70,6 +84,26 @@ func phase_at(position_xz: Vector2, seconds: float) -> String:
 
 ## Returns displacement, X/Z gradients, and Eulerian vertical velocity.
 func sample(position_xz: Vector2, seconds: float) -> Vector4:
+	var routed: Vector2 = routed_point(position_xz)
+	var value: Vector4 = sample_profile(routed, seconds)
+	if routed != position_xz:
+		var across: Vector2 = (routed_point(position_xz + Vector2(0.125, 0.0))
+			- routed_point(position_xz - Vector2(0.125, 0.0))) * 4.0
+		var along: Vector2 = (routed_point(position_xz + Vector2(0.0, 0.125))
+			- routed_point(position_xz - Vector2(0.0, 0.125))) * 4.0
+		var gradient := Vector2(value.y, value.z)
+		value.y = gradient.dot(across)
+		value.z = gradient.dot(along)
+	return value
+
+
+func local_direction(position_xz: Vector2, seconds: float) -> Vector2:
+	var x: float = signed_distance(position_xz + Vector2.RIGHT, seconds) - signed_distance(position_xz - Vector2.RIGHT, seconds)
+	var z: float = signed_distance(position_xz + Vector2.DOWN, seconds) - signed_distance(position_xz - Vector2.DOWN, seconds)
+	return Vector2(x, z).normalized()
+
+
+func sample_profile(position_xz: Vector2, seconds: float) -> Vector4:
 	var age: float = seconds - start_time
 	if not active or age <= 0.0:
 		return Vector4.ZERO

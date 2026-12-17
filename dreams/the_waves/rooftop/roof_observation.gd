@@ -94,28 +94,26 @@ func build_services(render_wall: StandardMaterial3D, coping: StandardMaterial3D)
 
 
 func build_ladder(hatch: Rect2, surround: StandardMaterial3D) -> void:
-	var ladder := finish(Color("#993630"), 0.72)
+	var ladder := finish(Color("#6e2424"), 0.72)
 	var rubbed := finish(Color("#886352"), 0.85)
-	var rail := finish(Color("#615852"), 0.76)
 	var z: float = hatch.get_center().y
 	var wall: float = hatch.end.x
 	var ladder_x: float = wall - 0.25
 	box(Vector3(hatch.get_center().x, -2.88, z), Vector3(hatch.size.x, 0.13, hatch.size.y), surround, true)
 	for side: float in [-1.0, 1.0]:
-		box(Vector3(ladder_x, -1.00, z + side * 0.30), Vector3(0.069, 3.53, 0.073), ladder)
-		for y: float in [-2.43, -1.39, -0.36, 0.48]:
+		box(Vector3(ladder_x, -1.17, z + side * 0.30), Vector3(0.069, 3.00, 0.073), ladder)
+		for y: float in [-2.43, -1.39, -0.36]:
 			box(Vector3((wall + ladder_x) * 0.5, y, z + side * 0.30), Vector3(0.33, 0.061, 0.080), rubbed)
 		box(Vector3(hatch.position.x + hatch.size.x * 0.5, 0.30, z + side * (hatch.size.y * 0.5 + 0.03)),
 			Vector3(hatch.size.x + 0.09, 0.60, 0.13), surround, true)
-	for i: int in range(11):
+	for i: int in range(10):
 		box(Vector3(ladder_x, -2.67 + i * 0.286, z), Vector3(0.063, 0.049, 0.61), ladder if i % 4 != 1 else rubbed)
-	# The observation deck stays safe. A restrained guard allows a view into the shaft.
+	# A low coping reveals the rungs. Collision keeps the open shaft out of the walkable area.
 	var guard_x: float = hatch.position.x - 0.03
-	for i: int in range(5):
-		box(Vector3(guard_x, 0.52, hatch.position.y + i * hatch.size.y / 4.0),
-			Vector3(0.066, 1.04, 0.073), rail)
-	for height: float in [0.25, 0.59, 0.99]:
-		box(Vector3(guard_x, height, z), Vector3(0.073, 0.074, hatch.size.y + 0.11), rail)
+	box(Vector3(guard_x, 0.087, z), Vector3(0.16, 0.174, hatch.size.y + 0.16), surround)
+	box(Vector3(hatch.end.x + 0.06, 0.085, z), Vector3(0.12, 0.17, hatch.size.y), surround, true)
+	box(Vector3(hatch.end.x + 0.06, 0.52, z), Vector3(0.15, 1.04, hatch.size.y + 0.11),
+		null, true)
 	var guard := StaticBody3D.new()
 	guard.name = "LadderGuard"
 	guard.position = Vector3(guard_x, 0.51, z)
@@ -135,13 +133,14 @@ func finish(tint: Color, roughness: float) -> StandardMaterial3D:
 
 
 func box(at: Vector3, size: Vector3, material: Material, solid: bool = false) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh.material = material
-	var furniture := MeshInstance3D.new()
-	furniture.mesh = mesh
-	furniture.position = at
-	add_child(furniture)
+	if material != null:
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		mesh.material = material
+		var furniture := MeshInstance3D.new()
+		furniture.mesh = mesh
+		furniture.position = at
+		add_child(furniture)
 	if solid:
 		var body := StaticBody3D.new()
 		body.position = at

@@ -33,7 +33,7 @@ void fragment() {
 	float foam = smoothstep(0.31, 0.78,
 		breakup(vec2(along * 3.22 - event_time * 9.0, vessel_point.y * 2.71 + vessel_point.x * 4.0)) * 0.56 + 0.41);
 	if (deck_film) {
-		float limit = 5.75 - deck_wash * (1.7 + patches);
+		float limit = 6.75 - deck_wash * (1.7 + patches);
 		float extent = smoothstep(limit, limit + 0.46, abs(vessel_point.x));
 		float tips = 1.0 - smoothstep(9.5, 15.7, abs(along));
 		ALBEDO = mix(vec3(0.20, 0.31, 0.33), vec3(0.78, 0.85, 0.81), foam);

@@ -12,8 +12,8 @@ World coordinates are metres, with +Y up and normal sea level at y=0. The studio
 | Secondary roads | Longitudinal grid roads flank the highway and share connected transverse collectors on either end. West collector x=−241 and the east collector x=+34 connect city to waterfront |
 | Park and foreground | Planted blocks near XZ (−20, −6), smaller trees and planting at streets. Low residential blocks between the glazing and coastal skyline |
 | Far city and coastline | Middle-distance residential and commercial blocks lead to port-side development at z≈−840 and the coast at −910. A low coastal park band west of the sight axis gives the sea a gap between taller groups |
-| River and bridge | x=−297 to −267 from z=−910 to −381. Two crossings at z≈−766 and −575. The port and river mouth empty directly into the ocean |
-| Ship and berth | Hull centre XZ (−281.2, −856), bow towards −Z. The east landing is near (−271, −856), 54 m inland from the river mouth. Floating guides sit between the starboard side and quay |
+| River and bridge | Curves west between z=−910 and −381. The two crossings are at z=−515 and −438 |
+| Ship and berth | Hull centre XZ (−332, −603), with an oblique bearing in the wider east-bank reach |
 | Rooftop | XZ (127, 105), 1,015 m inland. Deck y=33.89, 16.4 × 20.0 m, spawn XZ (126.1, 105.4) facing about 11° west of −Z. Older buildings to the east and southeast include a roughly 45 m slab |
 
 The studio shares a 40 m crest, 33.93 m surge, 65 s hold and 120 s recession. The configuration uses the same evaluator as the laboratory’s 24 m crest and 17 m surge. The shared event reaches the coast before the inland city. Ordinary swell stays below grade, and the visible water rises over the same opaque terrain during the event.
@@ -58,20 +58,10 @@ The eye is approximately y=35.49 m. The sampled crest at the roof centre is 41.4
 
 The local longitudinal corridors at x=−10 and +34 now carry pedestrian paths, planted spaces and cottages between the z=−370 and +470 collectors. The end collectors, coastal grid and main highway retain their road geometry. A guarded ladder shaft is on the east side of the rooftop walking area beside the stairwell.
 
-### M06 vessel and west river
+### Curved western river and vessel
 
-The ship spans about 50.5 m along Z and 13.4 m across X. The hull keel is 7.95 m below the deck. The ordinary deck is about 4.63 m above the water. Pavilion cross-beams are about 4.9 m above the deck, with open sides and rails. The first-person berth spawn is about 1.60 m above deck, facing −Z. The bank-to-bank width is 30 m. The bow sits about 29 m from the river mouth at z=−910, and the closest road bridge is inland at z=−766.
+The river connects to the ocean at (−282, −910), turns west about 65 m at mid-reach, then returns east before the head at z=−381. Its width varies from 30 m at the mouth to approximately 56 m at mid-reach. Bridges are inland of the berth at z=−515 and −438. The ship centre is (−332, −603), about 307 m inland along Z and roughly 326 m along the curved route. It lies alongside the eastern bank. The ship is fixed horizontally with floating guides and is yawed about 13° from the −Z axis. Its sheltered spawn looks diagonally towards the bend.
 
-```text
-                              −Z · harbour and ocean
-                                       ↑ bow
-west bank x=−297      port channel     ╱ ╲     starboard channel      east bank x=−267
-                                     ┌─────┐
-                                     │open │ ═ floating guides ═ east landing
-                                     │ deck│
-                                     └─────┘
-                                   x=−281.2
-                               +Z · river and bridge
-```
+The hull is 60.1 × 15.0 m, with three masts, a raised stern and a weathered sheltered deck about 4.63 m above ordinary water. The channel remap blends back into the original travelling field near the banks. The same water state drives the observer’s motion and the curved river’s rendered crest.
 
-The rolling and pitching deck rises and falls on a fixed X/Z mooring. Two short arms join the hull to nearby floating guides, so all visible linkage moves vertically with it. Staged shore evidence is under `reports-local/m06/`.
+The oldest studio bearings, highway and inland ground remain fixed. Offset cross streets serve larger blocks on the coast-facing side. The roof access is recessed near the middle of the deck and has low coping.

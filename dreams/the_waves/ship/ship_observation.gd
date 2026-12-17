@@ -51,7 +51,7 @@ func set_quality(tier: int) -> void:
 
 
 func spawn_pose() -> Transform3D:
-	return Transform3D(Basis.IDENTITY, to_global(Vector3(0.40, 0.97, -1.15)))
+	return Transform3D(Basis(Vector3.UP, 0.23), to_global(Vector3(0.40, 0.97, -1.15)))
 
 
 func damped_height(sample: Vector2, seconds: float) -> float:
@@ -69,11 +69,11 @@ func sync_motion() -> void:
 	lift_speed = center_sample.w
 	var levels := Vector4.ZERO
 	for i: int in range(SAMPLE_OFFSETS.size()):
-		levels[i] = damped_height(CENTER + SAMPLE_OFFSETS[i], seconds)
+		levels[i] = damped_height(CENTER + SAMPLE_OFFSETS[i].rotated(-CoastalLayout.SHIP_YAW), seconds)
 	var mean: float = (levels.x + levels.y + (levels.z + levels.w) * 1.35) / 4.7
 	pitch = clampf(atan2(levels.x - levels.y, 2.0 * SAMPLE_LENGTH), -MAX_PITCH, MAX_PITCH)
 	roll = clampf(atan2(levels.w - levels.z, 2.0 * SAMPLE_BEAM), -MAX_ROLL, MAX_ROLL)
-	var frame := Basis.from_euler(Vector3(pitch, 0.0, roll))
+	var frame := Basis(Vector3.UP, CoastalLayout.SHIP_YAW) * Basis.from_euler(Vector3(pitch, 0.0, roll))
 	# Only vertical travel is free. Maintain draft without horizontally towing the hull
 	# into the quay, while providing a modest reserve as the narrow wave front arrives.
 	var deck_y: float = maxf(mean + FREEBOARD, center_sample.x + 2.78)
@@ -90,9 +90,11 @@ func update_contact(seconds: float, deck_y: float, frame: Basis) -> void:
 	if state.tsunami.active:
 		for i: int in range(2):
 			var side: float = -1.0 if i == 0 else 1.0
-			var sample: Vector2 = CENTER + Vector2(side * 6.8, -8.0)
+			var sample: Vector2 = CENTER + Vector2(side * 7.25, -6.0).rotated(-CoastalLayout.SHIP_YAW)
 			var local: Vector4 = state.surface_and_velocity_at(sample, seconds)
-			var rise: float = smoothstep(0.21, 6.2, local.w)
+			var incidence: float = absf(state.tsunami.local_direction(sample, seconds).dot(
+				Vector2.RIGHT.rotated(-CoastalLayout.SHIP_YAW)))
+			var rise: float = smoothstep(0.17, 5.1, local.w) * (0.85 + incidence * 0.32)
 			var head: float = smoothstep(0.4, 13.0, local.x - state.sea_level)
 			var near_hull: float = smoothstep(-6.0, -1.0, local.x - deck_y)
 			side_force[i] = clampf(rise * 0.90 + head * near_hull * 0.27, 0.0, 1.0)
@@ -105,6 +107,7 @@ func update_contact(seconds: float, deck_y: float, frame: Basis) -> void:
 			* (1.0 - smoothstep(68.0, 155.0, local_age)) * 0.52)
 	impact = side_force
 	water.set_shader_parameter("vessel_center", Vector4(CENTER.x, deck_y, CENTER.y, 1.0))
+	water.set_shader_parameter("vessel_yaw", CoastalLayout.SHIP_YAW)
 	water.set_shader_parameter("vessel_plane", Vector2(-frame.y.x, -frame.y.z) / maxf(frame.y.y, 0.85))
 	water.set_shader_parameter("vessel_impact", impact)
-	geometry.update_water(seconds, impact * (0.78 if quality == 0 else 1.0), wash, wet)
+	geometry.update_water(seconds, impact * (0.78 if quality == 0 else 1.0), wash, maxf(wet, state.rain * 0.46))

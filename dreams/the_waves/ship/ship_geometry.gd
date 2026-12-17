@@ -5,9 +5,9 @@ const SPRAY := preload("res://dreams/the_waves/shaders/ship_spray.gdshader")
 const DECK_LAYER := 2
 # z, half beam. Negative z is the bow.
 const SECTIONS := [
-	Vector2(-25.0, 0.18), Vector2(-23.0, 2.10), Vector2(-20.0, 4.28), Vector2(-16.0, 5.84),
-	Vector2(-10.0, 6.53), Vector2(0.0, 6.72), Vector2(10.0, 6.54), Vector2(17.0, 5.98),
-	Vector2(22.0, 4.82), Vector2(25.0, 3.75), Vector2(25.5, 0.12),
+	Vector2(-30.4, 0.18), Vector2(-27.9, 2.4), Vector2(-24.0, 4.58), Vector2(-19.5, 6.53),
+	Vector2(-12.0, 7.29), Vector2(0.0, 7.48), Vector2(12.0, 7.31), Vector2(20.0, 6.65),
+	Vector2(25.9, 5.47), Vector2(29.1, 4.34), Vector2(29.7, 0.14),
 ]
 const STRAKES := [Vector2(-7.95, 0.21), Vector2(-7.1, 0.63), Vector2(-5.55, 0.86),
 	Vector2(-3.60, 0.97), Vector2(-1.75, 1.04), Vector2(-0.34, 1.02), Vector2(0.0, 1.0)]
@@ -31,6 +31,8 @@ func build(root: Node3D) -> void:
 	build_deck(beam, trim)
 	build_pavilion(beam, trim, roof, steel)
 	build_berth_fittings(beam, steel)
+	build_rigging(beam, trim, steel)
+	build_stern(beam, trim, roof)
 	build_water_effects()
 
 
@@ -99,7 +101,7 @@ func build_deck(beam: ShaderMaterial, trim: ShaderMaterial) -> void:
 			box(barrier, Vector3(0.18, 1.02, edge_a.distance_to(edge_b) + 0.07), beam, true, false,
 				Basis.looking_at((edge_b - edge_a).normalized()))
 	box(Vector3(0, 0.54, -19.2), Vector3(11.50, 1.08, 0.19), beam, true, false)
-	box(Vector3(0, 0.54, 15.65), Vector3(11.50, 1.08, 0.19), beam, true, false)
+	box(Vector3(0, 0.54, 18.12), Vector3(13.20, 1.08, 0.19), beam, true, false)
 	for side: float in [-1.0, 1.0]:
 		for z: float in [-20.2, 17.0]:
 			box(Vector3(side * 2.24, 0.38, z), Vector3(0.24, 0.79, 0.26), beam)
@@ -150,6 +152,67 @@ func build_berth_fittings(wooden: ShaderMaterial, steel: StandardMaterial3D) -> 
 		box(Vector3(8.83, -3.14, z), Vector3(0.34, 1.23, 0.34), steel)
 
 
+func build_rigging(beam: ShaderMaterial, trim: ShaderMaterial, steel: StandardMaterial3D) -> void:
+	var canvas := solid(Color("#a69b82"), 0.89)
+	var cord := solid(Color("#6e624f"), 0.92)
+	for index: int in range(3):
+		var z: float = [-18.2, -0.65, 15.5][index]
+		var height: float = [21.0, 26.5, 19.2][index]
+		timber_between(Vector3(0, 0.12, z), Vector3(0, height, z + 0.85), 0.32, 0.15, beam)
+		for level: float in [0.57, 0.79]:
+			var y: float = height * level
+			var span: float = (1.32 - level) * (10.0 + index)
+			timber_between(Vector3(-span, y - 0.14, z + 0.36), Vector3(span, y + 0.16, z + 0.36), 0.11, 0.085, trim)
+			for roll: int in range(9):
+				var x: float = (roll - 4) * span * 0.217
+				timber_between(Vector3(x - span * 0.12, y - 0.24, z + 0.40),
+					Vector3(x + span * 0.12, y - 0.28 + 0.15 * sin(roll * 2.7), z + 0.43),
+					0.18 + 0.065 * (roll % 3), 0.20, canvas)
+			for side: float in [-1.0, 1.0]:
+				timber_between(Vector3(side * span, y, z + 0.36), Vector3(0, height * 0.92, z + 0.69), 0.017, 0.017, cord)
+		for side: float in [-1.0, 1.0]:
+			for offset: float in [-3.0, 1.0, 3.8]:
+				timber_between(Vector3(side * 6.1, 0.38, z + offset),
+					Vector3(0, height * 0.78, z + 0.5), 0.026, 0.021, cord)
+			box(Vector3(side * 6.12, 0.46, z + 1.0), Vector3(0.28, 0.67, 0.44), steel)
+	timber_between(Vector3(0, 2.1, -25.0), Vector3(0, 4.85, -34.0), 0.21, 0.09, beam)
+	timber_between(Vector3(0, 4.85, -34.0), Vector3(0, 17.0, -17.56), 0.03, 0.03, cord)
+	timber_between(Vector3(0, 21.0, -17.35), Vector3(0, 26.5, 0.2), 0.033, 0.031, cord)
+	timber_between(Vector3(0, 26.5, 0.2), Vector3(0, 19.2, 16.35), 0.031, 0.028, cord)
+	for at: Vector3 in [Vector3(-4.95, 0.42, 10.2), Vector3(5.15, 0.42, 13.9), Vector3(-3.05, 0.42, 14.7)]:
+		timber_between(at - Vector3.UP * 0.38, at + Vector3.UP * 0.37, 0.40, 0.34, trim)
+		for rise: float in [-0.24, 0.25]:
+			timber_between(at + Vector3.UP * (rise - 0.045), at + Vector3.UP * (rise + 0.045), 0.41, 0.41, steel)
+
+
+func build_stern(beam: ShaderMaterial, trim: ShaderMaterial, roof: ShaderMaterial) -> void:
+	var panes := solid(Color("#68756e"), 0.49)
+	box(Vector3(0, 0.94, 22.35), Vector3(10.85, 1.86, 11.4), beam)
+	box(Vector3(0, 3.3, 23.4), Vector3(10.2, 2.85, 7.9), trim)
+	box(Vector3(0, 4.82, 23.4), Vector3(10.8, 0.31, 8.5), roof)
+	for side: float in [-1.0, 1.0]:
+		for z: float in [20.65, 22.8, 24.95, 27.1]:
+			box(Vector3(side * 5.125, 3.19, z), Vector3(0.13, 1.15, 1.11), beam)
+			box(Vector3(side * 5.201, 3.19, z), Vector3(0.047, 0.92, 0.87), panes)
+			box(Vector3(side * 5.232, 3.20, z), Vector3(0.042, 1.05, 0.07), trim)
+	for step: int in range(7):
+		box(Vector3(-3.68, 0.12 + step * 0.245, 15.4 + step * 0.40),
+			Vector3(1.46, 0.22 + step * 0.48, 0.46), trim)
+	beam_between(Vector3(-4.43, 0.81, 15.28), Vector3(-4.43, 2.36, 18.06), Vector2(0.13, 0.14), beam)
+
+
+func timber_between(a: Vector3, b: Vector3, start: float, end: float, material: Material) -> void:
+	var cylinder := CylinderMesh.new()
+	cylinder.radial_segments = 8
+	cylinder.rings = 1
+	cylinder.height = a.distance_to(b)
+	cylinder.bottom_radius = start
+	cylinder.top_radius = end
+	cylinder.material = material
+	var frame := Basis(Quaternion(Vector3.UP, (b - a).normalized()))
+	mesh_node(cylinder).transform = Transform3D(frame, (a + b) * 0.5)
+
+
 func build_water_effects() -> void:
 	spray_finish = ShaderMaterial.new()
 	spray_finish.shader = SPRAY
@@ -160,7 +223,7 @@ func build_water_effects() -> void:
 		mesh.size = Vector2(4.95, 38.9)
 		mesh.orientation = PlaneMesh.FACE_X
 		var panel := mesh_node(mesh)
-		panel.position = Vector3(side * 6.56, -1.62, 0.0)
+		panel.position = Vector3(side * 7.36, -1.62, 0.0)
 		# Keep phase and spray height in deck coordinates for both panels.
 		mesh.center_offset = panel.position
 		panel.position = Vector3.ZERO
@@ -169,7 +232,7 @@ func build_water_effects() -> void:
 		panel.visible = false
 		spray_meshes.append(panel)
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(12.90, 30.6)
+	plane.size = Vector2(14.55, 30.6)
 	plane.subdivide_width = 16
 	plane.subdivide_depth = 30
 	var deck_film := mesh_node(plane)

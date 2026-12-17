@@ -19,6 +19,7 @@ var wind_player: AudioStreamPlayer
 var rush_player: AudioStreamPlayer
 var impact_player: AudioStreamPlayer
 var road_player: AudioStreamPlayer
+var weather_audio: AudioStreamPlayer
 var hull_player: AudioStreamPlayer
 var creak_player: AudioStreamPlayer
 var last_creak: float = -6.0
@@ -112,7 +113,7 @@ func _process(delta: float) -> void:
 
 
 func stop_all() -> void:
-	for player: AudioStreamPlayer in [wind_player, rush_player, impact_player, road_player, hull_player, creak_player]:
+	for player: AudioStreamPlayer in [wind_player, rush_player, impact_player, road_player, hull_player, creak_player, weather_audio]:
 		if is_instance_valid(player):
 			player.stop()
 

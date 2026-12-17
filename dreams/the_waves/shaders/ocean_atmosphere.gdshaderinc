@@ -1,4 +1,5 @@
 uniform float cloud_coverage = 0.72;
+uniform float evening;
 uniform float cloud_time = 0.0;
 
 float cloud_hash(vec2 cell) {
@@ -23,7 +24,7 @@ vec3 afternoon_light_direction() {
 }
 
 vec3 horizon_color() {
-	return mix(vec3(0.24, 0.36, 0.45), vec3(0.30, 0.34, 0.39), cloud_coverage);
+	return mix(vec3(0.24, 0.36, 0.45), vec3(0.30, 0.34, 0.39), cloud_coverage) * (1.0 - evening * 0.29);
 }
 
 vec3 ocean_sky(vec3 direction, bool soft_reflection) {
@@ -40,7 +41,7 @@ vec3 ocean_sky(vec3 direction, bool soft_reflection) {
 	}
 	float deck = smoothstep(0.67 - cloud_coverage * 0.68, 0.82 - cloud_coverage * 0.42, density);
 	float thick = smoothstep(0.39, 0.83, density);
-	float daylight = pow(max(dot(direction, afternoon_light_direction()), 0.0), 11.0);
+	float daylight = pow(max(dot(direction, afternoon_light_direction()), 0.0), 11.0) * (1.0 - evening * 0.86);
 	vec3 blue = vec3(0.185, 0.273, 0.364);
 	vec3 underside = mix(vec3(0.34, 0.37, 0.405), vec3(0.108, 0.141, 0.185), thick);
 	vec3 clouds = underside + daylight * (1.0 - thick * 0.76) * vec3(0.28, 0.212, 0.137);

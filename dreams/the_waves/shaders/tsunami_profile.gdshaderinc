@@ -1,3 +1,4 @@
+uniform vec4 river_profile;
 uniform bool tsunami_active = false;
 uniform vec2 tsunami_direction = vec2(0.0, 1.0);
 uniform vec4 tsunami_shape;
@@ -11,7 +12,7 @@ vec2 tsunami_ramp(float distance_along, float span) {
 }
 
 // Returns height displacement and its two world-space gradients.
-vec3 tsunami_surface(vec2 position_xz, float seconds) {
+vec3 sample_tsunami_profile(vec2 position_xz, float seconds) {
 	float age = seconds - tsunami_timing.x;
 	if (!tsunami_active || age <= 0.0) {
 		return vec3(0.0);
@@ -47,4 +48,29 @@ vec3 tsunami_surface(vec2 position_xz, float seconds) {
 	float birth = tsunami_ramp(age, tsunami_birth_seconds).x;
 	float bend_slope = 0.192 * cos(lateral * 0.012) + 0.186 * cos(lateral * 0.031);
 	return vec3(height * birth, birth * (derivative * (bend_slope * cross - tsunami_direction) + lateral_derivative * cross));
+}
+
+
+vec2 routed_point(vec2 point) {
+	if (river_profile.z <= 0.0 || point.y <= river_profile.y || point.y >= river_profile.y + river_profile.z) {
+		return point;
+	}
+	float reach = point.y - river_profile.y;
+	float s = sin(PI * reach / river_profile.z);
+	float across = point.x - (river_profile.x - river_profile.w * s);
+	float width = 15.0 + 13.0 * s * s;
+	float influence = (1.0 - smoothstep(width - 5.0, width + 52.0, abs(across)))
+		* smoothstep(0.0, 65.0, reach) * (1.0 - smoothstep(river_profile.z - 63.0, river_profile.z, reach));
+	return mix(point, vec2(river_profile.x, river_profile.y + reach * 1.064 + across * 0.46), influence);
+}
+
+vec3 tsunami_surface(vec2 point, float seconds) {
+	vec2 routed = routed_point(point);
+	vec3 value = sample_tsunami_profile(routed, seconds);
+	if (any(notEqual(routed, point))) {
+		vec2 x = (routed_point(point + vec2(0.125, 0.0)) - routed_point(point - vec2(0.125, 0.0))) * 4.0;
+		vec2 z = (routed_point(point + vec2(0.0, 0.125)) - routed_point(point - vec2(0.0, 0.125))) * 4.0;
+		value.yz = vec2(dot(value.yz, x), dot(value.yz, z));
+	}
+	return value;
 }

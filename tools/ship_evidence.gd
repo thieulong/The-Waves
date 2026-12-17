@@ -1,11 +1,11 @@
 extends "res://tools/rooftop_evidence.gd"
 
-const OUTPUT_M06 := "res://reports-local/m06"
-const BOW := [Vector3(0.40, 1.66, -5.1), Vector3(-0.75, 2.72, -64.0), 71.0]
+const OUTPUT_M06 := "res://reports-local/m06_1"
+const BOW := [Vector3(0.40, 1.66, -5.1), Vector3(-20.0, 2.72, -64.0), 71.0]
 const PAVILION := [Vector3(2.20, 1.68, 9.1), Vector3(-0.75, 2.85, -15.0), 75.0]
 const SIDE := [Vector3(3.10, 1.68, -1.9), Vector3(12.2, -2.4, -10.1), 73.0]
 const WASH_VIEW := [Vector3(-1.95, 1.67, 3.25), Vector3(-5.5, 0.10, -3.0), 68.0]
-const BERTH_VIEW := [Vector3(-243.5, 20.0, -825.5), Vector3(-281.2, 5.5, -853.0), 61.0]
+const BERTH_VIEW := [Vector3(-358.0, 31.0, -548.0), Vector3(-332.0, 9.5, -611.0), 60.0]
 var crest_age: float
 
 
@@ -34,6 +34,7 @@ func run() -> void:
 		await capture_ship_walkthrough(output)
 	else:
 		await capture_ship_views(output)
+	lab.weather.stop()
 	lab.apartment_audio.set_process(false)
 	lab.apartment_audio.stop_all()
 	await create_timer(0.16).timeout
@@ -61,16 +62,16 @@ func capture_ship_views(output: String) -> void:
 		["01-wooden-ship-and-river", BERTH_VIEW, 0.0, false],
 		["02-open-pavilion", PAVILION, 0.0, true],
 		["03-bow-and-ocean", BOW, 0.0, true],
-		["04-floating-guides-and-quay", [Vector3(-262.8, 7.6, -878.0), Vector3(-275.3, 2.8, -863.0), 63.0], 0.0, false],
+		["04-floating-guides-and-quay", [Vector3(-309.5, 9.3, -630.0), Vector3(-334.0, 5.8, -599.0), 63.0], 0.0, false],
 		["05-ordinary-deck-roll", SIDE, 6.2, true],
 		["06-distant-wave-from-bow", BOW, 22.0, true],
-		["07-leading-rise", [Vector3(-231.6, 52.5, -818), Vector3(-281.2, 23.5, -858.0), 61.0], crest_age - 1.55, false],
+		["07-leading-rise", [Vector3(-276.0, 62.0, -563.0), Vector3(-332.0, 23.5, -606.0), 61.0], crest_age - 1.55, false],
 		["08-crest-aboard", BOW, crest_age - 0.58, true],
 		["09-side-impact-and-foam", SIDE, crest_age - 0.85, true],
 		["10-deck-wash", WASH_VIEW, crest_age - 0.77, true],
-		["11-sustained-floating-ship", [Vector3(-250.2, 60.4, -820.0), Vector3(-283.0, 38.0, -853.6), 67.0], crest_age + 28.0, false],
+		["11-sustained-floating-ship", [Vector3(-279.0, 70.0, -558.0), Vector3(-332.0, 42.0, -606.0), 67.0], crest_age + 28.0, false],
 		["12-flooded-pavilion-outlook", PAVILION, crest_age + 27.0, true],
-		["13-recession-at-berth", [Vector3(-236.4, 41.5, -812.8), Vector3(-281.0, 19.0, -856.0), 60.0], crest_age + 134.0, false],
+		["13-recession-at-berth", [Vector3(-277.0, 52.0, -560.0), Vector3(-332.0, 19.0, -603.0), 60.0], crest_age + 134.0, false],
 		["14-ordinary-berth-after-recession", BERTH_VIEW, 307.0, false],
 	]:
 		var elapsed: float = shot[2]
@@ -100,6 +101,27 @@ func capture_ship_views(output: String) -> void:
 	lab.reset_lab()
 	ship_pose(BOW)
 	await save_frame(output.path_join("18-ship-reset.png"))
+	lab.toggle_hud(false)
+	lab.set_view(0)
+	pose(FRONT)
+	await save_frame(output.path_join("19-apartment-front.png"))
+	pose(RIGHT)
+	await save_frame(output.path_join("20-apartment-highway.png"))
+	pose(OCEAN)
+	await save_frame(output.path_join("21-apartment-ocean.png"))
+	lab.set_view(1)
+	world_pose(Vector3(126.0, 35.51, 106.85), Vector3(128.5, 32.8, 107.4), 63.0)
+	await save_frame(output.path_join("22-central-ladder.png"))
+	view_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	view_camera.size = 280.0
+	lab.weather.hide()
+	lab.world_environment.environment.fog_enabled = false
+	view_camera.global_position = Vector3(-12, 290, 30)
+	view_camera.rotation_degrees = Vector3(-90, 0, 0)
+	await save_frame(output.path_join("23-urban-plan.png"))
+	view_camera.size = 610.0
+	view_camera.global_position = Vector3(-301, 580, -655)
+	await save_frame(output.path_join("24-curved-river-plan.png"))
 
 
 func benchmark_ship() -> void:
@@ -160,7 +182,7 @@ func capture_ship_walkthrough(output: String) -> void:
 	await create_timer(0.65).timeout
 	lab.set_view(2)
 	state.trigger_tsunami()
-	var late_pose := [Vector3(-240.6, 56.6, -815.8), Vector3(-281.2, 26.0, -857.0), 61.0]
+	var late_pose := [Vector3(-277.0, 63.0, -562.0), Vector3(-333.0, 28.0, -615.0), 61.0]
 	for frame: int in range(960):
 		var clip: float = frame / 30.0
 		var age: float

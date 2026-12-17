@@ -8,6 +8,7 @@ func run() -> void:
 	var state: OceanState = world.ocean_state
 	var vessel: Node3D = world.ship
 	var site: Vector2 = CoastalLayout.SHIP_CENTER
+	var bank: Vector2 = CoastalLayout.river_section(site.y)
 	var time_crest: float = state.tsunami.signed_distance(site, 0.0) / state.tsunami.speed
 	var observer: CharacterBody3D = world.observer
 	state.reset()
@@ -15,12 +16,23 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	check(vessel.global_position.x == site.x and vessel.global_position.z == site.y
-		and site.x - 6.8 > CoastalLayout.RIVER_WEST and site.x + 10.4 < CoastalLayout.RIVER_EAST
-		and site.y - CoastalLayout.COAST_Z < 60.0, "hull and floating guide fit the connected western berth")
-	check((-observer.global_basis.z).dot(Vector3.FORWARD) > 0.998
+		and site.x - 8.0 > bank.x - bank.y and site.x + 9.5 < bank.x + bank.y
+		and site.y - CoastalLayout.COAST_Z > 250.0, "hull and floating guide fit the connected western berth")
+	check((-observer.global_basis.z).dot(Vector3.FORWARD) > 0.94
 		and absf(vessel.to_local(observer.camera.global_position).y - 1.65) < 0.15 and observer.is_on_floor(),
 		"ship spawns facing the river mouth with standing eye and deck collision")
 	check(world.apartment_audio.aboard and vessel.wash == 0.0, "ordinary ship uses its own quiet audio profile and deck starts dry")
+	world.set_rain(0.57)
+	await process_frame
+	var sheltered: bool = world.weather.exposure < 0.4
+	world.set_view(0)
+	await process_frame
+	var interior: bool = world.weather.exposure == 0.0
+	world.set_view(1)
+	await process_frame
+	check(sheltered and interior and world.weather.exposure == 1.0 and state.rain == 0.57,
+		"weather is shared while closed glass and the ship shelter reduce direct rain")
+	world.set_view(2)
 	seek_roof(state, 0.0)
 	var ordinary: Transform3D = vessel.global_transform
 	seek_roof(state, 4.0)
@@ -49,7 +61,7 @@ func run() -> void:
 		if vessel.wash > max_wash:
 			max_wash = vessel.wash
 			wash_time = time
-		var foredeck: Vector3 = vessel.to_global(Vector3(0.35, 0, -16.0))
+		var foredeck: Vector3 = vessel.to_global(Vector3(2.8, 0, -17.8))
 		var gap: float = state.elevation_at(Vector2(foredeck.x, foredeck.z), time) - foredeck.y
 		if gap > max_open_deck_gap:
 			max_open_deck_gap = gap
@@ -57,7 +69,7 @@ func run() -> void:
 	print("Ship crest at %.2f s; maximum deck %.2f m; pitch %.2f°, roll %.2f°; both side impacts %s; wash %.2f at %.2f s" %
 		[time_crest, highest, rad_to_deg(max_pitch), rad_to_deg(max_roll), max_impact, max_wash, wash_time])
 	print("Unrestricted foredeck overlap: %.2f m at %.2f s" % [max_open_deck_gap, masking_time])
-	check(time_crest < 55.0 and highest > 39.0 and limits and max_pitch > 0.035
+	check(time_crest > 52.0 and time_crest < 74.0 and highest > 39.0 and limits and max_pitch > 0.035
 		and max_pitch < vessel.MAX_PITCH + 0.001 and max_roll > 0.001 and max_roll < vessel.MAX_ROLL + 0.001,
 		"full default event floats the vessel high and keeps the mooring, pitch and roll bounded")
 	check(minf(max_impact.x, max_impact.y) > 0.71 and max_wash > 0.48,
@@ -124,11 +136,13 @@ func test_moving_observer(world: Node3D, time_crest: float) -> void:
 	check(observer.global_position.y > height_before + 22.0 and min_eye > 1.39 and furthest < 0.48,
 		"accelerated crest carries the unpowered observer once without sliding or submerging")
 	state.paused = true
+	observer.global_position = vessel.to_global(Vector3(1.35, 0.91, -3.25))
+	observer.rotation.y = CoastalLayout.SHIP_YAW
 	Input.action_press("move_right")
 	await create_timer(1.85).timeout
 	Input.action_release("move_right")
 	var stopped: Vector3 = vessel.to_local(observer.global_position)
-	check(stopped.x > 2.9 and stopped.x < 6.55 and observer.is_on_floor(),
+	check(stopped.x > 3.2 and stopped.x < 7.43 and observer.is_on_floor(),
 		"deck rail and columns keep the moving observer safely aboard")
 	var same_time: float = state.sim_time
 	for location: int in [0, 1, 2]:
@@ -151,7 +165,8 @@ func test_ship_surface(world: Node3D, time: float) -> void:
 	camera.size = 0.55
 	camera.rotation_degrees.x = -90.0
 	camera.make_current()
-	var at: Vector3 = vessel.to_global(Vector3(0.35, 0.04, -16.0))
+	world.weather.hide()
+	var at: Vector3 = vessel.to_global(Vector3(2.8, 0.04, -17.8))
 	camera.position = at + Vector3.UP * 36.0
 	material.set_shader_parameter("diagnostic_height", true)
 	var actual: Color = await center_pixel()
@@ -162,11 +177,19 @@ func test_ship_surface(world: Node3D, time: float) -> void:
 	print("Foredeck Metal probe: protected %s / unrestricted %s, deck y=%.2f m" % [actual, free, at.y])
 	check(actual.b > 0.055 and free.b < 0.02 and decode_height(free) > at.y,
 		"Metal shows the protected moving foredeck where unrestricted surface would cover it")
-	camera.position = Vector3(CoastalLayout.SHIP_CENTER.x + 46.0, 80.0, vessel.global_position.z - 22.0)
+	camera.position = Vector3(CoastalLayout.SHIP_CENTER.x + 86.0, 80.0, vessel.global_position.z - 22.0)
 	var distant: Color = await center_pixel()
 	material.set_shader_parameter("vessel_center", Vector4.ZERO)
 	var compare: Color = await center_pixel()
 	check(distant.is_equal_approx(compare), "ship cap leaves the distant Metal surface identical")
+	var z: float = CoastalLayout.SHIP_CENTER.y - 37.0
+	var section: Vector2 = CoastalLayout.river_section(z)
+	var sample := Vector2(section.x - 6.0, z)
+	camera.position = Vector3(sample.x, 82.0, z)
+	var height: float = decode_height(await center_pixel())
+	var expected: float = state.elevation_at(sample, state.sim_time)
+	print("Curved channel render/sampler: %.2f / %.2f m" % [height, expected])
+	check(absf(height - expected) < 0.8, "refined river mesh follows the routed CPU elevation")
 	material.set_shader_parameter("vessel_center", parameters)
 	material.set_shader_parameter("diagnostic_height", false)
 	camera.queue_free()
