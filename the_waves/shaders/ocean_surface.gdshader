@@ -146,6 +146,23 @@ float channel_weight(vec2 point) {
 		* smoothstep(0.0, 0.07, reach) * (1.0 - smoothstep(0.93, 1.0, reach));
 }
 
+// Multi-scale domain-warped churning foam turbulence (avoids smooth/stretched marbling).
+float churn_foam(vec2 pos, float detail_fade) {
+	vec2 warp = vec2(
+		cloud_noise(pos * 0.44 + vec2(3.1, 7.4)),
+		cloud_noise(pos * 0.44 + vec2(19.7, 2.3))
+	) - 0.5;
+	vec2 p = pos + warp * 1.45;
+	float coarse = cloud_noise(p * 0.78);
+	float ridge = 1.0 - abs(cloud_noise(p * 3.2 - warp * 1.9 + vec2(coarse * 1.3, -coarse)) * 2.0 - 1.0);
+	float body = coarse * 0.48 + ridge * ridge * 0.42;
+	if (detail_fade > 0.02) {
+		float fine = cloud_noise(p * 9.2 + vec2(ridge * 2.1, coarse * 1.7));
+		body = mix(body, body * 0.72 + fine * 0.34, detail_fade);
+	}
+	return clamp(body, 0.0, 1.0);
+}
+
 void fragment() {
 	if (dry_room_enabled && water_world.x > dry_room_bounds.x && water_world.z > dry_room_bounds.y
 			&& water_world.x < dry_room_bounds.z && water_world.z < dry_room_bounds.w
@@ -222,9 +239,15 @@ void fragment() {
 
 	float lift = water_world.y - sea_level - event_surface.x;
 	float loft = smoothstep(-0.65, 0.64, lift);
-	vec3 depth_color = mix(vec3(0.005, 0.016, 0.022), vec3(0.014, 0.041, 0.050), loft);
-	vec3 shallow_color = vec3(0.029, 0.117, 0.124);
-	vec3 transmitted = mix(depth_color, shallow_color, 0.06 + facing * 0.19);
+	float storm = clamp(storm_darkening, 0.0, 1.0);
+	float event_weight = smoothstep(0.4, 9.0, event_surface.x);
+	float crest_depth = smoothstep(0.08, 0.38, length(event_surface.yz));
+	float leading_face = smoothstep(-0.02, 0.22, -dot(event_surface.yz, tsunami_direction));
+
+	// Deepen stormy water albedo into a heavier dark slate/teal-green core with ominous face shadow.
+	vec3 depth_color = mix(vec3(0.002, 0.009, 0.014), vec3(0.008, 0.026, 0.033), loft);
+	vec3 shallow_color = mix(vec3(0.017, 0.074, 0.082), vec3(0.010, 0.044, 0.052), storm * 0.55 + event_weight * 0.35);
+	vec3 transmitted = mix(depth_color, shallow_color, 0.05 + facing * 0.16);
 	// At long range, use body colour instead of sampling mostly sky and far geometry.
 	if (distance_to_eye < 145.0) {
 		float surface_depth = -VERTEX.z;
@@ -242,8 +265,8 @@ void fragment() {
 			}
 		}
 		float stirred_sediment = stirring * floodplain * (0.32 + 0.68 * district.r);
-		vec3 extinction = (vec3(0.84, 0.36, 0.285) + stirred_sediment * vec3(0.11, 0.12, 0.13))
-			* mix(2.12, 0.53, clarity);
+		vec3 extinction = (vec3(0.92, 0.42, 0.34) + stirred_sediment * vec3(0.18, 0.19, 0.20))
+			* mix(2.25, 0.58, clarity);
 		vec3 transmittance = exp(-extinction * min(water_path, 80.0));
 		vec3 color_below = texture(opaque_color, refracted_uv).rgb;
 		float clear_backing = 1.0 - smoothstep(0.045, 0.19, length(event_surface.yz)) * 0.96;
@@ -251,74 +274,90 @@ void fragment() {
 		transmitted = mix(filtered, transmitted, smoothstep(80.0, 145.0, distance_to_eye));
 	}
 
-	vec3 water = mix(transmitted, sky_reflection, fresnel);
+	// Dampen bright sky reflection on the steep dark wave wall so the water mass reads heavy and ominous.
+	float reflection_weight = fresnel * (1.0 - event_weight * leading_face * 0.52);
+	vec3 water = mix(transmitted, sky_reflection * (0.86 - storm * 0.16), reflection_weight);
 	// Broad, cloud-filtered glint aligned with the sky's brighter region.
 	vec3 light_direction = afternoon_light_direction();
 	float glint = pow(max(dot(normal, normalize(direction_to_eye + light_direction)), 0.0),
 		mix(520.0, 75.0, wind));
-	water += vec3(0.20, 0.156, 0.106) * glint * gust * (1.0 - cloud_coverage * 0.61);
+	water += vec3(0.16, 0.145, 0.115) * glint * gust * (1.0 - cloud_coverage * 0.68) * (1.0 - storm * 0.55);
 	float wind_breaking = smoothstep(0.64, 0.96, wind);
 	float crest_shape = smoothstep(0.24, 0.58, lift)
 		* smoothstep(0.082, 0.204, length(wave_gradient - event_surface.yz));
+	float foam_detail_fade = 1.0 - smoothstep(45.0, 260.0, distance_to_eye);
 	if (quality > 0 && wind_breaking > 0.0 && distance_to_eye < 150.0) {
-		float patch = smoothstep(0.65, 0.85,
-			cloud_noise(water_world.xz * 0.43 - vec2(0.20, 0.025) * sim_time));
-		water = mix(water, vec3(0.62, 0.68, 0.69), patch * crest_shape * wind_breaking
-			* (1.0 - smoothstep(54.0, 150.0, distance_to_eye)) * 0.43);
+		float patch = smoothstep(0.56, 0.79,
+			churn_foam(water_world.xz * 0.36 - vec2(0.18, 0.03) * sim_time, foam_detail_fade));
+		water = mix(water, vec3(0.58, 0.65, 0.67), patch * crest_shape * wind_breaking
+			* (1.0 - smoothstep(54.0, 150.0, distance_to_eye)) * 0.48);
 	}
-	// The elevated face stays distinguishable through marine haze at entry distance.
-	float event_weight = smoothstep(0.4, 9.0, event_surface.x);
-	float crest_depth = smoothstep(0.08, 0.38, length(event_surface.yz));
-	water *= 1.0 - 0.28 * event_weight * crest_depth;
-	if (tsunami_active && event_surface.x > tsunami_shape.x * 0.75) {
-		float upper = smoothstep(tsunami_shape.x * 0.78, tsunami_shape.x * 0.97, event_surface.x);
-		vec2 crest_pos = vec2(water_world.x * 0.12, water_world.z * 0.16 - water_world.y * 0.23)
-			- transport_velocity * 0.043;
-		float crest_patch = cloud_noise(crest_pos) * 0.69 + cloud_noise(crest_pos * 3.57) * 0.31;
-		float ragged = cloud_noise(crest_pos * 7.3 + vec2(cloud_noise(crest_pos * 2.0) * 2.5));
-		float whitewater = upper * smoothstep(0.48, 0.78, crest_patch * 0.74 + ragged * 0.26)
-			* smoothstep(0.025, 0.19, length(event_surface.yz)) * 0.64;
-		water = mix(water, vec3(0.60, 0.70, 0.71), whitewater);
+	// Heavy shadow along the towering wave face and underside so it looms darkly against the silver horizon break.
+	float wall_shadow = event_weight * (crest_depth * 0.44 + leading_face * 0.26);
+	water *= 1.0 - clamp(wall_shadow, 0.0, 0.62);
+	if (tsunami_active && event_surface.x > tsunami_shape.x * 0.34) {
+		float slope_mag = length(event_surface.yz);
+		float upper_lip = smoothstep(tsunami_shape.x * 0.72, tsunami_shape.x * 0.97, event_surface.x);
+		float mid_face = smoothstep(tsunami_shape.x * 0.36, tsunami_shape.x * 0.84, event_surface.x) * leading_face;
+		vec2 flow_uv = vec2(
+			dot(water_world.xz, across) * 0.19,
+			dot(water_world.xz, tsunami_direction) * 0.24 - water_world.y * 0.34
+		) - transport_velocity * 0.055;
+		float churn = churn_foam(flow_uv, foam_detail_fade);
+		float fine_lace = foam_detail_fade > 0.05
+			? churn_foam(flow_uv * 2.25 + vec2(0.0, -sim_time * 0.35), foam_detail_fade * 0.7)
+			: churn;
+		// Aerated dark-teal turbulent subsurface band directly under the breaking lip.
+		float aerated = (upper_lip * 0.72 + mid_face * 0.42)
+			* smoothstep(0.42, 0.76, churn) * smoothstep(0.03, 0.20, slope_mag);
+		water = mix(water, vec3(0.038, 0.122, 0.136) * (1.0 - storm * 0.22), aerated * 0.55);
+		// High-contrast churning whitewater along the breaking crest lip and lacy veins down the dark face.
+		float lip_foam = upper_lip * smoothstep(0.51, 0.71, churn * 0.55 + fine_lace * 0.45)
+			* smoothstep(0.025, 0.18, slope_mag);
+		float face_veins = mid_face * smoothstep(0.62, 0.80, fine_lace * 0.65 + churn * 0.35)
+			* smoothstep(0.10, 0.30, slope_mag) * 0.48;
+		float whitewater = clamp(lip_foam * 0.86 + face_veins, 0.0, 0.90);
+		vec3 foam_color = mix(vec3(0.56, 0.66, 0.68), vec3(0.76, 0.83, 0.84),
+			smoothstep(0.56, 0.84, fine_lace)) * (1.0 - storm * 0.18);
+		water = mix(water, foam_color, whitewater);
 	}
 	if (within_city && stirring > 0.004) {
 		// Direction-dependent breakup and renewal. The shared velocity is a
 		// transport estimate, so no separate raster advection accumulates state.
 		float age = sim_time - tsunami_timing.x;
 		vec2 shifted = water_world.xz - tsunami_direction * age * 1.42;
-		vec2 thread = shifted * vec2(0.40, 0.23);
-		thread.y -= water_world.y * 0.23;
-		float main_pattern = cloud_noise(thread);
-		float cross_pattern = cloud_noise(shifted * vec2(0.20, 0.49) - vec2(water_world.y * 0.14, 0.0));
+		vec2 thread = shifted * vec2(0.42, 0.25);
+		thread.y -= water_world.y * 0.26;
+		float main_pattern = churn_foam(thread, foam_detail_fade);
+		float cross_pattern = churn_foam(shifted * vec2(0.22, 0.50) - vec2(water_world.y * 0.16, 0.0), foam_detail_fade);
 		float street_pattern = mix(main_pattern, cross_pattern, district.g * 0.75);
 		float reach = clamp((water_world.z - river_profile.y) / max(river_profile.z, 1.0), 0.0, 1.0);
 		float river_x = water_world.x - river_profile.x + river_profile.w * sin(PI * reach);
-		float channel_pattern = cloud_noise(vec2(river_x * 0.54, (water_world.z - age * 2.05) * 0.18));
-		vec2 breakup_pos = shifted * 0.76 + water_world.y * vec2(0.34, -0.46);
-		float fine = cloud_noise(breakup_pos) * 0.67 + cloud_noise(breakup_pos * 2.42) * 0.33;
-		float breakup = smoothstep(0.53, 0.79, mix(street_pattern, channel_pattern, channel) * 0.64 + fine * 0.36);
-		float edge = district.r * (1.0 - smoothstep(0.84, 1.0, district.r)) * 3.0;
-		float amount = stirring * (edge * 0.38 + slope_foam * 0.31 + channel * 0.23);
-		amount *= 1.0 - smoothstep(160.0, 560.0, distance_to_eye) * 0.74;
-		water = mix(water, vec3(0.63, 0.72, 0.70), breakup * amount);
+		float channel_pattern = churn_foam(vec2(river_x * 0.50, (water_world.z - age * 2.05) * 0.20), foam_detail_fade);
+		float breakup = smoothstep(0.47, 0.71, mix(street_pattern, channel_pattern, channel));
+		// Boost boiling whitewater where the surge slams into coastal towers and building facades.
+		float building_impact = smoothstep(0.10, 0.78, district.r) * (1.0 - smoothstep(0.86, 1.0, district.r));
+		float amount = stirring * (building_impact * 0.68 + slope_foam * 0.36 + channel * 0.24);
+		amount *= 1.0 - smoothstep(180.0, 620.0, distance_to_eye) * 0.65;
+		vec3 city_foam = vec3(0.66, 0.74, 0.74) * (1.0 - storm * 0.16);
+		water = mix(water, city_foam, clamp(breakup * amount, 0.0, 0.88));
 	}
 	// A world-space patch of exterior surface foam, gated by contact and rise.
 	if (dry_room_enabled && tsunami_active && water_world.y > dry_room_heights.x - 0.24) {
 		vec2 center = (dry_room_bounds.xy + dry_room_bounds.zw) * 0.5;
 		vec2 relative = water_world.xz - center;
 		vec2 outside = max(abs(relative) - (dry_room_bounds.zw - dry_room_bounds.xy) * 0.5, vec2(0.0));
-		float near_wall = 1.0 - smoothstep(0.12, 4.1, length(outside));
+		float near_wall = 1.0 - smoothstep(0.12, 4.4, length(outside));
 		if (near_wall > 0.0) {
 			float rise = max(0.0, -dot(event_surface.yz, tsunami_direction) * tsunami_timing.z);
 			float incoming_face = smoothstep(-0.42, 0.84,
 				dot(-tsunami_direction, normalize(relative + vec2(0.001))));
 			vec2 flow_offset = tsunami_direction * sim_time * 0.62;
 			vec2 p = (relative - flow_offset) * vec2(1.78, 1.11);
-			float coarse = cloud_noise(p * 0.62);
-			float stretched = cloud_noise(p * vec2(1.5, 3.5) + vec2(coarse * 2.4));
-			float lace = smoothstep(0.45, 0.69, 0.68 * coarse + 0.40 * stretched);
+			float lace = smoothstep(0.42, 0.68, churn_foam(p * 0.95, 1.0));
 			float contact = smoothstep(dry_room_heights.x - 0.24, dry_room_heights.x + 0.19, water_world.y);
-			float force = (0.12 + smoothstep(0.3, 5.1, rise) * 0.81) * mix(0.41, 1.0, incoming_face);
-			water = mix(water, vec3(0.74, 0.78, 0.76), lace * near_wall * contact * force);
+			float force = (0.16 + smoothstep(0.3, 5.1, rise) * 0.84) * mix(0.45, 1.0, incoming_face);
+			water = mix(water, vec3(0.74, 0.80, 0.80) * (1.0 - storm * 0.14), clamp(lace * near_wall * contact * force, 0.0, 0.92));
 		}
 	}
 	if (roof_relief > 0.005) {
@@ -329,9 +368,9 @@ void fragment() {
 		float side = dot(relative, vec2(tsunami_direction.y, -tsunami_direction.x));
 		float down = dot(relative, tsunami_direction);
 		vec2 streak = vec2(side * 0.63, down * 1.25 - sim_time * 2.1);
-		float lace = smoothstep(0.44, 0.76, cloud_noise(streak) * 0.78 + 0.22 * cloud_noise(streak * 1.81));
-		water = mix(water, vec3(0.62, 0.72, 0.71), rim * lace *
-			(0.18 + smoothstep(0.0, 3.4, drive) * 0.52) * smoothstep(0.02, 1.1, roof_relief));
+		float lace = smoothstep(0.42, 0.72, churn_foam(streak * 0.92, foam_detail_fade));
+		water = mix(water, vec3(0.66, 0.74, 0.74) * (1.0 - storm * 0.15), rim * lace *
+			(0.22 + smoothstep(0.0, 3.4, drive) * 0.56) * smoothstep(0.02, 1.1, roof_relief));
 	}
 	if (vessel_center.w > 0.0) {
 		vec2 hull = vessel_space(water_world.xz);
@@ -341,17 +380,18 @@ void fragment() {
 			float spread = 1.0 - smoothstep(0.54, 2.1 + side * 5.6, edge_distance);
 			float ends = 1.0 - smoothstep(22.0, 36.0, abs(hull.y));
 			vec2 advect = vec2(hull.x * 1.21, hull.y * 0.52 - sim_time * (0.7 + side * 2.2));
-			float lace = smoothstep(0.39, 0.72, cloud_noise(advect) * 0.69 + cloud_noise(advect * 2.29) * 0.36);
-			water = mix(water, vec3(0.76, 0.83, 0.82), lace * spread * ends * (0.15 + side * 0.81));
+			float lace = smoothstep(0.39, 0.70, churn_foam(advect * 0.95, 1.0));
+			water = mix(water, vec3(0.75, 0.82, 0.82) * (1.0 - storm * 0.14), lace * spread * ends * (0.18 + side * 0.82));
 		}
 	}
-	float haze_rate = mix(0.00195, 0.00043, event_weight);
+	float haze_rate = mix(0.00175, 0.00032, event_weight);
 	float haze = 1.0 - exp(-distance_to_eye * haze_rate);
 	ALBEDO = mix(water, horizon_color(), haze);
 	if (!FRONT_FACING) {
 		float underside = pow(abs(dot(normal, direction_to_eye)), 1.5);
-		vec3 filtered_light = mix(vec3(0.012, 0.052, 0.077), vec3(0.040, 0.165, 0.195), underside);
-		ALBEDO = mix(filtered_light, vec3(0.025, 0.085, 0.112),
+		vec3 filtered_light = mix(vec3(0.006, 0.028, 0.044), vec3(0.022, 0.105, 0.128), underside)
+			* (1.0 - storm * 0.28);
+		ALBEDO = mix(filtered_light, vec3(0.014, 0.052, 0.072) * (1.0 - storm * 0.25),
 			1.0 - exp(-distance_to_eye * 0.072));
 	}
 	if (diagnostic_height || diagnostic_flow) {
