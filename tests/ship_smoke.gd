@@ -168,6 +168,36 @@ func test_moving_observer(world: Node3D, time_crest: float) -> void:
 	var stopped: Vector3 = vessel.to_local(observer.global_position)
 	check(stopped.x > 3.2 and stopped.x < 7.43 and observer.is_on_floor(),
 		"deck rail and columns keep the moving observer safely aboard")
+	# Verify multi-level tall ship walkability: enterable stern cabin, raised quarterdeck stairs, and forecastle stairs.
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	observer.global_position = vessel.to_global(Vector3(0.0, 0.94, 14.2))
+	observer.rotation.y = CoastalLayout.SHIP_YAW
+	Input.action_press("move_back")
+	await create_timer(1.25).timeout
+	Input.action_release("move_back")
+	var in_cabin: Vector3 = vessel.to_local(observer.global_position)
+	check(in_cabin.z > 17.5 and absf(in_cabin.y - 0.94) < 0.14 and observer.is_on_floor(),
+		"observer walks cleanly through open doorway into the sheltered stern cabin")
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	observer.global_position = vessel.to_global(Vector3(4.25, 0.94, 10.2))
+	observer.rotation.y = CoastalLayout.SHIP_YAW
+	Input.action_press("move_back")
+	await create_timer(2.1).timeout
+	Input.action_release("move_back")
+	var on_quarterdeck: Vector3 = vessel.to_local(observer.global_position)
+	print("Tall ship walkability: cabin=%s quarterdeck=%s" % [in_cabin, on_quarterdeck])
+	check(on_quarterdeck.z > 15.8 and on_quarterdeck.y > 3.25 and observer.is_on_floor(),
+		"observer climbs the stern stairs onto the raised quarterdeck")
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	observer.global_position = vessel.to_global(Vector3(3.15, 0.94, -17.6))
+	observer.rotation.y = CoastalLayout.SHIP_YAW
+	Input.action_press("move_forward")
+	await create_timer(1.6).timeout
+	Input.action_release("move_forward")
+	var on_forecastle: Vector3 = vessel.to_local(observer.global_position)
+	print("Tall ship forecastle=%s on_floor=%s" % [on_forecastle, observer.is_on_floor()])
+	check(on_forecastle.z < -21.2 and on_forecastle.y > 2.25 and observer.is_on_floor(),
+		"observer climbs the bow stairs onto the raised forecastle")
 	var same_time: float = state.sim_time
 	for location: int in [0, 1, 2]:
 		press_key(KEY_V)

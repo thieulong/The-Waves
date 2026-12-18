@@ -24,7 +24,7 @@ void fragment() {
 		+ breakup(moving * vec2(9.1, 4.45) + vec2(2.1)) * 0.21 + 0.42);
 	float limit = 6.58 - deck_wash * (1.7 + patches);
 	float extent = smoothstep(limit, limit + 0.52, abs(vessel_point.x));
-	float tips = 1.0 - smoothstep(9.5, 15.5, abs(along));
+	float tips = smoothstep(-18.8, -14.0, along) * (1.0 - smoothstep(11.0, 15.8, along));
 	ALBEDO = mix(vec3(0.082, 0.165, 0.175), vec3(0.76, 0.84, 0.81), foam);
 	EMISSION = ALBEDO * 0.14;
 	ROUGHNESS = mix(0.18, 0.62, foam);
