@@ -582,21 +582,24 @@ func coastal_tower(tower: Vector3, rng: RandomNumberGenerator) -> void:
 		Vector3(width * 0.54, 3.0, depth * 0.56), tone.darkened(0.16))
 	city.cube_local(origin, rot, "crown_glow", Vector3(width * 0.06, height + 0.35, -1.0 + depth * 0.39 + 0.12),
 		Vector3(width * 0.78, 0.55, 0.24), crown_col)
+	var tower_seed: int = city.building_seed_from_site(site)
 	for floor_y: int in range(10, int(height) - 2, 5):
 		var upper: bool = floor_y >= shaft
 		var facade_width: float = width * (0.76 if upper else 1.0)
 		var front_z: float = (-1.0 + depth * 0.39) if upper else (depth * 0.5)
 		var bias: float = width * 0.06 if upper else 0.0
+		var bay_idx: int = 0
 		for bay: float in [-0.33, -0.11, 0.11, 0.33]:
-			var is_lit: bool = rng.randf() < 0.42
+			var is_lit: bool = city.window_hash_f(bay_idx, floor_y, 0, tower_seed, 0) < 0.42
 			if is_lit:
-				var warm: Color = WARM_WINDOWS[int(absf(site.x + floor_y + bay * 10.0)) % WARM_WINDOWS.size()]
+				var warm: Color = city.pick_lit_window_color(bay_idx, floor_y, 0, tower_seed, true)
 				city.cube_local(origin, rot, "lit_window", Vector3(bias + facade_width * bay, floor_y, front_z + 0.09),
 					Vector3(facade_width * 0.17, 2.85, 0.18), warm)
 			else:
-				var glass: Color = Color("#3a5058").lerp(Color("#6b8188"), rng.randf())
+				var glass: Color = city.pick_unlit_window_color(bay_idx, floor_y, 0, tower_seed, Color("#3a5058"), Color("#6b8188"))
 				city.cube_local(origin, rot, "window", Vector3(bias + facade_width * bay, floor_y, front_z + 0.09),
 					Vector3(facade_width * 0.17, 2.85, 0.18), glass)
+			bay_idx += 1
 	if height > 100.0:
 		var mast: float = 11.0 if site.x < 0 else 15.0
 		var mast_x: float = width * 0.12
@@ -634,18 +637,26 @@ func distant_building(site: Vector2, height: float, rng: RandomNumberGenerator, 
 	if height > 20.0:
 		city.cube_local(origin, rot, "fixture", Vector3(-width * 0.22, height + 1.1, depth * 0.18),
 			Vector3(2.2, 1.8, 2.2), Color("#8e9288"))
+	var b_seed: int = city.building_seed_from_site(site)
 	for index: int in range(int(height / 5.5)):
 		var y: float = 3.9 + index * 5.5
 		for bay: int in [-1, 0, 1]:
-			var is_lit: bool = (index * 5 + bay * 7 + int(absf(site.x + site.y))) % 5 == 0
-			var tint: Color = WARM_WINDOWS[(index + bay + int(absf(site.x))) % WARM_WINDOWS.size()] if is_lit \
-				else tone.darkened(0.28 + 0.18 * fposmod(float(index + bay * 3) * 0.38, 1.0))
-			var grp: String = "lit_window" if is_lit else "window"
-			for side: float in [-1.0, 1.0]:
-				city.cube_local(origin, rot, grp, Vector3(bay * width * 0.28, y, side * (depth * 0.5 + 0.03)),
-					Vector3(width * 0.21, 1.85, 0.09), tint)
-				city.cube_local(origin, rot, grp, Vector3(side * (width * 0.5 + 0.03), y, bay * depth * 0.27),
-					Vector3(0.09, 1.72, depth * 0.18), tint)
+			for side_idx: int in range(2):
+				var side: float = -1.0 if side_idx == 0 else 1.0
+				var z_face: int = side_idx
+				var z_lit: bool = city.window_hash_f(bay + 1, index, z_face, b_seed, 0) < 0.24
+				var z_tint: Color = city.pick_lit_window_color(bay + 1, index, z_face, b_seed, height > 34.0) if z_lit \
+					else tone.darkened(0.28 + 0.18 * city.window_hash_f(bay + 1, index, z_face, b_seed, 4))
+				city.cube_local(origin, rot, "lit_window" if z_lit else "window",
+					Vector3(bay * width * 0.28, y, side * (depth * 0.5 + 0.03)),
+					Vector3(width * 0.21, 1.85, 0.09), z_tint)
+				var x_face: int = 2 + side_idx
+				var x_lit: bool = city.window_hash_f(bay + 1, index, x_face, b_seed, 0) < 0.24
+				var x_tint: Color = city.pick_lit_window_color(bay + 1, index, x_face, b_seed, height > 34.0) if x_lit \
+					else tone.darkened(0.28 + 0.18 * city.window_hash_f(bay + 1, index, x_face, b_seed, 4))
+				city.cube_local(origin, rot, "lit_window" if x_lit else "window",
+					Vector3(side * (width * 0.5 + 0.03), y, bay * depth * 0.27),
+					Vector3(0.09, 1.72, depth * 0.18), x_tint)
 
 
 func build_blocks() -> void:
@@ -757,25 +768,28 @@ func build_rooftop_host() -> void:
 		var center: Vector2 = site + strip.get_center()
 		city.cube("concrete", Vector3(center.x, (shaft_bottom + body_top) * 0.5, center.y),
 			Vector3(strip.size.x, body_top - shaft_bottom, strip.size.y), tone)
+	var host_seed: int = city.building_seed_from_site(site)
 	for i: int in range(10):
 		var y: float = base + 1.17 + i * 3.02
 		for side: float in [-1.0, 1.0]:
+			var face_id: int = 0 if side < 0.0 else 1
 			for bay: int in range(5):
 				var z: float = site.y + (bay - 2) * 3.39
-				var is_lit: bool = (i * 3 + bay * 5 + int(side + 2.0)) % 9 == 0
+				var is_lit: bool = city.window_hash_f(bay, i, face_id, host_seed, 0) < 0.16
 				city.cube("lit_window" if is_lit else "window", Vector3(site.x + side * 8.17, y + 0.38, z),
 					Vector3(0.09, 1.43, 1.93),
-					WARM_WINDOWS[(i + bay) % WARM_WINDOWS.size()] if is_lit else Color("#647474").lightened((i + bay) % 4 * 0.06))
+					city.pick_lit_window_color(bay, i, face_id, host_seed, false) if is_lit \
+						else city.pick_unlit_window_color(bay, i, face_id, host_seed, Color("#5a6c6c"), Color("#788888")))
 				city.cube("fixture", Vector3(site.x + side * 8.24, y - 0.34, z + 0.55),
 					Vector3(0.37, 0.33, 0.57), tone.lightened(0.13))
 			city.cube("concrete", Vector3(site.x + side * 8.24, y - 0.56, site.y),
 				Vector3(0.42, 0.17, 19.9), tone.darkened(0.16))
 		for bay: int in range(4):
 			var x: float = site.x + (bay - 1.5) * 3.33
-			var north_lit: bool = (i * 5 + bay * 3) % 10 == 0
+			var north_lit: bool = city.window_hash_f(bay, i, 2, host_seed, 0) < 0.16
 			city.cube("lit_window" if north_lit else "window", Vector3(x, y + 0.37, site.y - 9.96),
 				Vector3(1.83, 1.51, 0.09),
-				WARM_WINDOWS[(i + bay) % WARM_WINDOWS.size()] if north_lit else Color("#6b7773"))
+				city.pick_lit_window_color(bay, i, 2, host_seed, false) if north_lit else Color("#6b7773"))
 
 	# 2. Dense, gritty Kowloon tenement neighbourhood closely surrounding ROOFTOP_RESERVATION (Images 3, 4, 5)
 	# Dark damp Kowloon urban alleys between the tightly packed tong lau blocks
@@ -870,6 +884,7 @@ func kowloon_tenement(site: Vector2, width: float, depth: float, floors: int, pa
 		Vector3(depth * 0.88, 0.12, 1.45), aw_col.darkened(0.08), Basis(Vector3.RIGHT, -0.14))
 
 	# Weathered Kowloon facade bands: recessed windows, sun hoods, dense AC units & hanging laundry!
+	var tenement_seed: int = city.building_seed_from_site(site)
 	var bays_z: int = maxi(2, int(width / 2.95))
 	var bays_x: int = maxi(2, int(depth / 3.10))
 	var laundry_cols := [Color("#d45b52"), Color("#4b7aa8"), Color("#e0d6bc"), Color("#d6a84f"), Color("#689476")]
@@ -891,11 +906,12 @@ func kowloon_tenement(site: Vector2, width: float, depth: float, floors: int, pa
 
 		# X-facing walls (-X and +X)
 		for side: float in [-1.0, 1.0]:
+			var face_id: int = 0 if side < 0.0 else 1
 			var wx: float = side * (depth * 0.5 + 0.04)
 			for b: int in range(bays_z):
 				var wz: float = (float(b) - (bays_z - 1) * 0.5) * (width * 0.84 / float(bays_z))
-				var is_lit: bool = (b * 7 + f * 5 + int(absf(site.x + site.y)) + int(side + 2.0)) % 7 == 0
-				var w_col: Color = WARM_WINDOWS[(b + f + int(absf(site.x))) % WARM_WINDOWS.size()] if is_lit \
+				var is_lit: bool = city.window_hash_f(b, f, face_id, tenement_seed, 0) < 0.20
+				var w_col: Color = city.pick_lit_window_color(b, f, face_id, tenement_seed, false) if is_lit \
 					else Color("#3c4b4a").lerp(Color("#6b736c"), rng.randf() * 0.65)
 				city.cube_local(origin, rot, "lit_window" if is_lit else "window",
 					Vector3(wx, y + 1.56, wz), Vector3(0.08, win_h, 1.85), w_col)
@@ -916,11 +932,12 @@ func kowloon_tenement(site: Vector2, width: float, depth: float, floors: int, pa
 
 		# Z-facing walls (-Z and +Z)
 		for side: float in [-1.0, 1.0]:
+			var face_id: int = 2 if side < 0.0 else 3
 			var wz: float = side * (width * 0.5 + 0.04)
 			for b: int in range(bays_x):
 				var wx: float = (float(b) - (bays_x - 1) * 0.5) * (depth * 0.84 / float(bays_x))
-				var is_lit: bool = (b * 5 + f * 9 + int(absf(site.y)) + int(side + 3.0)) % 7 == 0
-				var w_col: Color = WARM_WINDOWS[(b * 2 + f) % WARM_WINDOWS.size()] if is_lit \
+				var is_lit: bool = city.window_hash_f(b, f, face_id, tenement_seed, 0) < 0.20
+				var w_col: Color = city.pick_lit_window_color(b, f, face_id, tenement_seed, false) if is_lit \
 					else Color("#3d4c4b").lerp(Color("#69706a"), rng.randf() * 0.65)
 				city.cube_local(origin, rot, "lit_window" if is_lit else "window",
 					Vector3(wx, y + 1.56, wz), Vector3(1.85, win_h, 0.08), w_col)
@@ -1061,10 +1078,11 @@ func shophouse(site: Vector2, index: int, featured: bool) -> void:
 			Vector3(0.29, 2.76, 0.43), walls.lightened(0.08))
 	city.cube("window", Vector3(site.x, base + 1.05, front + 0.06),
 		Vector3(width * 0.76, 2.04, 0.16), Color("#4f5550"))
+	var shop_seed: int = city.building_seed_from_site(site)
 	for bay: int in [-1, 0, 1]:
 		var x: float = site.x + bay * width * 0.24
-		var shop_lit: bool = featured and (index + bay) % 2 == 0
-		var shop_color: Color = WARM_WINDOWS[(index + bay + 2) % WARM_WINDOWS.size()] if shop_lit else Color("#52645d")
+		var shop_lit: bool = featured and city.window_hash_f(bay + 1, 0, 0, shop_seed, 0) < 0.62
+		var shop_color: Color = city.pick_lit_window_color(bay + 1, 0, 0, shop_seed, false) if shop_lit else Color("#52645d")
 		city.cube("lit_window" if shop_lit else "window", Vector3(x, base + 1.12, front + 0.166),
 			Vector3(width * 0.202, 1.74, 0.082), shop_color)
 		city.cube("rail", Vector3(x + width * 0.107, base + 1.13, front + 0.213),
@@ -1090,9 +1108,9 @@ func shophouse(site: Vector2, index: int, featured: bool) -> void:
 			Vector3(width + 0.16, 0.14, 0.32), walls.lightened(0.09))
 		for bay: int in [-1, 0, 1]:
 			var x: float = site.x + bay * width * 0.276
-			var win_lit: bool = (bay + row + index) % 5 == 0
+			var win_lit: bool = city.window_hash_f(bay + 1, row, 0, shop_seed, 0) < 0.24
 			city.cube("lit_window" if win_lit else "window", Vector3(x, y, front + 0.032), Vector3(0.82, 1.31, 0.10),
-				WARM_WINDOWS[(row + index) % WARM_WINDOWS.size()] if win_lit else Color("#5c7470"))
+				city.pick_lit_window_color(bay + 1, row, 0, shop_seed, false) if win_lit else Color("#5c7470"))
 			city.cube("rail", Vector3(x + 0.44, y, front + 0.092), Vector3(0.17, 1.40, 0.077),
 				walls.darkened(0.37))
 	if index % 3 != 2:
@@ -1218,13 +1236,55 @@ func update_traffic_panic_vehicle_oriented(slot: int, index: int, pos_xz: Vector
 		vehicle_brake_glows.set_instance_color(slot, Color(0.0, 0.0, 0.0))
 
 
-func finalize_traffic_panic(slot: int, effective_wet: float) -> void:
+func effective_wind_params(state: OceanState, seconds: float) -> Vector2:
+	# Safely read dynamic wind_strength & weather_mode (0=Clear, 1=Rainy, 2=Windy, 3=Severe)
+	# so tree canopies sway gently in Clear and whip dramatically in Windy / Severe storm gusts.
+	var raw_wind: float = 0.55
+	var weather_mode: int = 1
+	if state != null:
+		var wind_var: Variant = state.get("wind_strength")
+		raw_wind = float(wind_var) if wind_var != null else state.wind
+		var mode_var: Variant = state.get("weather_mode")
+		weather_mode = int(mode_var) if mode_var != null else 1
+	var mode_mult: float
+	var base_turb: float
+	var gust_amp: float
+	var gust_freq: float
+	match weather_mode:
+		0: # Clear: gentle coastal breeze
+			mode_mult = 0.45
+			base_turb = 0.14
+			gust_amp = 0.08
+			gust_freq = 0.55
+		2: # Windy: strong brisk gusts
+			mode_mult = 1.65
+			base_turb = 0.85
+			gust_amp = 0.42
+			gust_freq = 1.25
+		3: # Severe: violent storm gusts
+			mode_mult = 2.35
+			base_turb = 1.35
+			gust_amp = 0.78
+			gust_freq = 2.05
+		_: # Rainy (default): steady damp breeze
+			mode_mult = 1.0
+			base_turb = 0.36
+			gust_amp = 0.16
+			gust_freq = 0.85
+	var gust_pulse: float = (0.5 + 0.5 * sin(seconds * gust_freq + sin(seconds * 0.43))) * gust_amp
+	var effective_wind: float = clampf(raw_wind * mode_mult + gust_pulse, 0.14, 3.2)
+	var turbulence: float = clampf(base_turb + gust_pulse * 0.65, 0.10, 2.2)
+	return Vector2(effective_wind, turbulence)
+
+
+func finalize_traffic_panic(slot: int, effective_wet: float, daylight_factor: float = 0.18) -> void:
 	if vehicle_hazards != null:
 		vehicle_hazards.visible_instance_count = 4 * slot
 	if vehicle_brake_glows != null:
 		vehicle_brake_glows.visible_instance_count = slot
 	if brake_glow_material != null:
 		brake_glow_material.set_shader_parameter("wet_boost", maxf(effective_wet, 0.42))
+		brake_glow_material.set_shader_parameter("daylight_factor", daylight_factor)
 
 
 func make_seabird_mesh() -> ArrayMesh:

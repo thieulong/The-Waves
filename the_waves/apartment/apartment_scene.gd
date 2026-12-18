@@ -21,6 +21,11 @@ var render_scale_override: float
 var allow_reflections := true
 var tremor_intensity: float = 0.0
 var tremor_phase: float = 0.0
+var time_of_day: float = 18.25
+var weather_mode: int = 1
+var sky_clarity: float = 0.65
+var wind_strength: float = 0.45
+var siren_enabled: bool = true
 
 
 func _enter_tree() -> void:
@@ -93,8 +98,57 @@ func _ready() -> void:
 
 
 func set_rain(level: float) -> void:
-	ocean_state.rain = clampf(level, 0.0, 1.0)
+	var clamped: float = clampf(level, 0.0, 1.0)
+	ocean_state.rain = clamped
+	if "rain_intensity" in ocean_state:
+		ocean_state.set("rain_intensity", clamped)
+	if weather != null and weather.has_method("set_rain_intensity"):
+		weather.call("set_rain_intensity", clamped)
 	ocean_state.settings_changed.emit()
+
+
+func set_time_of_day(hours: float) -> void:
+	time_of_day = clampf(hours, 0.0, 24.0)
+	if "time_of_day" in ocean_state:
+		ocean_state.set("time_of_day", time_of_day)
+	if weather != null and weather.has_method("set_time_of_day"):
+		weather.call("set_time_of_day", time_of_day)
+
+
+func set_weather_mode(mode: int) -> void:
+	weather_mode = clampi(mode, 0, 3)
+	if "weather_mode" in ocean_state:
+		ocean_state.set("weather_mode", weather_mode)
+	if weather != null and weather.has_method("set_weather_mode"):
+		weather.call("set_weather_mode", weather_mode)
+	if soundscape != null and soundscape.has_method("set_weather_mode"):
+		soundscape.call("set_weather_mode", weather_mode)
+
+
+func set_sky_clarity(clarity_level: float) -> void:
+	sky_clarity = clampf(clarity_level, 0.0, 1.0)
+	if "sky_clarity" in ocean_state:
+		ocean_state.set("sky_clarity", sky_clarity)
+	if weather != null and weather.has_method("set_sky_clarity"):
+		weather.call("set_sky_clarity", sky_clarity)
+
+
+func set_wind_strength(strength: float) -> void:
+	wind_strength = clampf(strength, 0.0, 1.0)
+	if "wind_strength" in ocean_state:
+		ocean_state.set("wind_strength", wind_strength)
+	if weather != null and weather.has_method("set_wind_strength"):
+		weather.call("set_wind_strength", wind_strength)
+	if soundscape != null and soundscape.has_method("set_wind_strength"):
+		soundscape.call("set_wind_strength", wind_strength)
+
+
+func set_siren_enabled(enabled: bool) -> void:
+	siren_enabled = enabled
+	if "siren_enabled" in ocean_state:
+		ocean_state.set("siren_enabled", siren_enabled)
+	if soundscape != null and soundscape.has_method("set_siren_enabled"):
+		soundscape.call("set_siren_enabled", siren_enabled)
 
 
 func _input(event: InputEvent) -> void:
@@ -141,6 +195,11 @@ func carry_ship_observer(carry: Transform3D) -> void:
 
 func reset_lab() -> void:
 	ocean_state.reset()
+	set_time_of_day(time_of_day)
+	set_weather_mode(weather_mode)
+	set_sky_clarity(sky_clarity)
+	set_wind_strength(wind_strength)
+	set_siren_enabled(siren_enabled)
 	sync_controls()
 	set_quality(preferred_quality)
 	set_view(current_view)

@@ -18,7 +18,8 @@ const FPS_LIMITS := [0, 30, 45, 60, 90, 120]
 const EVENT_DELAY := [0.0, 15.0, 30.0, 60.0]
 const RENDER_SCALES := [0.0, 0.60, 0.75, 0.85, 1.0, 1.15, 1.25]
 const DEFAULTS := {"quality": 2, "resolution": 0, "fullscreen": false, "volume": 0.80,
-	"environment_volume": 0.84, "effects_volume": 0.86,
+	"environment_volume": 0.84, "effects_volume": 0.86, "siren_enabled": true,
+	"time_of_day": 18.25, "weather_mode": 1, "sky_clarity": 0.65, "wind_strength": 0.45,
 	"sensitivity": 0.0025, "rain": 0.38, "reduced_motion": false, "fov": 70.0,
 	"vsync": true, "fps_limit": 0, "render_scale": 0, "reflections": true, "event_delay": 0, "guide_seen": false}
 
@@ -360,7 +361,7 @@ func build_settings() -> void:
 	var layout: VBoxContainer = centred_column(687)
 	layout.add_child(label("Settings", 43, Color("#f5eee0")))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 460
+	scroll.custom_minimum_size.y = 480
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	layout.add_child(scroll)
@@ -368,8 +369,19 @@ func build_settings() -> void:
 	panel.add_theme_constant_override("separation", 8)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(panel)
+	panel.add_child(label("Time and weather", 21, Color("#b4cfd6")))
+	slider_option(panel, "Time of day", "time_of_day", 0.0, 24.0, 0.25)
+	var first: OptionButton = select_option(panel, "Weather", "weather_mode", ["Clear", "Rainy", "Windy", "Severe"])
+	slider_option(panel, "Sky clarity", "sky_clarity", 0.0, 1.0, 0.01)
+	slider_option(panel, "Rain intensity", "rain", 0.0, 1.0, 0.01)
+	slider_option(panel, "Wind strength", "wind_strength", 0.0, 1.0, 0.01)
+	panel.add_child(label("Sound", 21, Color("#b4cfd6")))
+	slider_option(panel, "Master volume", "volume", 0.0, 1.0, 0.01)
+	slider_option(panel, "Environment volume", "environment_volume", 0.0, 1.0, 0.01)
+	slider_option(panel, "Water and effects", "effects_volume", 0.0, 1.0, 0.01)
+	switch_option(panel, "Warning siren", "siren_enabled")
 	panel.add_child(label("Display and graphics", 21, Color("#b4cfd6")))
-	var first: OptionButton = select_option(panel, "Graphics quality", "quality", ["Low", "Medium", "High", "Ultra"])
+	select_option(panel, "Graphics quality", "quality", ["Low", "Medium", "High", "Ultra"])
 	select_option(panel, "Window resolution", "resolution", ["Current size", "1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440"])
 	switch_option(panel, "Fullscreen", "fullscreen")
 	switch_option(panel, "V-Sync", "vsync")
@@ -380,14 +392,9 @@ func build_settings() -> void:
 		panel.add_child(pacing)
 	select_option(panel, "Rendering scale", "render_scale", ["Use quality preset", "60%", "75%", "85%", "100%", "115%", "125%"])
 	switch_option(panel, "Ultra scene reflections", "reflections")
-	panel.add_child(label("Sound", 21, Color("#b4cfd6")))
-	slider_option(panel, "Master volume", "volume", 0.0, 1.0, 0.01)
-	slider_option(panel, "Environment volume", "environment_volume", 0.0, 1.0, 0.01)
-	slider_option(panel, "Water and effects", "effects_volume", 0.0, 1.0, 0.01)
 	panel.add_child(label("Observation", 21, Color("#b4cfd6")))
 	slider_option(panel, "Mouse sensitivity", "sensitivity", 0.0005, 0.008, 0.0001)
 	slider_option(panel, "Field of view", "fov", 55.0, 95.0, 1.0)
-	slider_option(panel, "Rain intensity", "rain", 0.0, 1.0, 0.01)
 	switch_option(panel, "Reduce camera and rain motion", "reduced_motion")
 	select_option(panel, "Start the wave", "event_delay", ["Manually with T", "After 15 seconds", "After 30 seconds", "After 60 seconds"])
 	var actions := HBoxContainer.new()
@@ -498,7 +505,7 @@ func slider_option(parent: VBoxContainer, title: String, key: String, low: float
 	picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(picker)
 	var readout := label(setting_text(key, picker.value), 15, Color("#afc4cc"))
-	readout.custom_minimum_size.x = 55.0
+	readout.custom_minimum_size.x = 155.0 if key == "time_of_day" else 55.0
 	readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(readout)
 	picker.value_changed.connect(func(value: float) -> void:
@@ -507,11 +514,34 @@ func slider_option(parent: VBoxContainer, title: String, key: String, low: float
 
 
 func setting_text(key: String, value: float) -> String:
+	if key == "time_of_day":
+		return format_time_of_day(value)
 	if key == "sensitivity":
 		return "%.4f" % value
 	if key == "fov":
 		return "%d°" % roundi(value)
 	return "%d%%" % roundi(value * 100.0)
+
+
+func format_time_of_day(hours: float) -> String:
+	var wrapped: float = fposmod(hours, 24.0)
+	var total_minutes: int = roundi(wrapped * 60.0) % (24 * 60)
+	var hh: int = total_minutes / 60
+	var mm: int = total_minutes % 60
+	var phase: String = "Night"
+	if wrapped >= 5.0 and wrapped < 7.0:
+		phase = "Dawn"
+	elif wrapped >= 7.0 and wrapped < 11.0:
+		phase = "Morning"
+	elif wrapped >= 11.0 and wrapped < 14.5:
+		phase = "Noon"
+	elif wrapped >= 14.5 and wrapped < 16.5:
+		phase = "Afternoon"
+	elif wrapped >= 16.5 and wrapped < 18.0:
+		phase = "Golden Hour"
+	elif wrapped >= 18.0 and wrapped < 19.75:
+		phase = "Dusk"
+	return "%02d:%02d · %s" % [hh, mm, phase]
 
 
 func switch_option(parent: VBoxContainer, title: String, key: String) -> void:
@@ -528,7 +558,12 @@ func change_setting(value: Variant, key: String) -> void:
 		"quality", "render_scale", "reflections": apply_graphics()
 		"fullscreen", "resolution": apply_window_mode()
 		"vsync", "fps_limit": apply_frame_timing()
+		"time_of_day": world.set_time_of_day(options.time_of_day)
+		"weather_mode": world.set_weather_mode(options.weather_mode)
+		"sky_clarity": world.set_sky_clarity(options.sky_clarity)
+		"wind_strength": world.set_wind_strength(options.wind_strength)
 		"rain": world.set_rain(options.rain)
+		"siren_enabled": world.set_siren_enabled(options.siren_enabled)
 		"sensitivity": world.observer.mouse_sensitivity = options.sensitivity
 		"fov": world.observer.camera.fov = options.fov
 		"reduced_motion": apply_reduced_motion()
@@ -561,6 +596,10 @@ func load_options() -> void:
 	options.environment_volume = clampf(options.environment_volume, 0.0, 1.0)
 	options.effects_volume = clampf(options.effects_volume, 0.0, 1.0)
 	options.rain = clampf(options.rain, 0.0, 1.0)
+	options.time_of_day = clampf(options.time_of_day, 0.0, 24.0)
+	options.weather_mode = clampi(options.weather_mode, 0, 3)
+	options.sky_clarity = clampf(options.sky_clarity, 0.0, 1.0)
+	options.wind_strength = clampf(options.wind_strength, 0.0, 1.0)
 	options.sensitivity = clampf(options.sensitivity, 0.0005, 0.008)
 	options.fov = clampf(options.fov, 55.0, 95.0)
 	options.fps_limit = clampi(options.fps_limit, 0, FPS_LIMITS.size() - 1)
@@ -584,7 +623,12 @@ func save_options() -> void:
 
 func apply_options(apply_display: bool) -> void:
 	apply_graphics()
+	world.set_time_of_day(options.time_of_day)
+	world.set_weather_mode(options.weather_mode)
+	world.set_sky_clarity(options.sky_clarity)
+	world.set_wind_strength(options.wind_strength)
 	world.set_rain(options.rain)
+	world.set_siren_enabled(options.siren_enabled)
 	world.observer.mouse_sensitivity = options.sensitivity
 	world.observer.camera.fov = options.fov
 	apply_reduced_motion()

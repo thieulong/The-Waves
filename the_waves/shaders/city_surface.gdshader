@@ -8,6 +8,8 @@ uniform sampler2D roughness_map : hint_default_white, filter_linear_mipmap_aniso
 uniform int finish;
 uniform float wetness = 0.0;
 uniform float simulation_time = 0.0;
+uniform float daylight_factor = 0.18;
+uniform float wind_strength = 0.55;
 varying vec3 world_point;
 varying vec3 world_normal;
 
@@ -43,12 +45,13 @@ float city_fbm(vec2 point) {
 void vertex() {
 	world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (finish == 3) {
-		float gust = sin(world_point.x * 0.31 + world_point.z * 0.17 + simulation_time * 1.12);
+		float w = max(wind_strength, 0.15);
+		float gust = sin(world_point.x * 0.31 + world_point.z * 0.17 + simulation_time * (0.95 + w * 0.65));
 		vec3 tip = VERTEX * vec3(12.0, 15.0, 12.0);
 		float lobes = sin(tip.x + cos(tip.z)) * sin(tip.y - tip.z);
 		VERTEX *= 1.0 + lobes * 0.23;
-		VERTEX.x += gust * (0.022 + VERTEX.y * 0.035);
-		VERTEX.z += gust * 0.022;
+		VERTEX.x += gust * (0.022 + VERTEX.y * 0.035) * (0.65 + w * 0.85);
+		VERTEX.z += gust * 0.022 * (0.65 + w * 0.85);
 	}
 	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
@@ -115,14 +118,16 @@ void fragment() {
 		surface_specular = mix(0.25, 0.58, max(curb_pool, tire_sheen * 0.5) * wet);
 	} else if (finish == 2) {
 		float facing = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.6);
-		vec3 stormy_sky = vec3(0.17, 0.23, 0.29);
-		color = mix(base * 0.62, stormy_sky, 0.12 + facing * 0.48);
+		float day_t = clamp(daylight_factor, 0.0, 1.0);
+		float night_weight = 1.0 - smoothstep(0.28, 0.72, day_t);
+		vec3 stormy_sky = mix(vec3(0.17, 0.23, 0.29), vec3(0.46, 0.58, 0.70), smoothstep(0.20, 0.85, day_t));
+		color = mix(base * mix(0.62, 0.84, day_t), stormy_sky, 0.12 + facing * (0.48 + 0.14 * day_t));
 		surface_roughness = 0.22;
 		METALLIC = 0.04;
-		// Richer warm tungsten/amber interior window glow against the stormy dusk exterior.
+		// Richer warm tungsten/amber interior window glow at dusk/night, dimming naturally in bright midday sun.
 		float warmth = smoothstep(0.020, 0.14, base.r - base.b);
 		vec3 warm_tint = mix(base, vec3(1.0, 0.72, 0.36), 0.35);
-		EMISSION = warm_tint * warmth * 1.18;
+		EMISSION = warm_tint * warmth * 1.18 * mix(0.04, 1.0, night_weight);
 	} else if (finish == 3) {
 		float crown = sin(world_point.x * 17.3 + sin(world_point.z * 11.0))
 			* sin(world_point.y * 20.6 + world_point.z * 17.3);
@@ -131,7 +136,8 @@ void fragment() {
 		AO = 0.65 + normal_axis.y * 0.31;
 		surface_roughness = mix(0.92, 0.58, wetness);
 	} else if (finish == 4) {
-		EMISSION = base * 0.68;
+		float night_weight = 1.0 - smoothstep(0.28, 0.72, clamp(daylight_factor, 0.0, 1.0));
+		EMISSION = base * 0.68 * mix(0.12, 1.15, night_weight);
 		surface_roughness = 0.52;
 	}
 	ALBEDO = color;
