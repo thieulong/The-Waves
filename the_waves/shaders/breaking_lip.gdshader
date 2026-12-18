@@ -6,6 +6,7 @@ render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled;
 uniform float sim_time = 0.0;
 uniform float sea_level = 0.0;
 uniform bool tsunami_active = false;
+uniform vec4 river_profile = vec4(0.0);
 uniform vec2 tsunami_direction = vec2(0.0, 1.0);
 uniform vec4 tsunami_shape;
 uniform vec4 tsunami_timing;
@@ -78,8 +79,19 @@ void vertex() {
 	float crest_y = sea_level + peak * birth;
 
 	float end_taper = 1.0 - smoothstep(lip_half_span * 0.76, lip_half_span, abs(lateral));
+	// Smoothly attenuate over the curved western river corridor and ship berth where
+	// routed_point delays the river bore behind the open-ocean / main-avenue front.
+	float corridor_mask = 1.0;
+	if (river_profile.z > 0.0) {
+		float inland = smoothstep(river_profile.y - 75.0, river_profile.y + 15.0, crest_xz.y);
+		float east_of_river = smoothstep(river_profile.x + 110.0, river_profile.x + 200.0, crest_xz.x);
+		corridor_mask *= mix(1.0, east_of_river, inland);
+	}
+	if (vessel_center.w > 0.0) {
+		corridor_mask *= smoothstep(240.0, 360.0, length(crest_xz - vessel_center.xz));
+	}
 	float curl_var = 0.74 + 0.30 * sin(lateral * 0.038 + 0.8) + 0.18 * cos(lateral * 0.092 - 1.1);
-	float scale = clamp(lip_fade * birth * end_taper, 0.0, 1.0) * curl_var;
+	float scale = clamp(lip_fade * birth * end_taper * corridor_mask, 0.0, 1.0) * curl_var;
 	lip_scale = scale;
 
 	float h_ratio = clamp(tsunami_shape.x / 40.0, 0.45, 1.25);
@@ -157,7 +169,7 @@ void fragment() {
 	// Seamless back feather into the crest and ragged frothy spray tongues along the plunging tip.
 	float back_alpha = smoothstep(0.0, 0.16, lip_v);
 	float tip_breakup = smoothstep(0.0, 0.28, (1.0 - lip_v) + (froth - 0.48) * 0.52);
-	float edge_fade = smoothstep(0.0, 0.18, lip_fade);
+	float edge_fade = smoothstep(0.0, 0.18, lip_fade) * smoothstep(0.02, 0.25, lip_scale);
 	float alpha = clamp(back_alpha * tip_breakup * edge_fade, 0.0, 1.0);
 	if (alpha < 0.04) {
 		discard;
