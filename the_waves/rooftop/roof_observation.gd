@@ -7,7 +7,14 @@ const BLEND_LIMIT := 9.2
 const DECK_SHADER := preload("res://the_waves/shaders/rooftop_concrete.gdshader")
 const FILM_SHADER := preload("res://the_waves/shaders/rooftop_film.gdshader")
 const DROPLETS := preload("res://the_waves/water/impact_droplets.gd")
-const CONCRETE := preload("res://the_waves/assets/city_surfaces/Concrete034_Color.jpg")
+const SHARED_MAT_ROOT := "res://shared_assets/materials"
+const SHARED_ROOF_ROOT := "res://shared_assets/rooftop"
+const SHARED_URBAN_ROOT := "res://shared_assets/urban"
+const CONCRETE_FALLBACK := preload("res://the_waves/assets/city_surfaces/Concrete034_Color.jpg")
+const CONCRETE_NORM_FALLBACK := preload("res://the_waves/assets/pbr/Concrete034_NormalGL.jpg")
+const CONCRETE_ROUGH_FALLBACK := preload("res://the_waves/assets/pbr/Concrete034_Roughness.jpg")
+
+var _gltf_cache: Dictionary = {}
 
 var state: OceanState
 var deck_material: ShaderMaterial
@@ -32,9 +39,20 @@ func _ready() -> void:
 	position = Vector3(site.x, DECK_Y, site.y)
 	deck_material = ShaderMaterial.new()
 	deck_material.shader = DECK_SHADER
-	deck_material.set_shader_parameter("concrete", CONCRETE)
-	deck_material.set_shader_parameter("relief_map", preload("res://the_waves/assets/pbr/Concrete034_NormalGL.jpg"))
-	deck_material.set_shader_parameter("roughness_map", preload("res://the_waves/assets/pbr/Concrete034_Roughness.jpg"))
+	deck_material.set_shader_parameter("concrete",
+		_load_tex(SHARED_MAT_ROOT + "/concrete_floor_damaged_01/concrete_floor_damaged_01_diff_2k.jpg", CONCRETE_FALLBACK))
+	deck_material.set_shader_parameter("relief_map",
+		_load_tex(SHARED_MAT_ROOT + "/concrete_floor_damaged_01/concrete_floor_damaged_01_nor_gl_2k.jpg", CONCRETE_NORM_FALLBACK))
+	deck_material.set_shader_parameter("roughness_map",
+		_load_tex(SHARED_MAT_ROOT + "/concrete_floor_damaged_01/concrete_floor_damaged_01_rough_2k.jpg", CONCRETE_ROUGH_FALLBACK))
+	deck_material.set_shader_parameter("ao_map",
+		_load_tex(SHARED_MAT_ROOT + "/concrete_floor_damaged_01/concrete_floor_damaged_01_ao_2k.jpg", CONCRETE_ROUGH_FALLBACK))
+	deck_material.set_shader_parameter("bitumen_albedo",
+		_load_tex(SHARED_MAT_ROOT + "/bitumen/bitumen_diff_2k.jpg", CONCRETE_FALLBACK))
+	deck_material.set_shader_parameter("bitumen_normal",
+		_load_tex(SHARED_MAT_ROOT + "/bitumen/bitumen_nor_gl_2k.jpg", CONCRETE_NORM_FALLBACK))
+	deck_material.set_shader_parameter("bitumen_roughness",
+		_load_tex(SHARED_MAT_ROOT + "/bitumen/bitumen_rough_2k.jpg", CONCRETE_ROUGH_FALLBACK))
 	deck_material.set_shader_parameter("footprint", HALF_SIZE)
 	deck_material.set_shader_parameter("center", site)
 	var hatch: Rect2 = CoastalLayout.ROOF_ACCESS
@@ -123,197 +141,178 @@ func build_services(render_wall: StandardMaterial3D, coping: StandardMaterial3D)
 	var metal := finish(Color("#6b7470"), 0.58, 0.45)
 	var dark := finish(Color("#39403c"), 0.70, 0.35)
 	var rust := finish(Color("#6b4430"), 0.84, 0.25)
-	var tin := finish(Color("#6d7576"), 0.56, 0.58)
-	var tin_rust := finish(Color("#6d5949"), 0.74, 0.42)
-	var weathered_door := finish(Color("#4f5753"), 0.74, 0.30)
-	var service := finish(Color("#847e70"), 0.84)
-	var copper := finish(Color("#7a5139"), 0.48, 0.65)
+	var corrugated_iron := pbr_finish(SHARED_MAT_ROOT + "/rusty_corrugated_iron/rusty_corrugated_iron",
+		Color("#8d8b86"), 0.72, 0.46, Vector3(0.45, 0.45, 0.45))
+	var weathered_door := pbr_finish(SHARED_MAT_ROOT + "/rusty_metal_sheet/rusty_metal_sheet",
+		Color("#747b78"), 0.76, 0.38, Vector3(0.75, 0.75, 0.75))
 	var caution := finish(Color("#9e7a34"), 0.78)
 	var amber_glass := finish(Color("#f2b666"), 0.28)
 	amber_glass.emission_enabled = true
 	amber_glass.emission = Color("#ffaa48")
-	amber_glass.emission_energy_multiplier = 2.4
+	amber_glass.emission_energy_multiplier = 2.6
 
-	# Stairwell bulkhead structure with weathered roof access door & amber bulkhead light.
+	# Stairwell bulkhead structure with PBR rusty metal access door & CC0 caged sconce light.
 	box(Vector3(4.8, 1.28, 5.35), Vector3(4.48, 2.56, 5.02), render_wall, true)
 	box(Vector3(4.8, 2.59, 5.35), Vector3(4.84, 0.16, 5.36), coping)
 	box(Vector3(4.8, 1.06, 2.81), Vector3(1.05, 2.12, 0.065), weathered_door)
-	# Door frame jambs, header lintel, drip hood, kickplate, vent louver, panic bar & placard.
 	box(Vector3(4.8, 2.14, 2.79), Vector3(1.18, 0.075, 0.11), dark)
-	box(Vector3(4.8, 2.21, 2.71), Vector3(1.24, 0.036, 0.22), metal)
+	box(Vector3(4.8, 2.21, 2.71), Vector3(1.24, 0.036, 0.22), weathered_door)
 	for jamb_x: float in [4.24, 5.36]:
 		box(Vector3(jamb_x, 1.06, 2.79), Vector3(0.072, 2.14, 0.11), dark)
-	box(Vector3(4.8, 0.16, 2.77), Vector3(0.98, 0.26, 0.016), metal)
-	box(Vector3(4.8, 1.62, 2.77), Vector3(0.56, 0.34, 0.020), dark)
-	for vent_i: int in range(5):
-		box(Vector3(4.8, 1.50 + vent_i * 0.058, 2.758), Vector3(0.50, 0.018, 0.016), metal)
+	box(Vector3(4.8, 0.16, 2.77), Vector3(0.98, 0.26, 0.016), weathered_door)
 	box(Vector3(4.82, 1.05, 2.742), Vector3(0.72, 0.042, 0.058), metal)
 	box(Vector3(5.16, 1.05, 2.762), Vector3(0.085, 0.11, 0.045), dark)
 	box(Vector3(4.8, 1.32, 2.772), Vector3(0.28, 0.095, 0.010), caution)
 
-	# Corrugated tin stairwell shed roof overhang with rusted angle-iron rafters and downspout.
+	# Stairwell shed roof overhang using 2K CC0 rusty_corrugated_iron PBR + CC0 modular_metal_gutter.
 	var roof_tilt := Vector3(deg_to_rad(-6.5), 0.0, deg_to_rad(-3.5))
-	var shed_center := Vector3(4.82, 2.88, 5.15)
-	# Rusted steel support posts on top of the bulkhead coping.
 	for sx: float in [2.68, 4.82, 6.94]:
 		box(Vector3(sx, 2.79, 2.86), Vector3(0.07, 0.42, 0.07), rust)
 		box(Vector3(sx, 2.66, 7.62), Vector3(0.07, 0.18, 0.07), rust)
-	# Longitudinal purlins under the corrugated sheets.
-	for pz: float in [2.62, 4.28, 5.96, 7.62]:
-		var py: float = 2.94 - (pz - 2.62) * 0.068
-		box_rotated(Vector3(4.82, py, pz), Vector3(4.86, 0.055, 0.065), Vector3(0.0, 0.0, deg_to_rad(-3.5)), rust)
-	# Diagonal knee braces supporting the front rain overhang over the bulkhead door.
 	for bx: float in [2.75, 6.86]:
 		pipe_between(Vector3(bx, 2.38, 2.84), Vector3(bx, 2.92, 2.28), 0.022, rust)
-	# Ribbed corrugated tin sheets spanning the stairwell shed roof.
-	var sheet_count: int = 16
-	for s_i: int in range(sheet_count):
-		var sx: float = lerpf(2.42, 7.22, float(s_i) / float(sheet_count - 1))
-		var sy: float = shed_center.y + (4.82 - sx) * 0.061
-		var sheet_mat: StandardMaterial3D = tin_rust if (s_i % 5 == 1 or s_i == 0 or s_i == 13) else tin
-		box_rotated(Vector3(sx, sy, 5.05), Vector3(0.32, 0.028, 5.65), roof_tilt, sheet_mat)
-		# Raised corrugation rib along each panel seam.
-		box_rotated(Vector3(sx + 0.15, sy + 0.020, 5.05), Vector3(0.045, 0.026, 5.64), roof_tilt, rust if s_i % 3 == 0 else metal)
-	# Front eave fascia & rain gutter with galvanized downspout on bulkhead west face.
-	box_rotated(Vector3(4.82, 2.58, 7.88), Vector3(4.92, 0.09, 0.10), Vector3(0.0, 0.0, deg_to_rad(-3.5)), rust)
-	pipe_between(Vector3(2.48, 2.66, 7.82), Vector3(2.48, 0.12, 7.82), 0.038, metal)
-	pipe_between(Vector3(2.48, 0.12, 7.82), Vector3(2.26, 0.06, 7.82), 0.036, metal)
-	# Weathered electrical breaker cabinet on the bulkhead west wall.
-	box(Vector3(2.50, 1.48, 4.35), Vector3(0.18, 0.56, 0.42), metal)
-	box(Vector3(2.40, 1.50, 4.35), Vector3(0.03, 0.46, 0.34), rust)
-	pipe_between(Vector3(2.50, 1.76, 4.24), Vector3(2.50, 2.62, 4.24), 0.018, dark)
-	pipe_between(Vector3(2.50, 1.76, 4.46), Vector3(2.50, 2.62, 4.46), 0.015, copper)
+	box_rotated(Vector3(4.82, 2.88, 5.05), Vector3(4.92, 0.048, 5.65), roof_tilt, corrugated_iron)
+	# Verified CC0 modular metal rain gutter along south eave + downspout on west corner.
+	for gx: float in [3.28, 4.80, 6.32]:
+		place_rooftop_gltf("ShedGutter", SHARED_ROOF_ROOT, "modular_metal_gutter",
+			Vector3(gx, 2.54, 7.86), 0.0, Vector3(1.02, 1.0, 0.85), NAN,
+			["modular_metal_gutter"], true, true)
+	place_rooftop_gltf("ShedGutterOutlet", SHARED_ROOF_ROOT, "modular_metal_gutter",
+		Vector3(2.50, 2.42, 7.82), 0.0, Vector3.ONE, NAN,
+		["modular_metal_gutter_outlet"], true, true)
+	place_rooftop_gltf("ShedDownspoutUpper", SHARED_ROOF_ROOT, "modular_metal_gutter",
+		Vector3(2.48, 1.68, 7.82), 0.0, Vector3(1.0, 1.35, 1.0), NAN,
+		["modular_metal_gutter_section"], true, true)
+	place_rooftop_gltf("ShedDownspoutLower", SHARED_ROOF_ROOT, "modular_metal_gutter",
+		Vector3(2.48, 0.45, 7.82), 0.0, Vector3(1.0, 1.15, 1.0), 0.0,
+		["modular_metal_gutter_section"], true, true)
 
-	# Dim warm amber marine bulkhead light beside the door and facing the stair/ladder shaft.
+	# Verified CC0 industrial caged sconce with warm amber glow beside the access door.
 	var lamp_pos := Vector3(3.92, 2.06, 2.78)
-	box(lamp_pos + Vector3(0.0, 0.0, 0.03), Vector3(0.18, 0.28, 0.055), dark)
-	box(lamp_pos + Vector3(0.0, 0.0, -0.025), Vector3(0.115, 0.195, 0.085), amber_glass)
-	for bar_y: float in [-0.075, 0.0, 0.075]:
-		box(lamp_pos + Vector3(0.0, bar_y, -0.068), Vector3(0.15, 0.014, 0.016), dark)
-	for bar_x: float in [-0.065, 0.065]:
-		box(lamp_pos + Vector3(bar_x, 0.0, -0.068), Vector3(0.014, 0.23, 0.016), dark)
-	pipe_between(Vector3(3.92, 2.20, 2.81), Vector3(3.92, 2.52, 2.81), 0.016, metal)
+	var sconce_info: Dictionary = place_rooftop_gltf("BulkheadSconce", SHARED_ROOF_ROOT, "industrial_caged_sconce",
+		lamp_pos + Vector3(0.0, 0.0, -0.06), PI, Vector3.ONE * 1.15, NAN,
+		["industrial_caged_sconce_a"], true, true)
+	if not sconce_info.get("placed", false):
+		box(lamp_pos + Vector3(0.0, 0.0, 0.03), Vector3(0.18, 0.28, 0.055), dark)
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.048
+	bulb.height = 0.096
+	bulb.material = amber_glass
+	var bulb_node := MeshInstance3D.new()
+	bulb_node.name = "BulkheadSconceGlow"
+	bulb_node.mesh = bulb
+	bulb_node.position = lamp_pos + Vector3(0.0, -0.04, -0.10)
+	bulb_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bulb_node)
 	var bulkhead_light := OmniLight3D.new()
 	bulkhead_light.name = "BulkheadLight"
 	bulkhead_light.position = lamp_pos + Vector3(0.0, -0.04, -0.22)
 	bulkhead_light.light_color = Color("#ffad56")
-	bulkhead_light.light_energy = 0.95
-	bulkhead_light.omni_range = 7.2
-	bulkhead_light.omni_attenuation = 1.42
+	bulkhead_light.light_energy = 1.02
+	bulkhead_light.omni_range = 7.4
+	bulkhead_light.omni_attenuation = 1.40
 	add_child(bulkhead_light)
 
-	box(Vector3(6.14, 2.55, 3.08), Vector3(0.24, 1.10, 0.23), dark)
-	box(Vector3(6.14, 3.13, 3.16), Vector3(0.23, 0.23, 0.53), metal)
+	# Verified CC0 exterior aircon units replacing boxy procedural AC chillers along West service pad.
+	box(Vector3(-6.35, 0.012, 5.30), Vector3(1.56, 0.024, 5.10), rust)
+	var ac_zs := [3.40, 5.45, 7.18]
+	for ac_i: int in range(ac_zs.size()):
+		var ac_z: float = ac_zs[ac_i]
+		var ac_variant: String = "exterior_aircon_unit_rusted" if (ac_i % 2 == 0) else "exterior_aircon_unit"
+		place_rooftop_gltf("ExteriorAircon_%d" % ac_i, SHARED_ROOF_ROOT, "exterior_aircon_unit",
+			Vector3(-6.40, 0.03, ac_z), PI * 0.5, Vector3.ONE * 1.28, 0.024,
+			[ac_variant], true, true)
+		box(Vector3(-6.40, 0.55, ac_z), Vector3(0.80, 1.10, 1.12), null, true)
+	# Verified CC0 modular industrial pipes running along the AC manifold & bulkhead west wall.
+	place_rooftop_gltf("ACPipesNorth", SHARED_ROOF_ROOT, "modular_industrial_pipes_01",
+		Vector3(-7.22, 0.0, 3.85), PI * 0.5, Vector3.ONE * 0.85, 0.0,
+		["modular_industrial_pipes_01_pipe02"], true, true)
+	place_rooftop_gltf("ACPipesSouth", SHARED_ROOF_ROOT, "modular_industrial_pipes_01",
+		Vector3(-7.22, 0.0, 6.25), PI * 0.5, Vector3.ONE * 0.85, 0.0,
+		["modular_industrial_pipes_01_pipe03"], true, true)
+	place_rooftop_gltf("BulkheadPipes", SHARED_ROOF_ROOT, "modular_industrial_pipes_01",
+		Vector3(2.44, 0.0, 4.60), -PI * 0.5, Vector3.ONE * 0.85, 0.0,
+		["modular_industrial_pipes_01_pipe02", "modular_industrial_pipes_01_pipe05"], true, true)
 
-	# Detailed AC chiller units on vibration rails with fan shrouds, blades, louvers, drip pan & copper pipes.
-	box(Vector3(-6.22, 0.012, 5.30), Vector3(1.56, 0.024, 5.10), rust)
-	for z: float in [3.4, 5.65, 7.13]:
-		# Steel mounting rails.
-		for rail_z: float in [-0.42, 0.42]:
-			box(Vector3(-6.22, 0.045, z + rail_z), Vector3(1.36, 0.09, 0.09), dark)
-		box(Vector3(-6.22, 0.43, z), Vector3(1.24, 0.69, 1.0), service, true)
-		box(Vector3(-6.22, 0.79, z), Vector3(1.28, 0.036, 1.04), metal)
-		box(Vector3(-5.59, 0.46, z), Vector3(0.05, 0.48, 0.71), dark)
-		for i: int in range(8):
-			box(Vector3(-5.55, 0.25 + i * 0.060, z), Vector3(0.032, 0.017, 0.69), metal)
-		# Top circular fan shroud, recessed dark well, cross-guard & angled blades.
-		cylinder_at(Vector3(-6.22, 0.85, z), 0.38, 0.40, 0.11, metal)
-		cylinder_at(Vector3(-6.22, 0.855, z), 0.33, 0.33, 0.095, dark)
-		box(Vector3(-6.22, 0.86, z), Vector3(0.58, 0.016, 0.085), metal)
-		box(Vector3(-6.22, 0.86, z), Vector3(0.085, 0.016, 0.58), metal)
-		box(Vector3(-6.22, 0.905, z), Vector3(0.76, 0.016, 0.022), dark)
-		box(Vector3(-6.22, 0.905, z), Vector3(0.022, 0.016, 0.76), dark)
-		# Insulated refrigerant lines & exposed oxidized copper loops connecting to manifold trunk.
-		pipe_between(Vector3(-6.84, 0.28, z - 0.24), Vector3(-7.29, 0.28, z - 0.24), 0.034, dark)
-		pipe_between(Vector3(-6.84, 0.20, z - 0.14), Vector3(-7.29, 0.20, z - 0.14), 0.022, copper)
-		pipe_between(Vector3(-6.84, 0.42, z + 0.22), Vector3(-7.32, 0.42, z + 0.22), 0.018, copper)
-	# Refrigerant manifold trunk, support brackets, copper riser to parapet, and electrical disconnect box.
-	box(Vector3(-7.29, 0.22, 5.15), Vector3(0.16, 0.18, 6.20), metal)
-	pipe_between(Vector3(-7.29, 0.34, 2.15), Vector3(-7.29, 0.34, 8.20), 0.026, copper)
-	pipe_between(Vector3(-7.36, 0.42, 2.45), Vector3(-7.36, 0.42, 7.65), 0.020, copper)
-	pipe_between(Vector3(-7.29, 0.34, 2.15), Vector3(-7.82, 0.72, 2.15), 0.022, copper)
-	box(Vector3(-6.22, 0.52, 2.86), Vector3(0.28, 0.34, 0.11), metal)
-	box(Vector3(-6.14, 0.52, 2.80), Vector3(0.05, 0.14, 0.04), dark)
-
-	# North-East mechanical exhaust shaft with weathered louver & galvanized duct elbow.
+	# North-East mechanical exhaust shaft upgraded with CC0 rectangular & circular galvanized airducts.
 	box(Vector3(5.55, 0.48, -4.55), Vector3(1.20, 0.92, 1.08), render_wall, true)
-	box(Vector3(5.55, 0.98, -4.55), Vector3(1.3, 0.13, 1.16), metal)
-	for i: int in range(4):
-		box(Vector3(5.55, 0.33 + 0.123 * i, -5.10), Vector3(0.75, 0.055, 0.04), dark)
-	cylinder_at(Vector3(5.55, 1.32, -4.45), 0.24, 0.26, 0.58, tin)
-	box(Vector3(5.55, 1.66, -4.60), Vector3(0.58, 0.24, 0.68), tin_rust)
-	box(Vector3(5.55, 1.64, -4.95), Vector3(0.50, 0.18, 0.03), dark)
+	box(Vector3(5.55, 0.96, -4.55), Vector3(1.28, 0.10, 1.14), coping)
+	place_rooftop_gltf("RectDuctMain", SHARED_ROOF_ROOT, "modular_airduct_rectangular_01",
+		Vector3(5.55, 1.02, -4.55), 0.0, Vector3.ONE * 1.05, 1.01,
+		["modular_airduct_rectangular_01_double_01"], true, true)
+	place_rooftop_gltf("RectDuctBend", SHARED_ROOF_ROOT, "modular_airduct_rectangular_01",
+		Vector3(5.55, 1.02, -3.55), PI * 0.5, Vector3.ONE * 1.05, 1.01,
+		["modular_airduct_rectangular_01_corner_01"], true, true)
+	place_rooftop_gltf("CircDuctRun", SHARED_ROOF_ROOT, "modular_airduct_circular_01",
+		Vector3(6.25, 0.0, -5.65), 0.0, Vector3.ONE * 1.10, 0.0,
+		["modular_airduct_circular_triple"], true, true)
+	place_rooftop_gltf("CircDuctFan", SHARED_ROOF_ROOT, "modular_airduct_circular_01",
+		Vector3(5.55, 1.02, -5.25), 0.0, Vector3.ONE * 1.15, 1.01,
+		["modular_airduct_circular_fan"], true, true)
+	place_rooftop_gltf("BulkheadRoofDuct", SHARED_ROOF_ROOT, "modular_airduct_rectangular_01",
+		Vector3(5.90, 2.70, 3.30), PI * 0.5, Vector3.ONE * 0.95, 2.67,
+		["modular_airduct_rectangular_01_single_01"], true, true)
 
 
 func build_kowloon_fence() -> void:
-	# Rusted chain-link / wire-mesh parapet fence sections framing the Kowloon rooftop perimeter
-	# while keeping the central ocean-facing north sightline unobstructed.
-	var rust_post := finish(Color("#5b4132"), 0.82, 0.38)
-	var wire_shader := Shader.new()
-	wire_shader.code = """
-shader_type spatial;
-render_mode cull_disabled, shadows_disabled, depth_prepass_alpha;
-
-uniform vec2 repeat_scale = vec2(14.0, 6.0);
-
-float h1(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-void fragment() {
-	vec2 uv = UV * repeat_scale;
-	vec2 diag = vec2(uv.x + uv.y, uv.x - uv.y);
-	vec2 g = abs(fract(diag) - 0.5);
-	float wire = 1.0 - smoothstep(0.055, 0.115, min(g.x, g.y));
-	if (wire < 0.25) {
-		discard;
-	}
-	float rust_var = h1(floor(uv * 0.45));
-	ALBEDO = mix(vec3(0.24, 0.23, 0.21), vec3(0.36, 0.21, 0.14), rust_var * 0.72);
-	ROUGHNESS = 0.80;
-	METALLIC = 0.42;
-	ALPHA = wire * 0.92;
-}
-"""
-	# West parapet fence: z = -9.65 to 1.85 (4 bays).
-	var west_posts := [-9.65, -6.78, -3.90, -1.02, 1.85]
-	_build_fence_run(west_posts, true, -HALF_SIZE.x + 0.18, rust_post, wire_shader)
-	# East parapet fence: z = -9.65 to 1.85 (4 bays).
-	var east_posts := [-9.65, -6.78, -3.90, -1.02, 1.85]
-	_build_fence_run(east_posts, true, HALF_SIZE.x - 0.18, rust_post, wire_shader)
-	# Short corner wings along North parapet (leaving x in [-4.5, 4.5] clear for ocean viewing).
-	_build_fence_run([-7.95, -4.65], false, -HALF_SIZE.y + 0.18, rust_post, wire_shader)
-	_build_fence_run([4.65, 7.95], false, -HALF_SIZE.y + 0.18, rust_post, wire_shader)
+	# Verified CC0 modular_chainlink_fence along perimeter parapets ONLY, keeping the central
+	# ocean-facing north sightline (x in [-4.5, 4.5]) and central access ladder completely open!
+	# Convert BLEND wire material to ALPHA_SCISSOR for crisp see-through wire & high Forward+ FPS.
+	# West parapet: z in [-9.65, 1.85] (6 double bays along Z).
+	for i: int in range(6):
+		var z_mid: float = lerpf(-8.70, 0.90, float(i) / 5.0)
+		var f: Dictionary = place_rooftop_gltf("WestFence_%d" % i, SHARED_URBAN_ROOT, "modular_chainlink_fence",
+			Vector3(-HALF_SIZE.x + 0.18, 1.04, z_mid), PI * 0.5, Vector3(1.01, 0.58, 1.0), 1.04,
+			["modular_chainlink_fence_double"], true, true)
+		_tune_chainlink_alpha(f)
+	for pz: float in [-9.65, -7.75, -5.85, -3.95, -2.05, -0.15, 1.85]:
+		place_rooftop_gltf("WestFencePost", SHARED_URBAN_ROOT, "modular_chainlink_fence",
+			Vector3(-HALF_SIZE.x + 0.18, 1.04, pz), 0.0, Vector3(0.75, 0.58, 0.75), 1.04,
+			["modular_chainlink_fence_post"], true, true)
+	# East parapet: z in [-9.65, 1.85] (6 double bays along Z).
+	for i: int in range(6):
+		var z_mid: float = lerpf(-8.70, 0.90, float(i) / 5.0)
+		var f: Dictionary = place_rooftop_gltf("EastFence_%d" % i, SHARED_URBAN_ROOT, "modular_chainlink_fence",
+			Vector3(HALF_SIZE.x - 0.18, 1.04, z_mid), -PI * 0.5, Vector3(1.01, 0.58, 1.0), 1.04,
+			["modular_chainlink_fence_double"], true, true)
+		_tune_chainlink_alpha(f)
+	for pz: float in [-9.65, -7.75, -5.85, -3.95, -2.05, -0.15, 1.85]:
+		place_rooftop_gltf("EastFencePost", SHARED_URBAN_ROOT, "modular_chainlink_fence",
+			Vector3(HALF_SIZE.x - 0.18, 1.04, pz), 0.0, Vector3(0.75, 0.58, 0.75), 1.04,
+			["modular_chainlink_fence_post"], true, true)
+	# Short corner wings along North parapet (x in [-4.5, +4.5] stays completely open for ocean view).
+	for nx: float in [-7.00, -5.25, 5.25, 7.00]:
+		var f: Dictionary = place_rooftop_gltf("NorthWingFence", SHARED_URBAN_ROOT, "modular_chainlink_fence",
+			Vector3(nx, 1.04, -HALF_SIZE.y + 0.18), 0.0, Vector3(0.92, 0.58, 1.0), 1.04,
+			["modular_chainlink_fence_double"], true, true)
+		_tune_chainlink_alpha(f)
+	for px: float in [-7.95, -4.40, 4.40, 7.95]:
+		place_rooftop_gltf("NorthWingPost", SHARED_URBAN_ROOT, "modular_chainlink_fence",
+			Vector3(px, 1.04, -HALF_SIZE.y + 0.18), 0.0, Vector3(0.75, 0.58, 0.75), 1.04,
+			["modular_chainlink_fence_post"], true, true)
 
 
-func _build_fence_run(stops: Array, along_z: bool, fixed_coord: float, post_mat: Material, wire_shader: Shader) -> void:
-	var base_y: float = 1.04
-	var fence_h: float = 1.32
-	for s_i: int in range(stops.size()):
-		var c: float = float(stops[s_i])
-		var pos := Vector3(fixed_coord, base_y + fence_h * 0.5, c) if along_z else Vector3(c, base_y + fence_h * 0.5, fixed_coord)
-		cylinder_at(pos, 0.024, 0.026, fence_h, post_mat)
-		if s_i + 1 < stops.size():
-			var c_next: float = float(stops[s_i + 1])
-			var span: float = absf(c_next - c)
-			var mid: float = (c + c_next) * 0.5
-			var a_top := Vector3(fixed_coord, base_y + fence_h - 0.04, c) if along_z else Vector3(c, base_y + fence_h - 0.04, fixed_coord)
-			var b_top := Vector3(fixed_coord, base_y + fence_h - 0.04, c_next) if along_z else Vector3(c_next, base_y + fence_h - 0.04, fixed_coord)
-			pipe_between(a_top, b_top, 0.017, post_mat)
-			pipe_between(a_top - Vector3(0.0, 0.62, 0.0), b_top - Vector3(0.0, 0.62, 0.0), 0.013, post_mat)
-			var mesh := QuadMesh.new()
-			mesh.size = Vector2(span, fence_h - 0.08)
-			var mat := ShaderMaterial.new()
-			mat.shader = wire_shader
-			mat.set_shader_parameter("repeat_scale", Vector2(span * 5.2, fence_h * 5.0))
-			var panel := MeshInstance3D.new()
-			panel.mesh = mesh
-			panel.material_override = mat
-			panel.position = Vector3(fixed_coord, base_y + fence_h * 0.5, mid) if along_z else Vector3(mid, base_y + fence_h * 0.5, fixed_coord)
-			if along_z:
-				panel.rotation.y = PI * 0.5
-			panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(panel)
+func _tune_chainlink_alpha(info: Dictionary) -> void:
+	if not info.get("placed", false):
+		return
+	var stack: Array[Node] = [info["node"]]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur
+			if mi.mesh != null:
+				for surf_i: int in range(mi.mesh.get_surface_count()):
+					var mat: Material = mi.get_active_material(surf_i)
+					if mat is StandardMaterial3D and (mat as StandardMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+						var dup: StandardMaterial3D = (mat as StandardMaterial3D).duplicate()
+						dup.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+						dup.alpha_scissor_threshold = 0.42
+						dup.cull_mode = BaseMaterial3D.CULL_DISABLED
+						dup.albedo_color = Color("#9aa2a0")
+						dup.roughness = 0.78
+						mi.set_surface_override_material(surf_i, dup)
+		for ch: Node in cur.get_children():
+			stack.append(ch)
 
 
 func build_water_tank() -> void:
@@ -459,34 +458,51 @@ func _build_sagging_cable(a: Vector3, b: Vector3, sag: float, mat: Material) -> 
 
 
 func build_kowloon_clutter() -> void:
-	# Weathered Kowloon rooftop crates, spare tin sheets, coiled cables, and pipes tucked along edges.
-	var crate_blue := finish(Color("#2d526e"), 0.78)
-	var crate_red := finish(Color("#73342c"), 0.80)
-	var crate_wood := finish(Color("#695843"), 0.88)
-	var tin_spare := finish(Color("#666e6f"), 0.62, 0.52)
-	var dark_rubber := finish(Color("#272b2d"), 0.74)
-	var concrete_block := finish(Color("#6b6a64"), 0.94)
+	# Verified CC0 rooftop props tucked cleanly along perimeter zones (central deck, ocean sightline & ladder open).
+	# East parapet stacked market crates & plastic monobloc chair.
+	place_rooftop_gltf("WoodenCrateEast", SHARED_ROOF_ROOT, "wooden_crate_01",
+		Vector3(6.85, 0.0, -1.65), 0.14, Vector3.ONE * 1.15, 0.0)
+	box(Vector3(6.85, 0.20, -1.65), Vector3(1.05, 0.40, 0.58), null, true)
+	place_rooftop_gltf("PlasticCrateEastA", SHARED_ROOF_ROOT, "plastic_crate_01",
+		Vector3(6.82, 0.40, -1.70), 0.22, Vector3.ONE * 1.18, 0.40)
+	place_rooftop_gltf("PlasticCrateEastB", SHARED_ROOF_ROOT, "plastic_crate_03",
+		Vector3(6.92, 0.0, -0.95), -0.18, Vector3.ONE * 1.15, 0.0)
+	place_rooftop_gltf("MonoblocChair", SHARED_ROOF_ROOT, "plastic_monobloc_chair_01",
+		Vector3(6.35, 0.0, 1.55), -2.15, Vector3.ONE * 1.0, 0.0)
+	place_rooftop_gltf("EastBarrel", SHARED_ROOF_ROOT, "Barrel_02",
+		Vector3(7.10, 0.0, 0.55), 0.40, Vector3.ONE * 1.05, 0.0)
 
-	# Stacked market crates & wooden pallet near East parapet (well clear of central deck & ladder).
-	box(Vector3(6.85, 0.06, -1.65), Vector3(1.12, 0.12, 1.05), crate_wood, true)
-	box_rotated(Vector3(6.88, 0.30, -1.78), Vector3(0.54, 0.36, 0.42), Vector3(0.0, 0.14, 0.0), crate_blue)
-	box_rotated(Vector3(6.82, 0.65, -1.75), Vector3(0.52, 0.34, 0.40), Vector3(0.0, -0.08, 0.0), crate_red)
-	box_rotated(Vector3(6.92, 0.28, -1.28), Vector3(0.48, 0.32, 0.38), Vector3(0.0, 0.26, 0.0), crate_blue)
+	# Stairwell bulkhead west wall & doorway utility props (well clear of LadderGuard at x=0.15, z=2.40).
+	place_rooftop_gltf("FireExtinguisher", SHARED_ROOF_ROOT, "korean_fire_extinguisher_01",
+		Vector3(3.72, 0.0, 2.60), -0.35, Vector3.ONE * 1.05, 0.0)
+	place_rooftop_gltf("WallGardenHose", SHARED_ROOF_ROOT, "garden_hose_wall_mounted_01",
+		Vector3(2.50, 1.15, 3.68), -PI * 0.5, Vector3.ONE * 1.05, NAN)
+	# Note: steel_frame_shelves_01 native mesh is 10x scale, so 0.10 gives exact 1.10 x 2.14 x 0.50 m rack.
+	place_rooftop_gltf("SteelShelves", SHARED_ROOF_ROOT, "steel_frame_shelves_01",
+		Vector3(2.26, 0.0, 6.25), -PI * 0.5, Vector3.ONE * 0.10, 0.0)
+	box(Vector3(2.26, 1.05, 6.25), Vector3(0.56, 2.10, 1.15), null, true)
+	place_rooftop_gltf("StandingFloodLight", SHARED_ROOF_ROOT, "flood_lights",
+		Vector3(2.15, 0.0, 4.95), -2.35, Vector3.ONE * 1.0, 0.0,
+		["flood_lights_standing_double_c_*"], true, true)
 
-	# Spare corrugated tin sheets & weathered crate tucked south of the bulkhead/HVAC zone.
-	box_rotated(Vector3(-5.05, 0.52, 8.25), Vector3(0.04, 1.05, 1.48), Vector3(0.0, 0.12, deg_to_rad(14.0)), tin_spare)
-	box_rotated(Vector3(-4.92, 0.49, 8.32), Vector3(0.04, 0.98, 1.42), Vector3(0.0, 0.05, deg_to_rad(17.0)), crate_wood)
+	# South-West backup power & fuel zone beside AC condensers.
+	place_rooftop_gltf("PortableGenerator", SHARED_ROOF_ROOT, "portable_generator",
+		Vector3(-4.45, 0.0, 7.55), -0.38, Vector3.ONE * 1.12, 0.0)
+	box(Vector3(-4.45, 0.34, 7.55), Vector3(0.95, 0.68, 0.68), null, true)
+	place_rooftop_gltf("PropaneTank", SHARED_ROOF_ROOT, "propane_tank",
+		Vector3(-3.55, 0.0, 7.82), 0.55, Vector3.ONE * 1.05, 0.0)
+	place_rooftop_gltf("MetalJerrycan", SHARED_ROOF_ROOT, "metal_jerrycan",
+		Vector3(-5.15, 0.0, 8.05), 0.85, Vector3.ONE * 1.08, 0.0)
+	place_rooftop_gltf("WoodenCrateSW", SHARED_ROOF_ROOT, "wooden_crate_01",
+		Vector3(-6.10, 0.0, 8.45), 0.08, Vector3.ONE * 1.10, 0.0)
 
-	# Coiled hose/cable & bucket beside the water tank stand (West edge).
-	cylinder_at(Vector3(-5.18, 0.07, -3.15), 0.26, 0.28, 0.12, dark_rubber)
-	cylinder_at(Vector3(-5.18, 0.08, -3.15), 0.14, 0.14, 0.13, concrete_block)
-	cylinder_at(Vector3(-5.35, 0.19, -5.55), 0.17, 0.14, 0.36, crate_blue)
-
-	# Spare conduit pipes & cinderblocks stacked neatly along the West parapet.
-	for b_i: int in range(3):
-		box(Vector3(-7.42, 0.10, -1.35 + b_i * 0.46), Vector3(0.38, 0.20, 0.20), concrete_block)
-	pipe_between(Vector3(-7.45, 0.23, -1.85), Vector3(-7.45, 0.23, 0.45), 0.028, tin_spare)
-	pipe_between(Vector3(-7.36, 0.23, -1.75), Vector3(-7.36, 0.23, 0.25), 0.024, tin_spare)
+	# North-West drums & spare utility crate beside water tank stand.
+	place_rooftop_gltf("WestBarrelA", SHARED_ROOF_ROOT, "Barrel_01",
+		Vector3(-6.75, 0.0, -6.35), 0.72, Vector3.ONE * 1.02, 0.0)
+	place_rooftop_gltf("WestBarrelB", SHARED_ROOF_ROOT, "Barrel_02",
+		Vector3(-6.10, 0.0, -6.85), -0.45, Vector3.ONE * 1.02, 0.0)
+	place_rooftop_gltf("WestCrate", SHARED_ROOF_ROOT, "plastic_crate_01",
+		Vector3(-5.40, 0.0, -5.60), 0.30, Vector3.ONE * 1.15, 0.0)
 
 
 func build_ladder(hatch: Rect2, surround: StandardMaterial3D) -> void:
@@ -519,6 +535,152 @@ func build_ladder(hatch: Rect2, surround: StandardMaterial3D) -> void:
 	collider.shape = shape
 	guard.add_child(collider)
 	add_child(guard)
+
+
+func _load_tex(path: String, fallback: Texture2D) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var res: Resource = load(path)
+		if res is Texture2D:
+			return res
+	return fallback
+
+
+func pbr_finish(prefix: String, tint: Color, roughness: float, metallic: float = 0.0,
+		uv_scale: Vector3 = Vector3.ONE) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = roughness
+	material.metallic = metallic
+	material.uv1_triplanar = true
+	material.uv1_scale = uv_scale
+	var diff_path: String = prefix + "_diff_2k.jpg"
+	if ResourceLoader.exists(diff_path):
+		material.albedo_texture = load(diff_path)
+	var norm_path: String = prefix + "_nor_gl_2k.jpg"
+	if ResourceLoader.exists(norm_path):
+		material.normal_enabled = true
+		material.normal_texture = load(norm_path)
+		material.normal_scale = 0.85
+	var rough_path: String = prefix + "_rough_2k.jpg"
+	if ResourceLoader.exists(rough_path):
+		material.roughness_texture = load(rough_path)
+	var ao_path: String = prefix + "_ao_2k.jpg"
+	if ResourceLoader.exists(ao_path):
+		material.ao_enabled = true
+		material.ao_texture = load(ao_path)
+	return material
+
+
+func place_rooftop_gltf(label: String, root_dir: String, asset_id: String, location: Vector3,
+		rot_y: float = 0.0, prop_scale: Vector3 = Vector3.ONE, anchor_y: float = NAN,
+		keep_prefixes: Array[String] = [], recenter_xz: bool = false,
+		disable_shadows: bool = true) -> Dictionary:
+	var path := ""
+	for suffix: String in ["_2k.gltf", "_1k.gltf"]:
+		var candidate: String = "%s/%s/%s%s" % [root_dir, asset_id, asset_id, suffix]
+		if ResourceLoader.exists(candidate):
+			path = candidate
+			break
+	if path.is_empty():
+		return {"placed": false}
+	var packed: PackedScene = _gltf_cache.get(path, null)
+	if packed == null:
+		var loaded: Resource = load(path)
+		if not (loaded is PackedScene):
+			return {"placed": false}
+		packed = loaded
+		_gltf_cache[path] = packed
+	var instance: Node = packed.instantiate()
+	if not (instance is Node3D):
+		instance.queue_free()
+		return {"placed": false}
+	if not keep_prefixes.is_empty():
+		_filter_mesh_children(instance, keep_prefixes)
+	var holder := Node3D.new()
+	holder.name = label
+	holder.position = location
+	holder.rotation.y = rot_y
+	holder.scale = prop_scale
+	add_child(holder)
+	holder.add_child(instance)
+	if recenter_xz:
+		var local_box: Dictionary = _measure_bounds(instance, instance)
+		if local_box["valid"]:
+			var cx: float = (local_box["min_x"] + local_box["max_x"]) * 0.5
+			var cz: float = (local_box["min_z"] + local_box["max_z"]) * 0.5
+			(instance as Node3D).position -= Vector3(cx, 0.0, cz)
+	var bounds: Dictionary = _measure_bounds(holder, self)
+	if bounds["valid"] and not is_nan(anchor_y):
+		var shift: float = anchor_y - bounds["min_y"]
+		holder.position.y += shift
+		bounds["min_y"] += shift
+		bounds["max_y"] += shift
+	var stack: Array[Node] = [holder]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur
+			mi.visibility_range_end = 260.0
+			if disable_shadows:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+	return {"placed": true, "node": holder, "min_y": bounds["min_y"], "max_y": bounds["max_y"]}
+
+
+func _filter_mesh_children(root_node: Node, keep_patterns: Array[String]) -> void:
+	var to_remove: Array[MeshInstance3D] = []
+	var stack: Array[Node] = [root_node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var matched: bool = false
+			for pat: String in keep_patterns:
+				if pat.ends_with("*"):
+					if cur.name.begins_with(pat.substr(0, pat.length() - 1)):
+						matched = true
+						break
+				elif cur.name == pat:
+					matched = true
+					break
+			if not matched:
+				to_remove.append(cur)
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+	for mi: MeshInstance3D in to_remove:
+		if mi.get_parent() != null:
+			mi.get_parent().remove_child(mi)
+		mi.free()
+
+
+func _measure_bounds(root_node: Node3D, ref_space: Node3D) -> Dictionary:
+	var min_p := Vector3(INF, INF, INF)
+	var max_p := Vector3(-INF, -INF, -INF)
+	var stack: Array[Node] = [root_node]
+	var inv_ref: Transform3D = ref_space.global_transform.affine_inverse()
+	while not stack.is_empty():
+		var current: Node = stack.pop_back()
+		if current is MeshInstance3D:
+			var mi: MeshInstance3D = current
+			if mi.mesh != null:
+				var aabb: AABB = mi.mesh.get_aabb()
+				var to_ref: Transform3D = inv_ref * mi.global_transform
+				for i: int in range(8):
+					var corner: Vector3 = to_ref * aabb.get_endpoint(i)
+					min_p = min_p.min(corner)
+					max_p = max_p.max(corner)
+		for child: Node in current.get_children():
+			stack.append(child)
+	var valid: bool = min_p.y < INF and max_p.y > -INF
+	return {
+		"valid": valid,
+		"min_x": min_p.x if valid else 0.0,
+		"max_x": max_p.x if valid else 0.0,
+		"min_y": min_p.y if valid else 0.0,
+		"max_y": max_p.y if valid else 0.0,
+		"min_z": min_p.z if valid else 0.0,
+		"max_z": max_p.z if valid else 0.0,
+	}
 
 
 func finish(tint: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:

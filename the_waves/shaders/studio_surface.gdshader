@@ -54,6 +54,8 @@ void fragment() {
 			uv_scale = vec2(3.8);
 		} else if (detail_kind == 4) {
 			uv_scale = vec2(0.85);
+		} else if (detail_kind == 5) {
+			uv_scale = vec2(2.6);
 		}
 		vec2 uv = axes * uv_scale;
 		vec3 shade = texture(surface_color, uv).rgb;
@@ -66,9 +68,14 @@ void fragment() {
 			tint = 0.64 + value * 0.78;
 		} else if (detail_kind == 4) {
 			tint = 0.90 + value * 0.18;
+		} else if (detail_kind == 5) {
+			tint = 0.62 + value * 0.68;
 		}
 		float ao_factor = detail_kind == 1 ? 1.0 : height_ao;
 		vec3 albedo_out = base_color.rgb * (tint + (wear - 0.5) * 0.06) * ao_factor;
+		if (detail_kind == 5) {
+			albedo_out = mix(albedo_out, shade * base_color.rgb * 1.38 * ao_factor, 0.52);
+		}
 		float raw_rough = texture(surface_roughness, uv).r;
 		float rough_mix = detail_kind == 4 ? 0.45 : 0.62;
 		float min_r = detail_kind == 2 ? 0.28 : (detail_kind == 4 ? 0.76 : 0.72);
@@ -83,9 +90,11 @@ void fragment() {
 			normal_strength = 0.72;
 		} else if (detail_kind == 4) {
 			normal_strength = 0.36;
+		} else if (detail_kind == 5) {
+			normal_strength = 0.80;
 		}
 		NORMAL = projected_normal(NORMAL, VERTEX, uv, texture(surface_normal, uv).rgb, normal_strength);
-		if (detail_kind == 3) {
+		if (detail_kind == 3 || detail_kind == 5) {
 			float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 			albedo_out += base_color.rgb * (grazing * 0.14);
 		}
