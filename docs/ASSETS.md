@@ -94,3 +94,11 @@ The project’s synthesised soft impact and short timber creak remain as event a
 ## M09 · Interface and application icon
 
 The title and three location cards in `the_waves/ui/previews/` use project-rendered The Waves imagery. The application icon in `the_waves/ui/the-waves-icon.png` is project-authored artwork. Both are included with the local release. The Godot runtime license and third-party copyright notices ship as readable app resources. [Godot licence](GODOT_LICENSE.txt) · [Godot copyright notices](GODOT_COPYRIGHT.txt)
+
+## M11.1 · Coastal warning siren
+
+The coastal civil-defense warning siren is a project-owned synthesised PCM loop with no external copyright dependencies. Godot imports it as QOA.
+
+| Active asset | Provenance and synthesis | Active WAV / imported bytes |
+| --- | --- | ---: |
+| `the_waves/assets/soundscape/coastal-siren.wav` | Project-owned seamless 12 s dual-port civil-defense coastal warning siren with bay echoes (48 kHz stereo 16-bit PCM, peak 23,166/32,767, 0 clipped samples); routed through the `Environment` bus | 2,304,044 / 465,723 |
