@@ -200,8 +200,9 @@ func _update_compute_modules(frame_delta: float, from_time_sync: bool) -> void:
 		elif _foam_vessel_pos_type == TYPE_VECTOR2:
 			vessel_pos = Vector2(vc.x, vc.z) if vc.w > 0.0 else Vector2(1e6, 1e6)
 		else:
-			vessel_pos = Vector3(vc.x, vc.y, vc.z) if vc.w > 0.0 else Vector3.ZERO
-		foam_advection.update(state.sim_time, sim_dt, state.paused, vessel_pos, vy, vi if vc.w > 0.0 else Vector2.ZERO)
+			vessel_pos = Vector3(vc.x, vc.y, vc.z) if vc.w > 0.0 else Vector3(INF, INF, INF)
+		var vessel_impact_scalar: float = clampf(maxf(vi.x, vi.y), 0.0, 1.0) if vc.w > 0.0 else 0.0
+		foam_advection.update(state.sim_time, sim_dt, state.paused, vessel_pos, vy, vessel_impact_scalar)
 
 
 func _setup_breaking_lip() -> void:
