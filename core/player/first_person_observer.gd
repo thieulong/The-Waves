@@ -99,13 +99,15 @@ func carry_with_platform(carry: Transform3D) -> void:
 
 func walk_on_deck(direction: Vector3) -> void:
 	var normal: Vector3 = floating_deck.global_basis.y
-	velocity = direction.slide(normal) * walk_speed - normal * 3.3
+	var surface: Vector3 = get_floor_normal() if is_on_floor() else normal
+	velocity = direction.slide(surface) * walk_speed - normal * (0.9 if is_on_floor() else 3.3)
 	move_and_slide()
 	# Keep the upright capsule at deck level when a large 8x transform lands
 	# between physics contact updates. The rail and column colliders still
 	# constrain both horizontal directions through move_and_slide.
 	var deck_position: Vector3 = floating_deck.to_local(global_position)
-	deck_position.y = clampf(deck_position.y, 0.90, 0.98)
+	var floor_y: float = floating_deck.deck_floor_at(deck_position) if floating_deck.has_method("deck_floor_at") else 0.0
+	deck_position.y = clampf(deck_position.y, floor_y + 0.90, floor_y + 1.04)
 	global_position = floating_deck.to_global(deck_position)
 
 

@@ -56,6 +56,24 @@ func spawn_pose() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, 0.03), to_global(Vector3(0.40, 0.97, -1.15)))
 
 
+func deck_floor_at(local_pos: Vector3) -> float:
+	# Twin quarterdeck stairways (x = +/-4.25, z = 10.6..15.8) ramp from y=0.0 up to y=2.45.
+	if absf(absf(local_pos.x) - 4.25) <= 0.85 and local_pos.z >= 10.5 and local_pos.z <= GEOMETRY.QUARTERDECK_Z + 0.15:
+		var t: float = clampf((local_pos.z - 10.6) / (GEOMETRY.QUARTERDECK_Z - 10.6), 0.0, 1.0)
+		return t * GEOMETRY.QUARTERDECK_Y
+	# Aft of quarterdeck break: elevated quarterdeck (y=2.45) vs enterable stern cabin below (y=0.0).
+	if local_pos.z > GEOMETRY.QUARTERDECK_Z:
+		return GEOMETRY.QUARTERDECK_Y if local_pos.y > 1.85 else 0.0
+	# Twin forecastle stairways (x = +/-3.15, z = -18.0..-21.2) ramp from y=0.0 up to y=1.45.
+	if absf(absf(local_pos.x) - 3.15) <= 0.85 and local_pos.z <= -17.9 and local_pos.z >= GEOMETRY.FORECASTLE_Z - 0.15:
+		var t: float = clampf((-18.0 - local_pos.z) / (-18.0 - GEOMETRY.FORECASTLE_Z), 0.0, 1.0)
+		return t * GEOMETRY.FORECASTLE_Y
+	# Forward of forecastle break: raised forecastle deck (y=1.45).
+	if local_pos.z < GEOMETRY.FORECASTLE_Z:
+		return GEOMETRY.FORECASTLE_Y
+	return 0.0
+
+
 func damped_height(sample: Vector2, seconds: float) -> float:
 	return state.elevation_at(sample, seconds) * 0.58 		+ state.elevation_at(sample, maxf(0.0, seconds - 0.19)) * 0.29 		+ state.elevation_at(sample, maxf(0.0, seconds - 0.42)) * 0.13
 
@@ -115,6 +133,10 @@ func update_contact(seconds: float, deck_y: float, frame: Basis) -> void:
 	water.set_shader_parameter("vessel_plane", Vector2(-frame.y.x, -frame.y.z) / maxf(frame.y.y, 0.85))
 	water.set_shader_parameter("vessel_impact", impact)
 	var deck_flow: Vector2 = state.horizontal_flow_at(CENTER, seconds).rotated(CoastalLayout.SHIP_YAW)
+	var combined_wet: float = maxf(wet, state.rain * 0.46)
 	geometry.update_water(seconds, impact * (0.78 if quality == 0 else 1.0), wash,
-		maxf(wet, state.rain * 0.46), deck_flow)
+		combined_wet, deck_flow)
+	var storm_gust: float = clampf(maxf(impact.x, impact.y) * 0.85
+		+ smoothstep(260.0, -20.0, state.tsunami.signed_distance(CENTER, seconds)) * (0.65 if state.tsunami.active else 0.0), 0.0, 1.2)
+	geometry.update_sails(seconds, state.wind, storm_gust, combined_wet)
 	geometry.update_lanterns(seconds, pitch, roll, lift_speed, impact)
