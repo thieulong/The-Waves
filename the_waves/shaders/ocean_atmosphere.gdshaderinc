@@ -2,6 +2,8 @@ uniform float cloud_coverage = 0.72;
 uniform float evening;
 uniform float cloud_time = 0.0;
 uniform float storm_darkening = 0.0;
+uniform float lightning_flash = 0.0;
+uniform vec3 lightning_dir = vec3(0.0, 0.16, -1.0);
 
 float cloud_hash(vec2 cell) {
 	vec3 hash = fract(vec3(cell.xyx) * 0.1031);
@@ -41,7 +43,8 @@ vec3 horizon_color() {
 	// Stormy rainy dusk with a cool silver-slate horizon break so the distant wave wall silhouettes clearly.
 	vec3 dusk_horizon = mix(vec3(0.16, 0.22, 0.28), vec3(0.20, 0.25, 0.30), cloud_coverage);
 	vec3 base = mix(day_horizon, dusk_horizon, evening);
-	return base * (1.0 - storm_darkening * 0.34);
+	vec3 flash_lift = vec3(0.22, 0.29, 0.39) * lightning_flash * evening;
+	return base * (1.0 - storm_darkening * 0.34) + flash_lift;
 }
 
 vec3 ocean_sky(vec3 direction, bool soft_reflection) {
@@ -86,5 +89,18 @@ vec3 ocean_sky(vec3 direction, bool soft_reflection) {
 	vec3 sky = mix(horizon, zenith, smoothstep(0.0, 0.29, altitude));
 	// Deepen the upper storm canopy directly overhead as the wave closes in.
 	sky *= 1.0 - storm * 0.26 * smoothstep(0.08, 0.65, altitude);
+	if (lightning_flash > 0.001) {
+		// Distant sheet-lightning illuminating the storm cloud canopy from within and backlighting the horizon.
+		vec3 flash_axis = normalize(lightning_dir);
+		float angular = max(dot(direction, flash_axis), 0.0);
+		float cloud_core = pow(angular, 9.0);
+		float cloud_spread = pow(angular, 2.6);
+		float cloud_scatter = smoothstep(0.20, 0.86, density) * (0.48 + 0.52 * (1.0 - thick * 0.42));
+		float horizon_backlight = exp(-pow((altitude - 0.042) / 0.115, 2.0)) * (0.30 + 0.70 * cloud_spread);
+		vec3 sheet_color = vec3(0.68, 0.82, 1.08);
+		float reflection_scale = soft_reflection ? 0.62 : 1.0;
+		sky += sheet_color * lightning_flash * evening * reflection_scale
+			* (cloud_core * cloud_scatter * 1.48 + cloud_spread * cloud_scatter * 0.54 + horizon_backlight * 0.56);
+	}
 	return sky;
 }

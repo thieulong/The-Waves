@@ -12,7 +12,10 @@ void sky() {
 		vec3 reflected_sky = mix(horizon_color() * 0.58, zenith_radiance, altitude);
 		vec3 glow = mix(vec3(0.14, 0.17, 0.20), vec3(0.085, 0.110, 0.140), evening)
 			* overcast_light * (1.0 - storm_darkening * 0.45);
-		COLOR = reflected_sky + glow + vec3(0.09, 0.115, 0.14) * silver_rim * (1.0 - storm_darkening * 0.25);
+		vec3 flash_radiance = vec3(0.24, 0.30, 0.40) * lightning_flash * evening
+			* (0.35 + 0.65 * pow(max(dot(EYEDIR, normalize(lightning_dir)), 0.0), 3.0));
+		COLOR = reflected_sky + glow + vec3(0.09, 0.115, 0.14) * silver_rim * (1.0 - storm_darkening * 0.25)
+			+ flash_radiance;
 	} else {
 		COLOR = ocean_sky(EYEDIR, false);
 	}

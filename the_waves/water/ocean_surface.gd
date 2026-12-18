@@ -7,10 +7,16 @@ const RINGS := 310
 const BERTH_DIVISIONS := 8
 const CITY_RASTER := Rect2(-452, -912, 868, 1424)
 const CITY_PIXEL := 2.0
+const BREAKING_LIP_SHADER := preload("res://the_waves/shaders/breaking_lip.gdshader")
+const LIP_HALF_SPAN := 560.0
+const LIP_LATERAL_SEGMENTS := 160
+const LIP_CURL_SEGMENTS := 14
 
 var city_refinement := false
 
 var water_material: ShaderMaterial
+var breaking_lip_mesh: MeshInstance3D
+var breaking_lip_material: ShaderMaterial
 
 
 func _ready() -> void:
@@ -27,6 +33,7 @@ func _ready() -> void:
 	water_material.set_shader_parameter("offshore_wavelengths", OceanState.OFFSHORE_WAVELENGTHS)
 	water_material.set_shader_parameter("offshore_amplitudes", OceanState.OFFSHORE_AMPLITUDES)
 	water_material.set_shader_parameter("offshore_headings", PackedVector2Array(OceanState.OFFSHORE_HEADINGS))
+	_setup_breaking_lip()
 	state.time_changed.connect(sync_time)
 	state.settings_changed.connect(sync_state)
 	state.event_changed.connect(sync_event)
@@ -35,8 +42,119 @@ func _ready() -> void:
 	sync_event()
 
 
+func _process(_delta: float) -> void:
+	_sync_breaking_lip_runtime()
+
+
+func _setup_breaking_lip() -> void:
+	breaking_lip_material = ShaderMaterial.new()
+	breaking_lip_material.shader = BREAKING_LIP_SHADER
+	breaking_lip_material.set_shader_parameter("lip_half_span", LIP_HALF_SPAN)
+	breaking_lip_mesh = MeshInstance3D.new()
+	breaking_lip_mesh.name = "BreakingCrestLip"
+	breaking_lip_mesh.top_level = true
+	breaking_lip_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	breaking_lip_mesh.mesh = build_breaking_lip_mesh(LIP_LATERAL_SEGMENTS, LIP_CURL_SEGMENTS, LIP_HALF_SPAN)
+	breaking_lip_mesh.material_override = breaking_lip_material
+	breaking_lip_mesh.visible = false
+	add_child(breaking_lip_mesh)
+	breaking_lip_mesh.global_transform = Transform3D.IDENTITY
+
+
+func build_breaking_lip_mesh(lateral_segments: int, curl_segments: int, half_span: float) -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var cols: int = lateral_segments + 1
+	var rows: int = curl_segments + 1
+	vertices.resize(cols * rows)
+	uvs.resize(cols * rows)
+	for j: int in range(rows):
+		var v: float = float(j) / float(curl_segments)
+		for i: int in range(cols):
+			var u: float = float(i) / float(lateral_segments)
+			var lateral: float = lerpf(-half_span, half_span, u)
+			var idx: int = j * cols + i
+			vertices[idx] = Vector3(lateral, v, 0.0)
+			uvs[idx] = Vector2(u, v)
+	indices.resize(lateral_segments * curl_segments * 6)
+	var write: int = 0
+	for j: int in range(curl_segments):
+		for i: int in range(lateral_segments):
+			var a: int = j * cols + i
+			var b: int = a + 1
+			var c: int = b + cols
+			var d: int = a + cols
+			indices[write] = a
+			indices[write + 1] = b
+			indices[write + 2] = c
+			indices[write + 3] = a
+			indices[write + 4] = c
+			indices[write + 5] = d
+			write += 6
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var surface := ArrayMesh.new()
+	surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	surface.custom_aabb = AABB(Vector3(-3200.0, -20.0, -3200.0), Vector3(6400.0, 120.0, 6400.0))
+	return surface
+
+
+func _mirror_lip_param(param_name: StringName) -> void:
+	var val: Variant = water_material.get_shader_parameter(param_name)
+	if val != null:
+		breaking_lip_material.set_shader_parameter(param_name, val)
+
+
+func _sync_breaking_lip_runtime() -> void:
+	if breaking_lip_mesh == null or state == null or water_material == null:
+		return
+	var diag_h: Variant = water_material.get_shader_parameter(&"diagnostic_height")
+	var diag_f: Variant = water_material.get_shader_parameter(&"diagnostic_flow")
+	if (diag_h is bool and diag_h) or (diag_f is bool and diag_f):
+		breaking_lip_mesh.visible = false
+		return
+	var event: TsunamiEvent = state.tsunami
+	var age: float = state.sim_time - event.start_time
+	if not event.active or age <= 0.0:
+		breaking_lip_mesh.visible = false
+		breaking_lip_material.set_shader_parameter(&"lip_fade", 0.0)
+		return
+	var crest_along: float = event.speed * age - event.start_distance
+	if crest_along < -2050.0 or crest_along > 650.0:
+		breaking_lip_mesh.visible = false
+		breaking_lip_material.set_shader_parameter(&"lip_fade", 0.0)
+		return
+	var birth: float = smoothstep(0.0, TsunamiEvent.BIRTH_SECONDS, age)
+	var approach_in: float = smoothstep(-1980.0, -1620.0, crest_along)
+	var inland_out: float = 1.0 - smoothstep(380.0, 620.0, crest_along)
+	var fade: float = clampf(birth * approach_in * inland_out, 0.0, 1.0)
+	breaking_lip_mesh.visible = fade > 0.002
+	breaking_lip_material.set_shader_parameter(&"lip_fade", fade)
+	if not breaking_lip_mesh.visible:
+		return
+	_mirror_lip_param(&"evening")
+	_mirror_lip_param(&"storm_darkening")
+	_mirror_lip_param(&"lightning_flash")
+	_mirror_lip_param(&"lightning_dir")
+	_mirror_lip_param(&"dry_room_enabled")
+	_mirror_lip_param(&"dry_room_bounds")
+	_mirror_lip_param(&"dry_room_heights")
+	_mirror_lip_param(&"roof_shape")
+	_mirror_lip_param(&"roof_footprint")
+	_mirror_lip_param(&"vessel_center")
+	_mirror_lip_param(&"vessel_plane")
+	_mirror_lip_param(&"vessel_yaw")
+
+
 func sync_time() -> void:
 	water_material.set_shader_parameter("sim_time", state.sim_time)
+	if breaking_lip_material != null:
+		breaking_lip_material.set_shader_parameter("sim_time", state.sim_time)
+	_sync_breaking_lip_runtime()
 
 
 func sync_state() -> void:
@@ -46,6 +164,9 @@ func sync_state() -> void:
 	water_material.set_shader_parameter("clarity", state.clarity)
 	water_material.set_shader_parameter("wind", state.wind)
 	water_material.set_shader_parameter("cloud_coverage", state.cloud)
+	if breaking_lip_material != null:
+		breaking_lip_material.set_shader_parameter("sea_level", state.sea_level)
+		breaking_lip_material.set_shader_parameter("cloud_coverage", state.cloud)
 
 
 func sync_event() -> void:
@@ -57,6 +178,13 @@ func sync_event() -> void:
 	water_material.set_shader_parameter("tsunami_timing", event.timing_parameters())
 	water_material.set_shader_parameter("tsunami_recession", event.recession_duration)
 	water_material.set_shader_parameter("tsunami_birth_seconds", TsunamiEvent.BIRTH_SECONDS)
+	if breaking_lip_material != null:
+		breaking_lip_material.set_shader_parameter("tsunami_active", event.active)
+		breaking_lip_material.set_shader_parameter("tsunami_direction", event.direction())
+		breaking_lip_material.set_shader_parameter("tsunami_shape", event.shape_parameters())
+		breaking_lip_material.set_shader_parameter("tsunami_timing", event.timing_parameters())
+		breaking_lip_material.set_shader_parameter("tsunami_birth_seconds", TsunamiEvent.BIRTH_SECONDS)
+	_sync_breaking_lip_runtime()
 
 
 func set_quality(tier: int) -> void:
