@@ -118,6 +118,25 @@ func build(root: Node3D) -> void:
 	build_deck_fittings(beam, trim, steel, brass, rope_mat)
 	build_quay_pilings(dark_hull, beam, steel)
 	build_water_effects()
+	_optimize_detail_meshes()
+
+
+func _optimize_detail_meshes() -> void:
+	var stack: Array[Node] = []
+	stack.append(vessel)
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is MeshInstance3D:
+			var mi: MeshInstance3D = node
+			if mi.mesh != null:
+				var sz: Vector3 = mi.mesh.get_aabb().size
+				var max_ext: float = maxf(sz.x, maxf(sz.y, sz.z))
+				if max_ext < 2.8 or (mi.get_parent() != null and mi.get_parent().name == "WestBankQuayPilings"):
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if max_ext < 2.2:
+					mi.visibility_range_end = 360.0
+		for child: Node in node.get_children():
+			stack.append(child)
 
 
 func make_sail_material(tint: Color) -> ShaderMaterial:

@@ -150,7 +150,7 @@ vec3 ocean_sky(vec3 direction, bool soft_reflection) {
 		vec3 zenith = mix(blue + daylight * vec3(0.15, 0.108, 0.066), clouds, deck);
 
 		// Faint silver horizon break under the storm ceiling to silhouette the distant approaching wave wall.
-		float break_noise = cloud_noise(vec2(atan(direction.x, direction.z) * 2.8 + cloud_time * 0.015, 1.7));
+		float break_noise = cloud_noise(direction.xz * 2.4 + vec2(cloud_time * 0.015, 1.7));
 		float horizon_band = exp(-pow((altitude - 0.032) / 0.048, 2.0)) * (0.72 + 0.48 * break_noise);
 		vec3 silver_break = vec3(0.145, 0.182, 0.218) * evening * horizon_band * (1.0 - storm * 0.22);
 
@@ -250,7 +250,7 @@ vec3 ocean_sky(vec3 direction, bool soft_reflection) {
 	vec3 zenith = mix(sky_dome, clouds, deck);
 
 	// Faint silver horizon break under overcast dusk ceilings so distant wave walls silhouette cleanly.
-	float break_noise = cloud_noise(vec2(atan(direction.x, direction.z) * 2.8 + cloud_time * 0.015, 1.7));
+	float break_noise = cloud_noise(direction.xz * 2.4 + vec2(cloud_time * 0.015, 1.7));
 	float horizon_band = exp(-pow((altitude - 0.032) / 0.048, 2.0)) * (0.72 + 0.48 * break_noise);
 	vec3 silver_break = vec3(0.145, 0.182, 0.218) * twi * effective_cover * horizon_band * (1.0 - storm * 0.22);
 

@@ -100,7 +100,7 @@ void fragment() {
 	vec3 lit_rgb = base;
 	if (interior_mapping > 0.5 && effective_power > 0.01 && abs(world_norm.y) < 0.5) {
 		float cam_dist = distance(CAMERA_POSITION_WORLD, world_pos);
-		float im_blend = 1.0 - smoothstep(160.0, 290.0, cam_dist);
+		float im_blend = 1.0 - smoothstep(115.0, 205.0, cam_dist);
 		if (im_blend > 0.01) {
 			vec3 N = normalize(world_norm);
 			vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N));
@@ -1207,6 +1207,12 @@ func make_instances(count: int, label: String, shape: Mesh = null,
 	renderer.extra_cull_margin = cull_margin
 	renderer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if label.begins_with("Fixture"):
+		renderer.visibility_range_end = 360.0
+	elif label.begins_with("Rail"):
+		renderer.visibility_range_end = 420.0
+	elif label.begins_with("Trim"):
+		renderer.visibility_range_end = 460.0
 	add_child(renderer)
 	return instances
 

@@ -84,6 +84,7 @@ func _ready() -> void:
 	build_ladder(hatch, coping)
 	build_parapet_mist()
 	build_submersion_overlay()
+	_optimize_detail_meshes()
 	var plane := PlaneMesh.new()
 	plane.size = HALF_SIZE * 2.0 - Vector2.ONE * 0.60
 	plane.subdivide_width = 40
@@ -99,6 +100,23 @@ func _ready() -> void:
 	film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	film.visible = false
 	add_child(film)
+
+
+func _optimize_detail_meshes() -> void:
+	var stack: Array[Node] = []
+	stack.append(self)
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is MeshInstance3D:
+			var mi: MeshInstance3D = node
+			if mi.mesh != null:
+				var sz: Vector3 = mi.mesh.get_aabb().size
+				var max_ext: float = maxf(sz.x, maxf(sz.y, sz.z))
+				if max_ext < 2.4:
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					mi.visibility_range_end = 260.0
+		for child: Node in node.get_children():
+			stack.append(child)
 
 
 func build_services(render_wall: StandardMaterial3D, coping: StandardMaterial3D) -> void:

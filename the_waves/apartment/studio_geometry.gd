@@ -413,6 +413,18 @@ func place_gltf(label: String, asset_id: String, location: Vector3, rot_y: float
 		holder.position.y += shift
 		bounds["min_y"] += shift
 		bounds["max_y"] += shift
+	var prop_stack: Array[Node] = [holder]
+	while not prop_stack.is_empty():
+		var cur: Node = prop_stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur
+			mi.visibility_range_end = 90.0
+			if mi.mesh != null:
+				var sz: Vector3 = mi.mesh.get_aabb().size * prop_scale
+				if maxf(sz.x, maxf(sz.y, sz.z)) < 0.75:
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for ch: Node in cur.get_children():
+			prop_stack.append(ch)
 	return {
 		"placed": true,
 		"node": holder,

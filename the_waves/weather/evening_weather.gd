@@ -71,6 +71,9 @@ func configure(city: Node3D) -> void:
 		base_ambient_energy = environment.ambient_light_energy
 		base_fog_color = environment.fog_light_color
 		base_fog_density = environment.fog_density
+		if environment.sky != null:
+			environment.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+			environment.sky.radiance_size = Sky.RADIANCE_SIZE_128
 		_configure_cinema_grading(environment)
 
 	_build_wave_spray()
@@ -497,13 +500,10 @@ func _process(delta: float) -> void:
 		else:
 			speed_mult = 0.75 + wind_s * 0.95
 		cloud_phase += delta * state.playback_speed * speed_mult
-		var quantized: float = floorf(cloud_phase * 8.0) / 8.0
-		if quantized != last_cloud_phase:
-			last_cloud_phase = quantized
-			world.atmosphere.set_shader_parameter("cloud_time", quantized)
-			world.ocean.water_material.set_shader_parameter("cloud_time", quantized)
-			if world.ocean.breaking_lip_material != null:
-				world.ocean.breaking_lip_material.set_shader_parameter("cloud_time", quantized)
+		world.atmosphere.set_shader_parameter("cloud_time", cloud_phase)
+		world.ocean.water_material.set_shader_parameter("cloud_time", cloud_phase)
+		if world.ocean.breaking_lip_material != null:
+			world.ocean.breaking_lip_material.set_shader_parameter("cloud_time", cloud_phase)
 
 	if world.quality != last_quality or state.paused != last_paused:
 		sync_storm()
