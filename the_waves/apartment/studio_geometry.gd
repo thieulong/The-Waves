@@ -9,6 +9,8 @@ const WINDOW_HEIGHT := ApartmentLayout.WINDOW_TOP - ApartmentLayout.WINDOW_SILL
 const PROP_ROOT := "res://the_waves/assets/shelter_props"
 const TEX_ROOT := PROP_ROOT + "/textures"
 const MODEL_ROOT := PROP_ROOT + "/models"
+const SHARED_INTERIOR_ROOT := "res://shared_assets/interior"
+const SHARED_MAT_ROOT := "res://shared_assets/materials"
 
 const CARPET_MAP_PATHS := [
 	TEX_ROOT + "/wool_boucle/wool_boucle_diff_2k.jpg",
@@ -29,6 +31,11 @@ const PLASTER_MAP_PATHS := [
 	TEX_ROOT + "/plastered_wall_04/plastered_wall_04_diff_2k.jpg",
 	TEX_ROOT + "/plastered_wall_04/plastered_wall_04_nor_gl_2k.jpg",
 	TEX_ROOT + "/plastered_wall_04/plastered_wall_04_rough_2k.jpg",
+]
+const DUVET_MAP_PATHS := [
+	SHARED_MAT_ROOT + "/fabric_pattern_05/fabric_pattern_05_col_01_2k.jpg",
+	SHARED_MAT_ROOT + "/fabric_pattern_05/fabric_pattern_05_nor_gl_2k.jpg",
+	SHARED_MAT_ROOT + "/fabric_pattern_05/fabric_pattern_05_rough_2k.jpg",
 ]
 
 const FALLBACK_CARPET_MAPS := [
@@ -58,6 +65,7 @@ func _ready() -> void:
 		_load_map_set(TIMBER_MAP_PATHS, FALLBACK_TIMBER_MAPS),
 		_load_map_set(FABRIC_MAP_PATHS, FALLBACK_FABRIC_MAPS),
 		_load_map_set(PLASTER_MAP_PATHS, FALLBACK_FABRIC_MAPS),
+		_load_map_set(DUVET_MAP_PATHS, FALLBACK_FABRIC_MAPS),
 	]
 	var painted := surface(Color("#c4b8a1"), 0.92, 4)
 	var ceiling := surface(Color("#b6b6ac"), 0.95, 4)
@@ -182,29 +190,29 @@ func build_shell(painted: Material, ceiling: Material, navy: Material, steel: Ma
 func build_bed(teak: Material, dark_teak: Material) -> void:
 	var flax := surface(Color("#d4d0b9"), 0.96, 3)
 	var white := surface(Color("#d5cfc0"), 0.97, 3)
-	var blanket := surface(Color("#546559"), 0.93, 3)
-	var trim := surface(Color("#a79a7b"), 0.95, 3)
-	var center := Vector3(-1.61, 0, 0.28)
-	box("BedCollision", center + Vector3.UP * 0.32, Vector3(2.28, 0.63, 1.46), null, true)
-	soft_box("BedBase", center + Vector3.UP * 0.27, Vector3(2.18, 0.22, 1.42), 0.035, teak)
-	for x: float in [-2.55, -0.68]:
-		for z: float in [-0.33, 0.89]:
-			box("BedLeg", Vector3(x, 0.09, z), Vector3(0.11, 0.18, 0.11), dark_teak)
-	soft_box("Headboard", Vector3(-2.78, 0.69, 0.28), Vector3(0.15, 1.10, 1.48), 0.047, teak)
-	box("HeadboardInset", Vector3(-2.705, 0.82, 0.28), Vector3(0.024, 0.56, 1.24), dark_teak)
-	box("HeadboardCap", Vector3(-2.78, 1.245, 0.28), Vector3(0.18, 0.045, 1.54), dark_teak)
-	for location: float in [-0.33, 0.89]:
-		soft_box("HeadboardPost", Vector3(-2.76, 0.62, location), Vector3(0.21, 1.23, 0.10), 0.04, dark_teak)
-	soft_box("Mattress", center + Vector3.UP * 0.465, Vector3(2.09, 0.24, 1.37), 0.095, flax)
-	soft_box("MattressSeam", center + Vector3.UP * 0.454, Vector3(2.10, 0.021, 1.38), 0.009, trim)
-	soft_box("MattressTopPiping", center + Vector3.UP * 0.568, Vector3(2.04, 0.018, 1.33), 0.008, trim)
+	var blanket := surface(Color("#546559"), 0.92, 5)
+	var trim := surface(Color("#a79a7b"), 0.94, 5)
+	var center := Vector3(-1.68, 0, 0.28)
+	box("BedCollision", center + Vector3.UP * 0.32, Vector3(2.24, 0.63, 1.44), null, true)
+	# Verified CC0 sculpted bed frame replacing boxy procedural base/headboard.
+	var frame_info: Dictionary = place_shared_gltf("OldBedFrame", "old_bed_frame",
+		Vector3(-1.68, 0.0, 0.28), PI * 0.5, Vector3(1.48, 1.02, 1.08), 0.0)
+	if not frame_info.get("placed", false):
+		soft_box("BedBase", center + Vector3.UP * 0.27, Vector3(2.18, 0.22, 1.42), 0.035, teak)
+		for x: float in [-2.55, -0.68]:
+			for z: float in [-0.33, 0.89]:
+				box("BedLeg", Vector3(x, 0.09, z), Vector3(0.11, 0.18, 0.11), dark_teak)
+		soft_box("Headboard", Vector3(-2.78, 0.69, 0.28), Vector3(0.15, 1.10, 1.48), 0.047, teak)
+	soft_box("Mattress", center + Vector3.UP * 0.455, Vector3(2.02, 0.22, 1.24), 0.090, flax)
+	soft_box("MattressSeam", center + Vector3.UP * 0.445, Vector3(2.03, 0.020, 1.25), 0.009, trim)
+	soft_box("MattressTopPiping", center + Vector3.UP * 0.556, Vector3(1.98, 0.016, 1.21), 0.008, trim)
 	for index: int in range(2):
-		var pillow := soft_box("Pillow", Vector3(-2.46, 0.662, -0.06 + index * 0.67), Vector3(0.42, 0.165, 0.61), 0.078, white)
+		var pillow := soft_box("Pillow", Vector3(-2.42, 0.650, -0.04 + index * 0.64), Vector3(0.40, 0.160, 0.56), 0.075, white)
 		pillow.rotation.y = -0.08 + index * 0.16
-		var bolster := soft_box("PillowCuff", Vector3(-2.33, 0.665, -0.06 + index * 0.67), Vector3(0.052, 0.135, 0.59), 0.022, flax)
+		var bolster := soft_box("PillowCuff", Vector3(-2.29, 0.652, -0.04 + index * 0.64), Vector3(0.050, 0.130, 0.54), 0.020, flax)
 		bolster.rotation.y = pillow.rotation.y
 	# Verified CC0 sculpted accent throw pillows leaned naturally against the sleeping pillows.
-	var pillows_info: Dictionary = place_gltf("ThrowPillows", "throw_pillows_01", Vector3(-2.16, 0.585, 0.28), PI * 0.5, Vector3(1.06, 0.96, 1.06), 0.578)
+	var pillows_info: Dictionary = place_gltf("ThrowPillows", "throw_pillows_01", Vector3(-2.14, 0.575, 0.28), PI * 0.5, Vector3(1.02, 0.94, 1.02), 0.565)
 	if pillows_info.get("placed", false):
 		(pillows_info["node"] as Node3D).rotation.z = 0.16
 	var cloth := SurfaceTool.new()
@@ -218,19 +226,19 @@ func build_bed(teak: Material, dark_teak: Material) -> void:
 				cloth.add_vertex(blanket_point(uv))
 	cloth.generate_normals()
 	mesh_node("DrapedBlanket", cloth.commit(), blanket, Vector3.ZERO)
-	var throw := soft_box("FoldedThrow", Vector3(-0.66, 0.685, 0.54), Vector3(0.29, 0.075, 0.72), 0.035, trim)
+	var throw := soft_box("FoldedThrow", Vector3(-0.74, 0.665, 0.50), Vector3(0.27, 0.070, 0.66), 0.032, trim)
 	throw.rotation.y = 0.12
 
 
 func blanket_point(uv: Vector2) -> Vector3:
 	var edge: float = pow(absf(uv.y * 2.0 - 1.0), 9.0)
-	var x: float = lerpf(-2.16, -0.48, uv.x) + sin(uv.y * 11.0) * 0.052 * (1.0 - uv.x)
-	var y: float = 0.649 + sin(uv.x * 20.0 + uv.y * 12.0) * 0.021 \
-		+ cos(uv.y * 22.0 - uv.x * 5.0) * 0.018 - edge * (0.14 + sin(uv.x * 18.0) * 0.024)
+	var x: float = lerpf(-2.14, -0.66, uv.x) + sin(uv.y * 11.0) * 0.045 * (1.0 - uv.x)
+	var y: float = 0.635 + sin(uv.x * 20.0 + uv.y * 12.0) * 0.019 \
+		+ cos(uv.y * 22.0 - uv.x * 5.0) * 0.016 - edge * (0.14 + sin(uv.x * 18.0) * 0.022)
 	var fold: float = uv.y - 0.62 + 0.11 * sin(uv.x * 5.9)
 	var gathered: float = exp(-fold * fold * 52.0) * smoothstep(0.1, 0.7, uv.x)
-	y += gathered * (0.030 + 0.027 * sin(uv.x * 36.0 + uv.y * 46.0))
-	var z: float = lerpf(-0.48, 1.04, uv.y) + sin(uv.x * 17.0) * edge * 0.031
+	y += gathered * (0.028 + 0.025 * sin(uv.x * 36.0 + uv.y * 46.0))
+	var z: float = lerpf(-0.40, 0.96, uv.y) + sin(uv.x * 17.0) * edge * 0.028
 	return Vector3(x, y, z)
 
 
@@ -321,39 +329,60 @@ func furnish(teak: Material, dark_teak: Material, steel: Material) -> void:
 	box("IntercomScreen", Vector3(-2.948, 1.465, -1.48), Vector3(0.008, 0.065, 0.072), steel)
 	box("Outlet", Vector3(-2.978, 0.27, 1.31), Vector3(0.044, 0.086, 0.133), cream)
 
-	# Verified CC0 hanging picture frame flush on the solid wall above the bed.
-	var frame_info: Dictionary = place_gltf("PictureFrame", "hanging_picture_frame_02",
-		Vector3(-2.992, 1.82, 0.28), PI * 0.5, Vector3.ONE * 1.12)
-	if not frame_info.get("placed", false):
+	# Verified CC0 wall decor flush on the solid wall: wall clock, paired framed artwork & ornate mirror.
+	place_shared_gltf("WallClock", "wall_clock", Vector3(-2.992, 2.08, -1.24), PI * 0.5, Vector3.ONE * 1.05)
+	var frame1_info: Dictionary = place_shared_gltf("PictureFramePrimary", "hanging_picture_frame_01",
+		Vector3(-2.985, 1.82, 0.66), PI * 0.5, Vector3.ONE * 0.86)
+	var frame2_info: Dictionary = place_gltf("PictureFrame", "hanging_picture_frame_02",
+		Vector3(-2.992, 1.82, -0.14), PI * 0.5, Vector3.ONE * 0.96)
+	if not frame1_info.get("placed", false) and not frame2_info.get("placed", false):
 		box("PictureFrame", Vector3(-2.967, 1.81, 0.28), Vector3(0.054, 0.54, 0.76), dark_teak)
 		box("PictureMat", Vector3(-2.936, 1.81, 0.28), Vector3(0.014, 0.465, 0.68), paper)
 		box("Print", Vector3(-2.925, 1.81, 0.28), Vector3(0.012, 0.308, 0.51), blue)
+	place_shared_gltf("OrnateMirror", "ornate_mirror_01",
+		Vector3(-2.992, 1.56, 1.42), PI * 0.5, Vector3.ONE * 0.98)
 
-	# Verified CC0 modern wooden console against the solid wall with books, laptop, desk lamp & potted plant.
+	# Verified CC0 modern wooden console against the solid wall with books, laptop, kettle, desk lamp & potted plant.
 	var shelf_top: float = 0.653
 	var shelf_info: Dictionary = place_gltf("LowShelf", "modern_wooden_cabinet",
-		Vector3(-2.68, 0.0, 1.84), PI * 0.5, Vector3(0.42, 0.96, 0.76), 0.0)
+		Vector3(-2.68, 0.0, 1.42), PI * 0.5, Vector3(0.32, 0.96, 0.76), 0.0)
 	if shelf_info.get("placed", false):
 		shelf_top = shelf_info["max_y"]
-		box("LowShelfCollider", Vector3(-2.68, shelf_top * 0.5, 1.84), Vector3(0.54, shelf_top, 1.04), null, true)
+		box("LowShelfCollider", Vector3(-2.68, shelf_top * 0.5, 1.42), Vector3(0.54, shelf_top, 0.80), null, true)
 	else:
-		box("LowShelf", Vector3(-2.66, 0.34, 1.84), Vector3(0.53, 0.68, 0.96), teak, true)
-		box("LowShelfTop", Vector3(-2.65, 0.692, 1.84), Vector3(0.58, 0.026, 1.02), dark_teak)
+		box("LowShelf", Vector3(-2.66, 0.34, 1.42), Vector3(0.53, 0.68, 0.78), teak, true)
+		box("LowShelfTop", Vector3(-2.65, 0.692, 1.42), Vector3(0.58, 0.026, 0.82), dark_teak)
 		shelf_top = 0.705
-	place_gltf("ShelfBooks", "book_encyclopedia_set_01", Vector3(-2.72, shelf_top, 1.50), PI * 0.5, Vector3.ONE * 0.78, shelf_top)
-	place_gltf("DeskLaptop", "classic_laptop", Vector3(-2.65, shelf_top, 1.90), PI * 0.5 - 0.14, Vector3.ONE * 0.54, shelf_top)
-	place_gltf("DeskLamp", "desk_lamp_arm_01", Vector3(-2.76, shelf_top, 2.18), PI * 0.5 - 0.42, Vector3.ONE * 0.62, shelf_top)
-	place_gltf("DeskPlant", "potted_plant_04", Vector3(-2.58, shelf_top, 2.25), 0.45, Vector3.ONE * 0.90, shelf_top)
+	place_shared_gltf("ElectricKettle", "vintage_electric_kettle",
+		Vector3(-2.62, shelf_top, 1.18), PI * 0.5 + 0.38, Vector3.ONE * 0.76, shelf_top)
+	place_gltf("DeskLaptop", "classic_laptop", Vector3(-2.66, shelf_top, 1.48), PI * 0.5 - 0.14, Vector3.ONE * 0.52, shelf_top)
+	place_gltf("DeskLamp", "desk_lamp_arm_01", Vector3(-2.76, shelf_top, 1.72), PI * 0.5 - 0.42, Vector3.ONE * 0.60, shelf_top)
+	place_gltf("DeskPlant", "potted_plant_04", Vector3(-2.54, shelf_top, 1.68), 0.45, Vector3.ONE * 0.82, shelf_top)
+
+	# Verified CC0 worn wooden bookshelf beside the console along the solid wall (clear of curtain).
+	var bookshelf_info: Dictionary = place_shared_gltf("WoodenBookshelf", "wooden_bookshelf_worn",
+		Vector3(-2.75, 0.0, 2.24), PI * 0.5, Vector3(0.58, 0.86, 0.68), 0.0)
+	if bookshelf_info.get("placed", false):
+		box("WoodenBookshelfCollider", Vector3(-2.75, 0.88, 2.24), Vector3(0.42, 1.76, 0.82), null, true)
+	place_gltf("ShelfBooks", "book_encyclopedia_set_01", Vector3(-2.74, 0.82, 2.22), PI * 0.5, Vector3.ONE * 0.72, 0.82)
 	var desk_light := OmniLight3D.new()
 	desk_light.name = "DeskLampBounce"
-	desk_light.position = Vector3(-2.48, shelf_top + 0.42, 2.08)
+	desk_light.position = Vector3(-2.48, shelf_top + 0.42, 1.62)
 	desk_light.light_color = Color("#ffbc72")
 	desk_light.light_energy = 0.58
 	desk_light.omni_range = 3.2
 	desk_light.omni_attenuation = 1.45
 	add_child(desk_light)
 
-	# Verified CC0 TV console along the residential window + screen, set-top box & mug.
+	# Verified CC0 entryway details beside the apartment door (clear of carpet readback spots).
+	place_shared_gltf("VintageSuitcase", "vintage_suitcase",
+		Vector3(-2.62, 0.0, -2.62), 0.42, Vector3.ONE * 0.62, 0.0, false,
+		["vintage_suitcase_01_*"], true)
+	place_shared_gltf("RubberBoots", "rubber_boots",
+		Vector3(-2.64, 0.0, -1.52), 1.32, Vector3.ONE * 0.95, 0.0, false,
+		["rubber_boots_l", "rubber_boots_r"], true)
+
+	# Verified CC0 TV console along the residential window + real CC0 television_02, set-top box & remote.
 	var screen := surface(Color("#20262a"), 0.20, 0)
 	var tv_top: float = 0.422
 	var tv_info: Dictionary = place_gltf("TelevisionCabinet", "modern_wooden_cabinet",
@@ -365,17 +394,33 @@ func furnish(teak: Material, dark_teak: Material, steel: Material) -> void:
 		box("TelevisionCabinet", Vector3(2.60, 0.20, 0.25), Vector3(0.47, 0.39, 1.19), teak, true)
 		box("TelevisionCabinetTop", Vector3(2.58, 0.40, 0.25), Vector3(0.54, 0.045, 1.26), dark_teak)
 		tv_top = 0.422
-	for side: float in [-0.29, 0.29]:
-		box("TelevisionFoot", Vector3(2.62, tv_top + 0.018, 0.25 + side), Vector3(0.20, 0.035, 0.16), steel)
-	soft_box("Television", Vector3(2.68, tv_top + 0.31, 0.25), Vector3(0.082, 0.56, 1.03), 0.032, steel)
-	box("OffScreen", Vector3(2.632, tv_top + 0.326, 0.25), Vector3(0.016, 0.48, 0.947), screen)
-	box("SetTopBox", Vector3(2.51, tv_top + 0.024, 0.25), Vector3(0.18, 0.048, 0.26), steel)
-	box("StandbyDot", Vector3(2.418, tv_top + 0.024, 0.33), Vector3(0.008, 0.010, 0.012), standby_led)
-	box("Remote", Vector3(2.44, tv_top + 0.011, 0.62), Vector3(0.15, 0.022, 0.043), steel)
-	cylinder("CupCoaster", Vector3(2.54, tv_top + 0.004, -0.22), 0.052, 0.052, 0.008, dark_teak)
-	cylinder("SmallCup", Vector3(2.54, tv_top + 0.058, -0.22), 0.042, 0.032, 0.099, ceramic)
+	var tv_set_info: Dictionary = place_shared_gltf("TelevisionSet", "television_02",
+		Vector3(2.66, tv_top, 0.25), -PI * 0.5, Vector3(1.38, 1.28, 1.28), tv_top)
+	if not tv_set_info.get("placed", false):
+		for side: float in [-0.29, 0.29]:
+			box("TelevisionFoot", Vector3(2.62, tv_top + 0.018, 0.25 + side), Vector3(0.20, 0.035, 0.16), steel)
+		soft_box("Television", Vector3(2.68, tv_top + 0.31, 0.25), Vector3(0.082, 0.56, 1.03), 0.032, steel)
+		box("OffScreen", Vector3(2.632, tv_top + 0.326, 0.25), Vector3(0.016, 0.48, 0.947), screen)
+	box("SetTopBox", Vector3(2.56, tv_top + 0.024, -0.18), Vector3(0.18, 0.048, 0.24), steel)
+	box("StandbyDot", Vector3(2.468, tv_top + 0.024, -0.11), Vector3(0.008, 0.010, 0.012), standby_led)
+	box("Remote", Vector3(2.52, tv_top + 0.011, 0.66), Vector3(0.15, 0.022, 0.043), steel)
 
-	# Verified CC0 tall corner potted plant & mid-century lounge chair (clear of walk & dry-test spots).
+	# Verified CC0 modern coffee table + porcelain tea set in front of lounge chair (clear of readback spots & walk paths).
+	var table_info: Dictionary = place_shared_gltf("CoffeeTable", "modern_coffee_table_01",
+		Vector3(0.55, 0.0, 1.15), PI * 0.5, Vector3(0.76, 0.90, 0.78), 0.0)
+	if table_info.get("placed", false):
+		var table_top: float = table_info["max_y"]
+		box("CoffeeTableCollider", Vector3(0.55, table_top * 0.5, 1.15), Vector3(0.92, table_top, 0.46), null, true)
+		place_shared_gltf("TeaSet", "tea_set_01",
+			Vector3(0.54, table_top, 1.14), 0.18, Vector3.ONE * 0.68, table_top, false,
+			["tea_set_01_teapot_01*", "tea_set_01_cup_small_01", "tea_set_01_cup_small_02",
+			"tea_set_01_saucer_circular_03", "tea_set_01_saucer_circular_04"], true)
+
+	# Verified CC0 tall corner potted plants (pachira_aquatica_01 + potted_plant_01) & mid-century lounge chair.
+	place_shared_gltf("OceanCornerPlant", "pachira_aquatica_01",
+		Vector3(2.38, 0.16, -2.38), 0.65, Vector3.ONE * 1.05, 0.16, false,
+		["pachira_aquatica_01_bark_a", "pachira_aquatica_01_leaves_a"], true)
+	cylinder("OceanCornerPot", Vector3(2.38, 0.14, -2.38), 0.17, 0.13, 0.28, ceramic)
 	place_gltf("CornerPlant", "potted_plant_01", Vector3(2.40, 0.0, 2.30), -0.7, Vector3.ONE * 0.86, 0.0)
 	var chair_info: Dictionary = place_gltf("LoungeChair", "mid_century_lounge_chair",
 		Vector3(0.55, 0.0, 2.18), -2.25, Vector3.ONE * 0.80, 0.0)
@@ -388,11 +433,31 @@ func furnish(teak: Material, dark_teak: Material, steel: Material) -> void:
 	box("Charger", Vector3(-2.63, 0.028, 1.51), Vector3(0.057, 0.052, 0.045), cream)
 
 
+func place_shared_gltf(label: String, asset_id: String, location: Vector3, rot_y: float = 0.0,
+		prop_scale: Vector3 = Vector3.ONE, anchor_y: float = NAN, anchor_top: bool = false,
+		keep_prefixes: Array[String] = [], recenter_xz: bool = false) -> Dictionary:
+	var path := ""
+	for suffix: String in ["_2k.gltf", "_1k.gltf"]:
+		var candidate: String = "%s/%s/%s%s" % [SHARED_INTERIOR_ROOT, asset_id, asset_id, suffix]
+		if ResourceLoader.exists(candidate):
+			path = candidate
+			break
+	if path.is_empty():
+		return {"placed": false}
+	return _instantiate_gltf_path(label, path, location, rot_y, prop_scale, anchor_y, anchor_top, keep_prefixes, recenter_xz)
+
+
 func place_gltf(label: String, asset_id: String, location: Vector3, rot_y: float = 0.0,
 		prop_scale: Vector3 = Vector3.ONE, anchor_y: float = NAN, anchor_top: bool = false) -> Dictionary:
 	var path: String = "%s/%s/%s_2k.gltf" % [MODEL_ROOT, asset_id, asset_id]
 	if not ResourceLoader.exists(path):
 		return {"placed": false}
+	return _instantiate_gltf_path(label, path, location, rot_y, prop_scale, anchor_y, anchor_top)
+
+
+func _instantiate_gltf_path(label: String, path: String, location: Vector3, rot_y: float = 0.0,
+		prop_scale: Vector3 = Vector3.ONE, anchor_y: float = NAN, anchor_top: bool = false,
+		keep_prefixes: Array[String] = [], recenter_xz: bool = false) -> Dictionary:
 	var packed: Resource = load(path)
 	if not (packed is PackedScene):
 		return {"placed": false}
@@ -400,6 +465,8 @@ func place_gltf(label: String, asset_id: String, location: Vector3, rot_y: float
 	if not (instance is Node3D):
 		instance.queue_free()
 		return {"placed": false}
+	if not keep_prefixes.is_empty():
+		_filter_mesh_children(instance, keep_prefixes)
 	var holder := Node3D.new()
 	holder.name = label
 	holder.position = location
@@ -407,7 +474,13 @@ func place_gltf(label: String, asset_id: String, location: Vector3, rot_y: float
 	holder.scale = prop_scale
 	add_child(holder)
 	holder.add_child(instance)
-	var bounds: Dictionary = _measure_local_y(holder, self)
+	if recenter_xz:
+		var local_box: Dictionary = _measure_local_bounds(instance, instance)
+		if local_box["valid"]:
+			var cx: float = (local_box["min_x"] + local_box["max_x"]) * 0.5
+			var cz: float = (local_box["min_z"] + local_box["max_z"]) * 0.5
+			(instance as Node3D).position -= Vector3(cx, 0.0, cz)
+	var bounds: Dictionary = _measure_local_bounds(holder, self)
 	if bounds["valid"] and not is_nan(anchor_y):
 		var shift: float = (anchor_y - bounds["max_y"]) if anchor_top else (anchor_y - bounds["min_y"])
 		holder.position.y += shift
@@ -433,9 +506,34 @@ func place_gltf(label: String, asset_id: String, location: Vector3, rot_y: float
 	}
 
 
-func _measure_local_y(root_node: Node3D, ref_space: Node3D) -> Dictionary:
-	var min_y: float = INF
-	var max_y: float = -INF
+func _filter_mesh_children(root_node: Node, keep_patterns: Array[String]) -> void:
+	var to_remove: Array[MeshInstance3D] = []
+	var stack: Array[Node] = [root_node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var matched: bool = false
+			for pat: String in keep_patterns:
+				if pat.ends_with("*"):
+					if cur.name.begins_with(pat.substr(0, pat.length() - 1)):
+						matched = true
+						break
+				elif cur.name == pat:
+					matched = true
+					break
+			if not matched:
+				to_remove.append(cur)
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+	for mi: MeshInstance3D in to_remove:
+		if mi.get_parent() != null:
+			mi.get_parent().remove_child(mi)
+		mi.free()
+
+
+func _measure_local_bounds(root_node: Node3D, ref_space: Node3D) -> Dictionary:
+	var min_p := Vector3(INF, INF, INF)
+	var max_p := Vector3(-INF, -INF, -INF)
 	var stack: Array[Node] = [root_node]
 	var inv_ref: Transform3D = ref_space.global_transform.affine_inverse()
 	while not stack.is_empty():
@@ -447,14 +545,19 @@ func _measure_local_y(root_node: Node3D, ref_space: Node3D) -> Dictionary:
 				var to_ref: Transform3D = inv_ref * mi.global_transform
 				for i: int in range(8):
 					var corner: Vector3 = to_ref * aabb.get_endpoint(i)
-					min_y = minf(min_y, corner.y)
-					max_y = maxf(max_y, corner.y)
+					min_p = min_p.min(corner)
+					max_p = max_p.max(corner)
 		for child: Node in current.get_children():
 			stack.append(child)
+	var valid: bool = min_p.y < INF and max_p.y > -INF
 	return {
-		"valid": min_y < INF and max_y > -INF,
-		"min_y": min_y if min_y < INF else 0.0,
-		"max_y": max_y if max_y > -INF else 0.0,
+		"valid": valid,
+		"min_x": min_p.x if valid else 0.0,
+		"max_x": max_p.x if valid else 0.0,
+		"min_y": min_p.y if valid else 0.0,
+		"max_y": max_p.y if valid else 0.0,
+		"min_z": min_p.z if valid else 0.0,
+		"max_z": max_p.z if valid else 0.0,
 	}
 
 

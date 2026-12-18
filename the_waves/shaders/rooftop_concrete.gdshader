@@ -5,6 +5,10 @@ shader_type spatial;
 uniform sampler2D concrete : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D roughness_map : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ao_map : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bitumen_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bitumen_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bitumen_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 footprint;
 uniform vec2 center;
 uniform vec3 wash;
@@ -40,12 +44,22 @@ void vertex() {
 
 void fragment() {
 	vec2 p = local_point.xz - center;
-	float pores = dot(texture(concrete, p * 0.67).rgb, vec3(0.22, 0.67, 0.11));
-	vec3 mineral = mix(vec3(0.085, 0.092, 0.098), vec3(0.24, 0.226, 0.205), pores);
+	vec2 conc_uv = p * 0.42;
+	vec2 bit_uv = p * 0.36;
+	vec3 conc_tex = texture(concrete, conc_uv).rgb;
+	float conc_ao = texture(ao_map, conc_uv).r;
+	float pores = dot(conc_tex, vec3(0.22, 0.67, 0.11));
+	vec3 mineral = mix(vec3(0.085, 0.092, 0.098), vec3(0.24, 0.228, 0.208), pores) * mix(0.76, 1.04, conc_ao);
 	float wall = max(abs(p.x) / footprint.x, abs(p.y) / footprint.y);
-	float seams = 1.0 - smoothstep(0.008, 0.023, min(abs(fract(p.x * 0.25 + 0.5) - 0.5),
+	float seams = 1.0 - smoothstep(0.008, 0.026, min(abs(fract(p.x * 0.25 + 0.5) - 0.5),
 		abs(fract(p.y * 0.25 + 0.5) - 0.5)));
-	mineral *= 0.93 + irregular(p * 0.33) * 0.075 - seams * 0.17 - smoothstep(0.76, 0.99, wall) * 0.22;
+	// Weathered bitumen waterproofing patches & tarred expansion seams over damaged concrete.
+	float tar_patch = smoothstep(0.54, 0.80, roof_noise(p * 0.24 + vec2(3.7, -2.1)) * 0.68
+		+ roof_noise(p * 0.65 - 1.4) * 0.32);
+	float bitumen_mask = clamp(tar_patch * 0.42 + seams * 0.72 + smoothstep(0.82, 0.99, wall) * 0.36, 0.0, 0.85);
+	vec3 bit_col = texture(bitumen_albedo, bit_uv).rgb * vec3(0.42, 0.43, 0.44);
+	mineral = mix(mineral, bit_col, bitumen_mask);
+	mineral *= 0.93 + irregular(p * 0.33) * 0.075 - seams * 0.15 - smoothstep(0.76, 0.99, wall) * 0.22;
 
 	// Drainage staining near parapet edges, around the 6 deck drains, and beside service pads.
 	float drain_stain = 0.0;
@@ -111,11 +125,13 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, vec3(0.68, 0.75, 0.72), clamp(foam * 0.84 + caustic * 0.22, 0.0, 0.86));
 	EMISSION = vec3(1.0, 0.64, 0.26) * amber_pool * 0.20;
 
-	float base_rough = mix(0.89, texture(roughness_map, p * 0.67).r, 0.45);
+	float conc_rough = texture(roughness_map, conc_uv).r;
+	float bit_rough = texture(bitumen_roughness, bit_uv).r;
+	float base_rough = mix(0.88, mix(conc_rough, bit_rough, bitumen_mask), 0.52);
 	ROUGHNESS = mix(mix(base_rough, 0.36, wet), 0.23, puddle * (1.0 - foam * 0.8));
 	SPECULAR = mix(mix(0.24, 0.34, wet), 0.38, puddle);
 	if (quality > 0) {
-		vec3 concrete_relief = texture(relief_map, p * 0.67).rgb;
+		vec3 concrete_relief = mix(texture(relief_map, conc_uv).rgb, texture(bitumen_normal, bit_uv).rgb, bitumen_mask * 0.65);
 		float flatten = max(film * 0.77, puddle * 0.88);
 		concrete_relief.xy = mix(concrete_relief.xy, vec2(0.5), flatten);
 		concrete_relief.xy += vec2(ripple * 0.06, sin(run.x * 7.1 + run.y * 4.0) * 0.05) * film;
@@ -136,7 +152,7 @@ void fragment() {
 			float ring = exp(-pow((radius - life * 0.28) * 39.0, 2.0)) * (1.0 - life);
 			concrete_relief.xy += drop / max(0.018, radius) * ring * rain * max(wet, puddle) * mix(0.19, 0.30, puddle) * drop_aa;
 		}
-		NORMAL = projected_normal(NORMAL, VERTEX, p * 0.67, concrete_relief, 0.6);
+		NORMAL = projected_normal(NORMAL, VERTEX, conc_uv, concrete_relief, 0.62);
 	}
 }
 
