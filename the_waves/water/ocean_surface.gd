@@ -8,6 +8,8 @@ const BERTH_DIVISIONS := 8
 const CITY_RASTER := Rect2(-452, -912, 868, 1424)
 const CITY_PIXEL := 2.0
 const BREAKING_LIP_SHADER := preload("res://the_waves/shaders/breaking_lip.gdshader")
+const FFT_OCEAN_SCRIPT_PATH := "res://the_waves/water/fft_ocean_compute.gd"
+const FOAM_ADVECTION_SCRIPT_PATH := "res://the_waves/water/foam_advection_compute.gd"
 const LIP_HALF_SPAN := 560.0
 const LIP_LATERAL_SEGMENTS := 160
 const LIP_CURL_SEGMENTS := 14
@@ -17,6 +19,15 @@ var city_refinement := false
 var water_material: ShaderMaterial
 var breaking_lip_mesh: MeshInstance3D
 var breaking_lip_material: ShaderMaterial
+
+var fft_ocean: Object = null
+var foam_advection: Object = null
+var _fft_ready: bool = false
+var _foam_ready: bool = false
+var _foam_vessel_pos_type: int = TYPE_VECTOR3
+var _city_proximity_image: Image = null
+var _last_sim_time: float = -1.0
+var _last_tsunami_active: bool = false
 
 
 func _ready() -> void:
@@ -35,7 +46,16 @@ func _ready() -> void:
 	water_material.set_shader_parameter("offshore_headings", PackedVector2Array(OceanState.OFFSHORE_HEADINGS))
 	# Keep rooftop dry-cap depression disabled so the tsunami crest washes naturally across the roof deck.
 	water_material.set_shader_parameter("roof_shape", Vector4.ZERO)
+	water_material.set_shader_parameter("fft_enabled", 0.0)
+	water_material.set_shader_parameter("fft_patch_size", 116.0)
+	water_material.set_shader_parameter("fft_detail_patch_size", 29.0)
+	water_material.set_shader_parameter("advected_foam_enabled", 0.0)
+	water_material.set_shader_parameter("foam_world_bounds", Vector4(
+		CITY_RASTER.position.x, CITY_RASTER.position.y,
+		1.0 / CITY_RASTER.size.x, 1.0 / CITY_RASTER.size.y))
 	_setup_breaking_lip()
+	_bind_fft_ocean()
+	_bind_foam_advection()
 	state.time_changed.connect(sync_time)
 	state.settings_changed.connect(sync_state)
 	state.event_changed.connect(sync_event)
@@ -44,8 +64,144 @@ func _ready() -> void:
 	sync_event()
 
 
-func _process(_delta: float) -> void:
+func _exit_tree() -> void:
+	_cleanup_compute_modules()
+
+
+func _process(delta: float) -> void:
+	_update_compute_modules(delta, false)
 	_sync_breaking_lip_runtime()
+
+
+func _cleanup_compute_modules() -> void:
+	if fft_ocean != null:
+		if fft_ocean.has_method("cleanup"):
+			fft_ocean.cleanup()
+		fft_ocean = null
+	_fft_ready = false
+	if foam_advection != null:
+		if foam_advection.has_method("cleanup"):
+			foam_advection.cleanup()
+		foam_advection = null
+	_foam_ready = false
+
+
+func _bind_fft_ocean() -> void:
+	if fft_ocean != null:
+		if fft_ocean.has_method("cleanup"):
+			fft_ocean.cleanup()
+		fft_ocean = null
+	_fft_ready = false
+	if water_material != null:
+		water_material.set_shader_parameter("fft_enabled", 0.0)
+	if not ResourceLoader.exists(FFT_OCEAN_SCRIPT_PATH):
+		return
+	var script: Script = load(FFT_OCEAN_SCRIPT_PATH) as Script
+	if script == null:
+		return
+	var instance: Object = script.new()
+	if instance == null or not instance.has_method("configure"):
+		return
+	var ok: bool = bool(instance.configure(state))
+	if ok and bool(instance.get("available")):
+		fft_ocean = instance
+		var disp_tex: Variant = fft_ocean.get("displacement_texture")
+		var norm_tex: Variant = fft_ocean.get("normal_texture")
+		var patch_sz: Variant = fft_ocean.get("patch_size")
+		var detail_sz: Variant = fft_ocean.get("detail_patch_size")
+		if disp_tex != null and norm_tex != null and water_material != null:
+			water_material.set_shader_parameter("fft_disp_tex", disp_tex)
+			water_material.set_shader_parameter("fft_norm_tex", norm_tex)
+			if patch_sz is float or patch_sz is int:
+				water_material.set_shader_parameter("fft_patch_size", maxf(float(patch_sz), 1.0))
+			if detail_sz is float or detail_sz is int:
+				water_material.set_shader_parameter("fft_detail_patch_size", maxf(float(detail_sz), 1.0))
+			water_material.set_shader_parameter("fft_enabled", 1.0)
+			_fft_ready = true
+			return
+	if instance.has_method("cleanup"):
+		instance.cleanup()
+
+
+func _bind_foam_advection() -> void:
+	if foam_advection != null:
+		if foam_advection.has_method("cleanup"):
+			foam_advection.cleanup()
+		foam_advection = null
+	_foam_ready = false
+	if water_material != null:
+		water_material.set_shader_parameter("advected_foam_enabled", 0.0)
+	if not ResourceLoader.exists(FOAM_ADVECTION_SCRIPT_PATH):
+		return
+	var script: Script = load(FOAM_ADVECTION_SCRIPT_PATH) as Script
+	if script == null:
+		return
+	var instance: Object = script.new()
+	if instance == null or not instance.has_method("configure"):
+		return
+	var ok: bool = bool(instance.configure(state, _city_proximity_image))
+	if ok and bool(instance.get("available")):
+		foam_advection = instance
+		_foam_vessel_pos_type = TYPE_VECTOR3
+		for m: Dictionary in foam_advection.get_method_list():
+			if m.get("name", "") == "update":
+				var args: Array = m.get("args", [])
+				if args.size() >= 4:
+					var arg_type: int = int(args[3].get("type", TYPE_VECTOR3))
+					if arg_type != TYPE_NIL:
+						_foam_vessel_pos_type = arg_type
+				break
+		var foam_tex: Variant = foam_advection.get("foam_texture")
+		var bounds: Variant = foam_advection.get("world_bounds")
+		if foam_tex != null and water_material != null:
+			water_material.set_shader_parameter("advected_foam_tex", foam_tex)
+			if bounds is Vector4:
+				water_material.set_shader_parameter("foam_world_bounds", bounds)
+			water_material.set_shader_parameter("advected_foam_enabled", 1.0)
+			_foam_ready = true
+			return
+	if instance.has_method("cleanup"):
+		instance.cleanup()
+
+
+func _update_compute_modules(frame_delta: float, from_time_sync: bool) -> void:
+	if state == null:
+		return
+	var time_reset: bool = _last_sim_time >= 0.0 and (
+		state.sim_time < _last_sim_time - 0.0001
+		or (state.sim_time == 0.0 and _last_sim_time > 0.0)
+	)
+	var event_reset: bool = _last_tsunami_active and not state.tsunami.active
+	if time_reset or event_reset:
+		if _fft_ready and fft_ocean != null and fft_ocean.has_method("reset"):
+			fft_ocean.reset()
+		if _foam_ready and foam_advection != null and foam_advection.has_method("reset"):
+			foam_advection.reset()
+	var sim_dt: float = 0.0
+	if from_time_sync:
+		if _last_sim_time >= 0.0 and not time_reset:
+			sim_dt = clampf(state.sim_time - _last_sim_time, 0.0, 0.5)
+	elif not state.paused:
+		sim_dt = clampf(frame_delta * state.playback_speed, 0.0, 0.25)
+	_last_sim_time = state.sim_time
+	_last_tsunami_active = state.tsunami.active
+	if _fft_ready and fft_ocean != null and fft_ocean.has_method("update"):
+		fft_ocean.update(state.sim_time, state.wind, state.swell, state.weather_mode)
+	if _foam_ready and foam_advection != null and foam_advection.has_method("update"):
+		var vc_var: Variant = water_material.get_shader_parameter(&"vessel_center")
+		var vc: Vector4 = vc_var if vc_var is Vector4 else Vector4.ZERO
+		var vy_var: Variant = water_material.get_shader_parameter(&"vessel_yaw")
+		var vy: float = float(vy_var) if (vy_var is float or vy_var is int) else 0.0
+		var vi_var: Variant = water_material.get_shader_parameter(&"vessel_impact")
+		var vi: Vector2 = vi_var if vi_var is Vector2 else Vector2.ZERO
+		var vessel_pos: Variant
+		if _foam_vessel_pos_type == TYPE_VECTOR4:
+			vessel_pos = vc
+		elif _foam_vessel_pos_type == TYPE_VECTOR2:
+			vessel_pos = Vector2(vc.x, vc.z) if vc.w > 0.0 else Vector2(1e6, 1e6)
+		else:
+			vessel_pos = Vector3(vc.x, vc.y, vc.z) if vc.w > 0.0 else Vector3.ZERO
+		foam_advection.update(state.sim_time, sim_dt, state.paused, vessel_pos, vy, vi if vc.w > 0.0 else Vector2.ZERO)
 
 
 func _setup_breaking_lip() -> void:
@@ -142,6 +298,15 @@ func _sync_breaking_lip_runtime() -> void:
 	_mirror_lip_param(&"storm_darkening")
 	_mirror_lip_param(&"lightning_flash")
 	_mirror_lip_param(&"lightning_dir")
+	_mirror_lip_param(&"time_driver")
+	_mirror_lip_param(&"sun_dir")
+	_mirror_lip_param(&"moon_dir")
+	_mirror_lip_param(&"daylight_factor")
+	_mirror_lip_param(&"twilight_factor")
+	_mirror_lip_param(&"sky_clarity")
+	_mirror_lip_param(&"weather_storm")
+	_mirror_lip_param(&"clarity")
+	_mirror_lip_param(&"wind")
 	_mirror_lip_param(&"dry_room_enabled")
 	_mirror_lip_param(&"dry_room_bounds")
 	_mirror_lip_param(&"dry_room_heights")
@@ -156,6 +321,7 @@ func sync_time() -> void:
 	water_material.set_shader_parameter("sim_time", state.sim_time)
 	if breaking_lip_material != null:
 		breaking_lip_material.set_shader_parameter("sim_time", state.sim_time)
+	_update_compute_modules(0.0, true)
 	_sync_breaking_lip_runtime()
 
 
@@ -169,6 +335,8 @@ func sync_state() -> void:
 	if breaking_lip_material != null:
 		breaking_lip_material.set_shader_parameter("sea_level", state.sea_level)
 		breaking_lip_material.set_shader_parameter("cloud_coverage", state.cloud)
+		breaking_lip_material.set_shader_parameter("clarity", state.clarity)
+		breaking_lip_material.set_shader_parameter("wind", state.wind)
 
 
 func sync_event() -> void:
@@ -217,9 +385,11 @@ func configure_city(coast: Node3D) -> void:
 			for x: int in range(first.x, last.x):
 				var old: Color = terrain.get_pixel(x, y)
 				terrain.set_pixel(x, y, Color(old.r, maxf(old.g, float(transverse)), maxf(old.b, float(longitudinal))))
+	_city_proximity_image = terrain
 	water_material.set_shader_parameter("city_detail", ImageTexture.create_from_image(terrain))
 	water_material.set_shader_parameter("city_bounds", Vector4(CITY_RASTER.position.x, CITY_RASTER.position.y,
 		CITY_RASTER.size.x, CITY_RASTER.size.y))
+	_bind_foam_advection()
 
 
 ## A single indexed disk with 0.72 m near rings and progressively wider rings
