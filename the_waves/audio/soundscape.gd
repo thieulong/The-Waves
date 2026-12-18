@@ -46,6 +46,7 @@ var approach: float
 var local_rush: float
 var local_runoff: float
 var siren_level: float = 0.0
+var submersion: float = 0.0
 
 
 func configure(city: Node3D) -> void:
@@ -132,6 +133,7 @@ func reset_impact() -> void:
 	last_impact.fill(-20.0)
 	last_creak = -20.0
 	siren_level = 0.0
+	submersion = 0.0
 	if is_instance_valid(siren_player):
 		siren_player.stop()
 		siren_player.volume_db = SILENCE
@@ -149,10 +151,16 @@ func _process(delta: float) -> void:
 	var menu_gain: float = -8.0 if world.controls_blocked else 0.0
 	var rain: float = state.rain
 	var population: float = float(world.coast.visible_vehicle_count) / maxf(1.0, world.coast.vehicle_origins.size())
-	fade(wind_player, lerpf(-25.0, -17.0, exposure) + linear_to_db(maxf(0.03, state.wind)) + menu_gain, weight)
-	fade(rain_player, gain(rain * (0.19 if aboard else exposure), -21.5) + menu_gain, weight)
+	var target_submersion: float = 0.0
+	if exposed and state.tsunami.active and "submersion" in rooftop:
+		target_submersion = clampf(float(rooftop.submersion), 0.0, 1.0)
+	var sub_weight: float = 1.0 - exp(-delta * (10.5 if target_submersion > submersion else 4.5))
+	submersion = lerpf(submersion, target_submersion, sub_weight)
+	var sub_air_duck: float = -18.0 * submersion
+	fade(wind_player, lerpf(-25.0, -17.0, exposure) + linear_to_db(maxf(0.03, state.wind)) + menu_gain + sub_air_duck, weight)
+	fade(rain_player, gain(rain * (0.19 if aboard else exposure), -21.5) + menu_gain + sub_air_duck, weight)
 	fade(glass_player, gain(rain * ((1.0 - exposure) if not aboard else 0.65), -16.0) + menu_gain, weight)
-	fade(road_player, gain(population, (-43.0 if aboard else lerpf(-32.0, -26.0, exposure))) + menu_gain, weight)
+	fade(road_player, gain(population, (-43.0 if aboard else lerpf(-32.0, -26.0, exposure))) + menu_gain + sub_air_duck, weight)
 	fade(rigging_player, (-29.0 + menu_gain) if aboard else SILENCE, weight)
 
 	var eye: Vector3 = world.observer.camera.global_position
@@ -189,16 +197,23 @@ func _process(delta: float) -> void:
 		rooftop.global_position + Vector3(4.8, 0.0, -8.5) if exposed else Vector3(-1.0, ApartmentLayout.FLOOR, -3.05))
 	runoff_player.global_position = drainage_point
 	hull_player.global_position = vessel.to_global(Vector3(6.78, -2.9, -4.0))
-	fade(surf_player, lerpf(-39.0, -24.0, exposure) + menu_gain, weight)
-	fade(rush_player, gain(maxf(approach * 0.60, local_rush), lerpf(-15.0, -5.5, exposure)), weight)
-	fade(rumble_player, gain(maxf(approach, contact * event_gain * 0.71), -14.5), weight)
+	fade(surf_player, lerpf(-39.0, -24.0, exposure) + menu_gain + sub_air_duck * 0.65, weight)
+	fade(rush_player, gain(maxf(maxf(approach * 0.60, local_rush), submersion * event_gain * 0.92), lerpf(-15.0, -5.5, exposure)), weight)
+	var rumble_drive: float = maxf(maxf(approach, contact * event_gain * 0.71), submersion * event_gain * 1.0)
+	var rumble_peak_db: float = lerpf(-14.5, -5.0, submersion)
+	fade(rumble_player, gain(rumble_drive, rumble_peak_db), weight)
+	rush_player.pitch_scale = lerpf(0.72, 0.46, submersion)
+	rumble_player.pitch_scale = lerpf(1.0, 0.68, submersion)
 	fade(runoff_player, gain(local_runoff, lerpf(-29.0, -21.0, exposure)), weight)
 	fade(hull_player, lerpf(-32.0, -14.0, local_rush) + menu_gain if aboard else SILENCE, weight)
 	update_coastal_siren(time, distance, event_gain, weight, menu_gain)
-	environment_filter.cutoff_hz = lerpf(environment_filter.cutoff_hz, lerpf(1400.0, 14000.0, exposure), weight)
+	var target_env_cutoff: float = lerpf(1400.0, 14000.0, exposure)
+	target_env_cutoff = lerpf(target_env_cutoff, 260.0, submersion)
+	environment_filter.cutoff_hz = lerpf(environment_filter.cutoff_hz, target_env_cutoff, maxf(weight, sub_weight))
 	var event_cutoff: float = lerpf(810.0, 12000.0, exposure)
 	event_cutoff = lerpf(320.0, event_cutoff, 1.0 - approach * 0.58)
-	effects_filter.cutoff_hz = lerpf(effects_filter.cutoff_hz, event_cutoff, weight)
+	event_cutoff = lerpf(event_cutoff, 230.0, submersion)
+	effects_filter.cutoff_hz = lerpf(effects_filter.cutoff_hz, event_cutoff, maxf(weight, sub_weight))
 	if audible and event_gain > 0.0:
 		play_impacts(time, contact, eye, heading)
 

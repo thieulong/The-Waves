@@ -44,8 +44,14 @@ func run() -> void:
 	seek_roof(state, lead_seconds)
 	var unrestricted_peak: float = state.elevation_at(site, lead_seconds)
 	world.set_view(1)
+	roof._process(0.0)
 	check(unrestricted_peak > camera_y + 3.0 and absf(roof.local_height - unrestricted_peak) < 0.01,
 		"roof interaction samples the unrestricted shared crest above natural eye height")
+	check(roof.submersion > 0.85 and roof.submersion_rect.visible,
+		"brief crest passing above eye height triggers the rooftop underwater submersion overlay")
+	world.soundscape._process(0.6)
+	check(world.soundscape.submersion > 0.5 and world.soundscape.environment_filter.cutoff_hz < 2000.0,
+		"rooftop underwater submersion smoothly muffles the audio low-pass filter")
 	var coast: Node3D = world.coast
 	coast.update_traffic(state.sim_time)
 	var traffic: int = coast.visible_vehicle_count
@@ -64,6 +70,11 @@ func run() -> void:
 	print("Roof shared crest %.2f m at %.2f s; sustained mean %.2f m" % [
 		unrestricted_peak, lead_seconds, hold_level])
 	check(absf(hold_level - roof.DECK_Y) < 0.35, "sustained water remains near the deck elevation")
+	roof._process(0.0)
+	world.soundscape._process(1.4)
+	check(roof.submersion == 0.0 and world.soundscape.submersion < 0.05
+		and world.soundscape.environment_filter.cutoff_hz > 10500.0,
+		"post-crest emergence clears underwater submersion and restores open-air rooftop audio")
 	seek_roof(state, lead_seconds + 87.0)
 	check(roof.overflow < 0.05 and roof.wetness > 0.20 and not roof.film.visible,
 		"moving overflow drains and leaves damp concrete during recession")
@@ -138,27 +149,29 @@ func test_roof_render(world: Node3D, crest_time: float) -> void:
 	camera.global_position = Vector3(site.x, 55.0, site.y)
 	material.set_shader_parameter("diagnostic_height", true)
 	var roof_shape: Vector4 = material.get_shader_parameter("roof_shape")
+	check(roof_shape.w == 0.0, "rooftop dry-cap wave shield is disabled in production")
+	var rendered_over_deck: Color = await center_pixel()
 	material.set_shader_parameter("roof_shape", Vector4.ZERO)
 	var unrestricted: Color = await center_pixel()
-	material.set_shader_parameter("roof_shape", roof_shape)
-	var protected: Color = await center_pixel()
-	print("Deck GPU sample: source %s (%.2f m), protected %s" % [unrestricted, decode_height(unrestricted), protected])
-	check(decode_height(unrestricted) > 38.1 and protected.b > 0.08,
-		"Metal reads unrestricted crest above deck and opaque walkable roof with protection enabled")
+	print("Deck GPU sample: rendered %s (%.2f m), unrestricted %s (%.2f m)" % [
+		rendered_over_deck, decode_height(rendered_over_deck), unrestricted, decode_height(unrestricted)])
+	check(decode_height(rendered_over_deck) > 38.1 and absf(decode_height(rendered_over_deck) - decode_height(unrestricted)) < 0.15,
+		"Metal renders the unrestricted tsunami crest washing naturally over the rooftop deck")
 	camera.global_position = Vector3(site.x - 1.0, 55.0, site.y - 15.0)
-	var blend: float = decode_height(await center_pixel())
-	material.set_shader_parameter("roof_shape", Vector4.ZERO)
-	var regular: float = decode_height(await center_pixel())
-	print("Roof edge GPU sample: blended %.2f m / unrestricted %.2f m" % [blend, regular])
 	material.set_shader_parameter("roof_shape", roof_shape)
-	check(blend > 33.84 and regular > blend + 1.0,
-		"Metal reads continuous intermediate water elevation just outside the roof")
+	var edge_rendered: float = decode_height(await center_pixel())
+	material.set_shader_parameter("roof_shape", Vector4.ZERO)
+	var edge_regular: float = decode_height(await center_pixel())
+	print("Roof edge GPU sample: rendered %.2f m / unrestricted %.2f m" % [edge_rendered, edge_regular])
+	check(absf(edge_rendered - edge_regular) < 0.15,
+		"Metal reads continuous unrestricted water elevation immediately outside the roof parapet")
 	camera.global_position = Vector3(site.x - 1.0, 55.0, site.y - 67.0)
+	material.set_shader_parameter("roof_shape", roof_shape)
 	var distant: Color = await center_pixel()
 	material.set_shader_parameter("roof_shape", Vector4.ZERO)
 	var far_regular: Color = await center_pixel()
 	check(distant.is_equal_approx(far_regular),
-		"the rooftop deformation leaves the rendered wave outside its local footprint unchanged")
+		"the rooftop leaves the rendered wave outside its local footprint unchanged")
 	material.set_shader_parameter("roof_shape", roof_shape)
 	material.set_shader_parameter("diagnostic_height", false)
 	world.world_environment.environment = environment
