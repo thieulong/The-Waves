@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dsq2ygobh80il"
+path="res://.godot/imported/foam_advection.glsl-38316a845e605cf9f0858a2d33de73e0.res"
+
+[deps]
+
+source_file="res://the_waves/shaders/compute/foam_advection.glsl"
+dest_files=["res://.godot/imported/foam_advection.glsl-38316a845e605cf9f0858a2d33de73e0.res"]
+
+[params]
+
