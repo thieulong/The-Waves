@@ -13,6 +13,8 @@ uniform vec4 tsunami_timing;
 uniform float tsunami_birth_seconds = 3.0;
 uniform float lip_fade = 0.0;
 uniform float lip_half_span = 560.0;
+uniform float clarity = 0.72;
+uniform float wind = 0.55;
 
 uniform bool dry_room_enabled = false;
 uniform vec4 dry_room_bounds;
@@ -42,16 +44,25 @@ float hull_beam(float z) {
 	return max(0.25, 7.50 * bow * stern);
 }
 
-float lip_foam_noise(vec2 pos) {
+float lip_foam_noise(vec2 pos, float detail_fade) {
 	vec2 warp = vec2(
 		cloud_noise(pos * 0.58 + vec2(4.2, 9.1)),
 		cloud_noise(pos * 0.58 + vec2(17.3, 3.7))
 	) - 0.5;
-	vec2 p = pos + warp * 0.75;
+	vec2 p = pos + warp * 0.78;
 	float coarse = cloud_noise(p * 1.35);
-	float ridge = 1.0 - abs(cloud_noise(p * 4.2 - warp * 1.5 + vec2(coarse * 1.1, -coarse * 0.8)) * 2.0 - 1.0);
+	float ridge = 1.0 - abs(cloud_noise(p * 4.2 - warp * 1.6 + vec2(coarse * 1.1, -coarse * 0.8)) * 2.0 - 1.0);
+	float web = pow(ridge, 2.2);
 	float fine = cloud_noise(p * 10.5 + vec2(ridge * 1.6, -coarse * 1.4));
-	return clamp(coarse * 0.38 + pow(ridge, 2.0) * 0.42 + fine * 0.28, 0.0, 1.0);
+	float body = coarse * 0.34 + web * 0.44 + fine * 0.26;
+	if (detail_fade > 0.02) {
+		// Anisotropic wind-sheared aerated foam threads & fine spray webbing.
+		float thread = 1.0 - abs(cloud_noise(vec2(p.x * 12.0 + web * 1.6, p.y * 5.2 - coarse * 1.3)) * 2.0 - 1.0);
+		float micro = cloud_noise(p * 23.0 + vec2(thread * 2.2, -web * 1.9));
+		float lace = clamp(pow(thread, 1.9) * 0.64 + micro * 0.44, 0.0, 1.0);
+		body = mix(body, body * (0.48 + 0.76 * lace) + lace * 0.22, detail_fade);
+	}
+	return clamp(body, 0.0, 1.0);
 }
 
 void vertex() {
@@ -159,12 +170,15 @@ void fragment() {
 	vec3 direction_to_eye = eye / max(distance_to_eye, 0.001);
 	vec3 normal = normalize(lip_normal);
 	float storm = clamp(storm_darkening, 0.0, 1.0);
+	float detail_fade = 1.0 - smoothstep(55.0, 280.0, distance_to_eye);
+	float day_water_lift = time_driver < 0.5 ? 1.0 : mix(0.58, 1.38, smoothstep(0.0, 0.85, daylight_factor));
+	float foam_lit_scale = time_driver < 0.5 ? 1.0 : mix(0.62, 1.16, smoothstep(0.0, 0.80, daylight_factor));
 
-	// Scrolling frothy whitewater rushing forward over the breaking lip.
+	// Multi-scale scrolling aerated foam webbing rushing forward over the breaking lip.
 	vec2 flow_uv = vec2(lip_lateral * 0.16, lip_v * 3.6 - sim_time * 2.1);
-	float foam_a = lip_foam_noise(flow_uv);
-	float foam_b = lip_foam_noise(vec2(lip_lateral * 0.38 + foam_a * 0.9, lip_v * 6.4 - sim_time * 3.3));
-	float froth = clamp(foam_a * 0.52 + foam_b * 0.56, 0.0, 1.0);
+	float foam_a = lip_foam_noise(flow_uv, detail_fade);
+	float foam_b = lip_foam_noise(vec2(lip_lateral * 0.38 + foam_a * 0.9, lip_v * 6.4 - sim_time * 3.3), detail_fade);
+	float froth = clamp(foam_a * 0.50 + foam_b * 0.58, 0.0, 1.0);
 
 	// Seamless back feather into the crest and ragged frothy spray tongues along the plunging tip.
 	float back_alpha = smoothstep(0.0, 0.16, lip_v);
@@ -176,47 +190,65 @@ void fragment() {
 	}
 
 	vec3 horizon_back = normalize(vec3(-tsunami_direction.x, 0.16, -tsunami_direction.y));
+	vec3 light_direction = active_light_direction();
 	float view_to_horizon = pow(max(dot(-direction_to_eye, horizon_back), 0.0), 2.0);
+	float view_to_sun = pow(max(dot(-direction_to_eye, light_direction), 0.0), 2.5)
+		* (time_driver < 0.5 ? 0.35 : smoothstep(0.0, 0.45, daylight_factor));
 	float lightning_back = lightning_flash * (0.45 + 1.15 * pow(max(dot(-direction_to_eye, normalize(lightning_dir)), 0.0), 2.0));
+
+	// Beer-Lambert optical path thickness through the curling arch (thick shoulder -> thin plunging tip).
+	float arch_thickness = mix(5.8, 0.65, smoothstep(0.14, 0.86, lip_v));
+	vec3 beer_crest = exp(-arch_thickness * vec3(0.52, 0.135, 0.095) * mix(1.45, 0.72, clarity));
 
 	vec3 color;
 	if (FRONT_FACING) {
-		// Outer curling arch: heavy dark ocean mass, luminous backlit emerald-teal core, lacy tumbling foam.
+		// Outer curling arch: heavy dark ocean mass, crisp Schlick Fresnel, Beer-Lambert emerald-teal core, lacy foam webbing.
 		float facing = max(dot(normal, direction_to_eye), 0.0);
-		float fresnel = 0.02 + 0.98 * pow(1.0 - facing, 4.0);
-		vec3 base_water = mix(vec3(0.006, 0.024, 0.032), vec3(0.015, 0.062, 0.070), smoothstep(0.18, 0.76, lip_v))
-			* (1.0 - storm * 0.24);
-		vec3 reflected_sky = ocean_sky(reflect(-direction_to_eye, normal), true) * 0.42;
-		color = mix(base_water, reflected_sky, fresnel * 0.34);
+		float fresnel = 0.0204 + 0.9796 * pow(1.0 - facing, 5.0);
+		vec3 base_water = mix(vec3(0.004, 0.018, 0.026), vec3(0.014, 0.064, 0.072), smoothstep(0.16, 0.78, lip_v))
+			* day_water_lift * (1.0 - storm * 0.24);
+		vec3 reflected_sky = ocean_sky(reflect(-direction_to_eye, normal), true) * 0.56;
+		color = mix(base_water, reflected_sky, fresnel * 0.44);
 
-		// Backlit emerald-teal translucency through the thin curling arch.
-		float arch_thin = smoothstep(0.18, 0.52, lip_v) * (1.0 - smoothstep(0.76, 0.98, lip_v));
-		float sss_energy = (0.24 + 0.76 * view_to_horizon) * (1.0 - storm * 0.22) * 0.58 + lightning_back * 1.30;
-		vec3 sss_color = mix(vec3(0.010, 0.130, 0.115), vec3(0.028, 0.245, 0.205), smoothstep(0.26, 0.72, lip_v));
-		sss_color = mix(sss_color, vec3(0.09, 0.42, 0.39), clamp(lightning_flash * 0.60, 0.0, 0.60));
-		color += sss_color * arch_thin * sss_energy * (0.35 + 0.65 * (1.0 - froth));
+		// Crisp wet specular glint along the curling crest shoulder.
+		vec3 half_vec = normalize(direction_to_eye + light_direction);
+		float glint = pow(max(dot(normal, half_vec), 0.0), mix(180.0, 48.0, wind));
+		color += active_solar_color() * glint * 0.38 * (1.0 - cloud_coverage * 0.65) * (1.0 - storm * 0.55) * (1.0 - froth * 0.75);
 
-		// High-contrast lacy whitewater streaks thickening into tumbling froth at the plunging lip.
-		float arch_lace = smoothstep(0.45, 0.68, froth) * smoothstep(0.08, 0.40, lip_v) * 0.84;
-		float plunging_froth = smoothstep(0.32, 0.64, froth) * smoothstep(0.54, 0.92, lip_v) * 0.94;
-		float foam_mask = clamp(max(arch_lace, plunging_froth), 0.0, 0.95);
-		vec3 foam_lit = mix(vec3(0.42, 0.52, 0.55), vec3(0.72, 0.80, 0.82), smoothstep(0.48, 0.82, froth))
-			* (1.0 - storm * 0.20) + vec3(0.24, 0.30, 0.38) * lightning_flash * 0.45;
+		// Aerated dark-emerald turbulent subsurface band beneath the frothy web.
+		float aerated_band = smoothstep(0.28, 0.72, foam_a) * smoothstep(0.14, 0.68, lip_v);
+		color = mix(color, vec3(0.026, 0.118, 0.124) * day_water_lift * (1.0 - storm * 0.20), aerated_band * 0.46);
+
+		// Beer-Lambert backlit emerald-teal translucency through the thin curling arch.
+		float arch_thin = smoothstep(0.16, 0.52, lip_v) * (1.0 - smoothstep(0.78, 0.98, lip_v));
+		float sss_energy = (0.24 + 0.76 * view_to_horizon + 0.52 * view_to_sun) * (1.0 - storm * 0.18) * 0.68 + lightning_back * 1.35;
+		vec3 sss_color = mix(vec3(0.012, 0.155, 0.138), vec3(0.056, 0.385, 0.315), smoothstep(0.24, 0.74, lip_v))
+			* (0.55 + 0.78 * beer_crest);
+		sss_color = mix(sss_color, vec3(0.10, 0.46, 0.43), clamp(lightning_flash * 0.60, 0.0, 0.60));
+		color += sss_color * arch_thin * sss_energy * (0.36 + 0.64 * (1.0 - froth));
+
+		// High-contrast multi-scale lacy whitewater webbing thickening into tumbling froth at the plunging lip.
+		float arch_lace = smoothstep(0.44, 0.67, froth) * smoothstep(0.08, 0.40, lip_v) * 0.86;
+		float plunging_froth = smoothstep(0.30, 0.62, froth) * smoothstep(0.52, 0.92, lip_v) * 0.95;
+		float foam_mask = clamp(max(arch_lace, plunging_froth), 0.0, 0.96);
+		vec3 foam_lit = mix(vec3(0.44, 0.54, 0.57), vec3(0.78, 0.85, 0.86), smoothstep(0.46, 0.80, froth))
+			* foam_lit_scale * (1.0 - storm * 0.18) + vec3(0.24, 0.30, 0.38) * lightning_flash * 0.45;
 		color = mix(color, foam_lit, foam_mask);
 	} else {
-		// Dark hollow barrel underside: deep shadowed vault with transmitted emerald at the thin plunging lip.
-		float vault_shadow = 1.0 - smoothstep(0.58, 0.96, lip_v);
-		vec3 hollow_dark = mix(vec3(0.003, 0.011, 0.017), vec3(0.010, 0.042, 0.048), 1.0 - vault_shadow)
-			* (1.0 - storm * 0.26);
-		float edge_glow = smoothstep(0.52, 0.92, lip_v) * (0.28 + 0.72 * view_to_horizon + lightning_back * 1.05);
-		hollow_dark += vec3(0.028, 0.230, 0.195) * edge_glow * 0.62;
-		float ceiling_froth = smoothstep(0.62, 0.86, froth) * smoothstep(0.42, 0.95, lip_v) * 0.45;
-		vec3 shadowed_foam = vec3(0.22, 0.30, 0.33) * (1.0 - storm * 0.22)
-			+ vec3(0.14, 0.20, 0.26) * lightning_flash * 0.38;
+		// Dark hollow turbulent barrel underside: deep shadowed Beer-Lambert vault with luminous emerald edge bleed.
+		float vault_shadow = 1.0 - smoothstep(0.56, 0.96, lip_v);
+		vec3 hollow_dark = mix(vec3(0.002, 0.009, 0.015), vec3(0.010, 0.044, 0.050), 1.0 - vault_shadow)
+			* day_water_lift * (1.0 - storm * 0.26);
+		float edge_glow = smoothstep(0.48, 0.92, lip_v) * (0.28 + 0.72 * view_to_horizon + 0.40 * view_to_sun + lightning_back * 1.10);
+		hollow_dark += vec3(0.036, 0.285, 0.235) * (0.55 + 0.75 * beer_crest) * edge_glow * 0.66;
+		float ceiling_froth = smoothstep(0.58, 0.84, froth) * smoothstep(0.38, 0.95, lip_v) * 0.50;
+		vec3 shadowed_foam = mix(vec3(0.16, 0.24, 0.27), vec3(0.30, 0.38, 0.40), smoothstep(0.60, 0.88, froth))
+			* foam_lit_scale * (1.0 - storm * 0.22) + vec3(0.14, 0.20, 0.26) * lightning_flash * 0.38;
 		color = mix(hollow_dark, shadowed_foam, ceiling_froth);
 	}
 
-	float haze = 1.0 - exp(-distance_to_eye * 0.00032);
+	float clarity_haze = time_driver < 0.5 ? 1.0 : mix(1.68, 0.30, clamp(sky_clarity, 0.0, 1.0)) * (1.0 + weather_storm * 0.35);
+	float haze = 1.0 - exp(-distance_to_eye * 0.00032 * clarity_haze);
 	ALBEDO = mix(color, horizon_color(), haze);
 	ALPHA = alpha;
 }
