@@ -326,6 +326,25 @@ void fragment() {
 		float aerated = (upper_lip * 0.68 + mid_face * 0.38)
 			* smoothstep(0.40, 0.74, churn) * smoothstep(0.03, 0.20, slope_mag);
 		water = mix(water, vec3(0.034, 0.114, 0.128) * (1.0 - storm * 0.22), aerated * 0.52);
+		// View-dependent backlit emerald-teal subsurface translucency near the steep upper wave crest.
+		vec3 horizon_back = normalize(vec3(-tsunami_direction.x, 0.16, -tsunami_direction.y));
+		float view_to_horizon = pow(max(dot(-direction_to_eye, horizon_back), 0.0), 2.0);
+		float thin_crest = smoothstep(tsunami_shape.x * 0.56, tsunami_shape.x * 0.96, event_surface.x);
+		float steep_wall = smoothstep(0.035, 0.24, slope_mag);
+		float wall_face = clamp(leading_face * 0.85 + upper_lip * 0.45, 0.0, 1.0);
+		float transmission = (1.0 - fresnel * 0.68) * (0.35 + 0.65 * clamp((dot(normal, horizon_back) + 0.60) / 1.60, 0.0, 1.0));
+		float optical_clarity = 0.72 + 0.36 * (1.0 - churn);
+		float horizon_sss = (0.20 + 0.80 * view_to_horizon) * (0.72 + 0.28 * evening) * (1.0 - storm * 0.18);
+		float lightning_sss = lightning_flash * (0.45 + 1.15 * pow(max(dot(-direction_to_eye, normalize(lightning_dir)), 0.0), 2.0));
+		float sss_amount = thin_crest * steep_wall * wall_face * transmission * optical_clarity
+			* (horizon_sss * 0.88 + lightning_sss * 1.25);
+		vec3 sss_tint = mix(vec3(0.012, 0.145, 0.132), vec3(0.058, 0.375, 0.315),
+			smoothstep(tsunami_shape.x * 0.68, tsunami_shape.x * 0.96, event_surface.x));
+		sss_tint = mix(sss_tint, vec3(0.11, 0.46, 0.43), clamp(lightning_flash * 0.58, 0.0, 0.58));
+		water += sss_tint * sss_amount;
+		if (lightning_flash > 0.001) {
+			water += vec3(0.28, 0.36, 0.48) * lightning_flash * upper_lip * leading_face * (0.25 + 0.75 * fresnel) * 0.45;
+		}
 		// Crisp lacy whitewater along the breaking crest lip and fine wind-sheared streaks down the dark face.
 		float lip_mask = churn * (0.58 + 0.64 * streak_lace);
 		float lip_foam = upper_lip * smoothstep(0.49, 0.66, lip_mask)
