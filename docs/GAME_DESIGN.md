@@ -124,11 +124,9 @@ The player watches the enormous wave approach from far away.
 
 As the wave reaches the building:
 
-- Water rises approximately to the rooftop elevation.
-- Some water spills across the rooftop.
-- The player remains standing safely.
-- The main surge passes around the building.
-- Surrounding streets and lower buildings become submerged.
+- Water rises above the rooftop elevation and briefly washes directly over the deck (without an artificial invisible dry shield), immersing the observer in turbulent underwater visuals and muffled low-pass current audio at the peak crest while keeping the player safely anchored on the roof.
+- As the main crest passes, the observer emerges cleanly back into open air and streaming wet vision.
+- Surrounding Kowloon tenements, streets and lower buildings become submerged.
 - After the main crest passes, the remaining water temporarily settles around rooftop level.
 
 The player can observe the flooded city in all directions.
@@ -137,23 +135,19 @@ The building remains structurally intact.
 
 ### Perspective 03 — The Ship
 
-A three-masted historical wooden ship moored to the west bank beyond a bend in the western river at XZ (−396, −624). Its 60 m hull has a raised stern, secured canvas and a sheltered first-person deck. The bow view leads into the curved urban channel.
+A historic three-masted wooden tall sailing ship moored to the west bank beyond a bend in the western river at XZ (−396, −624). Its 60 m tarred timber hull features a painted ochre gunport stripe, curved wooden bulwarks, ornate bowsprit and figurehead, towering fore/main/mizzen masts with standing rigging and wind-billowing square sails, and multi-level walkable decks. The bow view leads into the curved urban channel.
 
 The ship is not travelling offshore.
 
-Its appearance resembles a large traditional wooden ark or old passenger vessel.
-
 Key characteristics:
 
-- Large, tall wooden hull.
-- Spacious open deck.
-- High permanent roof supported by wooden columns.
-- Open sides without doors or enclosed passenger rooms.
-- Weathered wooden materials.
-- Bow facing toward the ocean.
-- Moored along the riverbank.
+- Tall historic wooden sailing hull with curved bulwarks, bollards, cannons, cargo grating and oak barrels.
+- Open wooden main waist deck with twin walkable stairs to both the raised forecastle and raised stern quarterdeck (ship's wheel, binnacle, fluttering ensign).
+- Enterable sheltered stern captain's cabin beneath the quarterdeck with swinging brass lantern, chart table, sea chest, bunk and panoramic stern gallery windows.
+- Three towering masts with fighting tops, standing rigging/ratlines and GPU wind-billowing weathered canvas sails.
+- Bow facing toward the ocean, moored along the riverbank.
 
-The player stands beneath the open-sided wooden pavilion and looks toward the bow and ocean.
+The player can walk freely across the open waist deck, climb to the forecastle or quarterdeck, or take shelter inside the stern captain's cabin.
 
 The incoming wave enters the river aggressively.
 

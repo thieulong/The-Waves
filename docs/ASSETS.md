@@ -102,3 +102,26 @@ The coastal civil-defense warning siren is a project-owned synthesised PCM loop 
 | Active asset | Provenance and synthesis | Active WAV / imported bytes |
 | --- | --- | ---: |
 | `the_waves/assets/soundscape/coastal-siren.wav` | Project-owned seamless 12 s dual-port civil-defense coastal warning siren with bay echoes (48 kHz stereo 16-bit PCM, peak 23,166/32,767, 0 clipped samples); routed through the `Environment` bus | 2,304,044 / 465,723 |
+
+## M11.2 · Apartment CC0 glTF hero models and 2K PBR materials
+
+Sixteen verified [Poly Haven](https://polyhaven.com/) assets under [CC0 1.0](https://polyhaven.com/license) (attribution optional; redistribution permitted) were integrated into `the_waves/assets/shelter_props/` (~98 MB source total; manifest recorded in `the_waves/assets/shelter_props/provenance.json`). All 57 2K JPEG textures are imported with VRAM GPU compression (`compress/mode=2`) and mipmaps. The redesigned tall ship, Kowloon rooftop fixtures, organic HK/SG skyline, tenements, 3D MultiMesh vehicles, and lush trees are project-authored procedural geometry reusing existing CC0 PBR maps.
+
+| Asset | Kind | Source URL | Licence | Source size |
+| --- | --- | --- | --- | ---: |
+| `ClassicNightstand_01` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/ClassicNightstand_01 | CC0 1.0 | 1.35 MB |
+| `modern_wooden_cabinet` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/modern_wooden_cabinet | CC0 1.0 | 7.84 MB |
+| `throw_pillows_01` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/throw_pillows_01 | CC0 1.0 | 4.25 MB |
+| `desk_lamp_arm_01` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/desk_lamp_arm_01 | CC0 1.0 | 8.08 MB |
+| `modern_ceiling_lamp_01` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/modern_ceiling_lamp_01 | CC0 1.0 | 1.02 MB |
+| `potted_plant_01` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/potted_plant_01 | CC0 1.0 | 8.63 MB |
+| `potted_plant_04` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/potted_plant_04 | CC0 1.0 | 5.97 MB |
+| `book_encyclopedia_set_01` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/book_encyclopedia_set_01 | CC0 1.0 | 4.47 MB |
+| `alarm_clock_01` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/alarm_clock_01 | CC0 1.0 | 4.47 MB |
+| `classic_laptop` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/classic_laptop | CC0 1.0 | 5.65 MB |
+| `hanging_picture_frame_02` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/hanging_picture_frame_02 | CC0 1.0 | 2.13 MB |
+| `mid_century_lounge_chair` | 3D model (glTF 2.0 + 2K PBR) | https://polyhaven.com/a/mid_century_lounge_chair | CC0 1.0 | 7.38 MB |
+| `plastered_wall_04` | 2K PBR texture set (Diffuse, NormalGL, Roughness) | https://polyhaven.com/a/plastered_wall_04 | CC0 1.0 | 4.26 MB |
+| `mocha_oak_veneer` | 2K PBR texture set (Diffuse, NormalGL, Roughness) | https://polyhaven.com/a/mocha_oak_veneer | CC0 1.0 | 6.68 MB |
+| `wool_boucle` | 2K PBR texture set (Diffuse, NormalGL, Roughness) | https://polyhaven.com/a/wool_boucle | CC0 1.0 | 13.74 MB |
+| `rough_linen` | 2K PBR texture set (Diffuse, NormalGL, Roughness) | https://polyhaven.com/a/rough_linen | CC0 1.0 | 11.55 MB |
