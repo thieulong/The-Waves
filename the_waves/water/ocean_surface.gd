@@ -33,6 +33,8 @@ func _ready() -> void:
 	water_material.set_shader_parameter("offshore_wavelengths", OceanState.OFFSHORE_WAVELENGTHS)
 	water_material.set_shader_parameter("offshore_amplitudes", OceanState.OFFSHORE_AMPLITUDES)
 	water_material.set_shader_parameter("offshore_headings", PackedVector2Array(OceanState.OFFSHORE_HEADINGS))
+	# Keep rooftop dry-cap depression disabled so the tsunami crest washes naturally across the roof deck.
+	water_material.set_shader_parameter("roof_shape", Vector4.ZERO)
 	_setup_breaking_lip()
 	state.time_changed.connect(sync_time)
 	state.settings_changed.connect(sync_state)

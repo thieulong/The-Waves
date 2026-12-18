@@ -37,7 +37,22 @@ void fragment() {
 	float moving = smoothstep(-0.4, 0.78, boundary + curl * 0.42);
 	float graze = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = mix(vec3(0.08, 0.20, 0.22), vec3(0.75, 0.81, 0.78), foam);
-	ROUGHNESS = 0.36 + 0.24 * foam;
-	SPECULAR = 0.36;
+	ROUGHNESS = 0.38 + 0.24 * foam;
+	SPECULAR = 0.34;
 	ALPHA = moving * overflow * (0.26 + graze * 0.26 + foam * 0.56);
+}
+
+void light() {
+	float ndotl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	DIFFUSE_LIGHT += ndotl * ATTENUATION * LIGHT_COLOR / PI;
+	vec3 half_vec = normalize(VIEW + LIGHT);
+	float ndoth = max(dot(NORMAL, half_vec), 0.0);
+	float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(half_vec, VIEW), 0.0, 1.0), 5.0);
+	if (LIGHT_IS_DIRECTIONAL) {
+		float spec = min(pow(ndoth, 18.0) * fres * ndotl * SPECULAR_AMOUNT * 0.65, 0.10);
+		SPECULAR_LIGHT += spec * ATTENUATION * LIGHT_COLOR;
+	} else {
+		float spec = min(pow(ndoth, 42.0) * fres * ndotl * SPECULAR_AMOUNT * 1.4, 0.42);
+		SPECULAR_LIGHT += spec * ATTENUATION * LIGHT_COLOR;
+	}
 }

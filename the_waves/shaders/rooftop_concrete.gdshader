@@ -56,11 +56,17 @@ void fragment() {
 		drain_stain = max(drain_stain, exp(-min(d_north, d_south) * 1.15));
 	}
 	float streak_noise = roof_noise(p * vec2(0.85, 0.35) + vec2(0.0, roof_noise(p * 0.5) * 1.4));
-	float parapet_runoff = smoothstep(0.66, 0.98, wall) * (0.45 + 0.55 * streak_noise);
-	float hvac_stain = smoothstep(2.6, 0.2, length((p - vec2(-6.1, 5.4)) * vec2(0.85, 0.38)));
-	float bulkhead_stain = smoothstep(2.2, 0.2, length((p - vec2(4.7, 2.7)) * vec2(0.55, 1.2)));
-	float stain = clamp(drain_stain * 0.52 + parapet_runoff * 0.36 + hvac_stain * 0.28 + bulkhead_stain * 0.24, 0.0, 0.72);
-	mineral = mix(mineral, mineral * vec3(0.58, 0.62, 0.56), stain * 0.65);
+	float grime_patch = roof_noise(p * 0.42 + vec2(5.2, 1.8)) * 0.65 + roof_noise(p * 1.15 - 3.7) * 0.35;
+	float parapet_runoff = smoothstep(0.62, 0.98, wall) * (0.48 + 0.52 * streak_noise);
+	float hvac_stain = smoothstep(2.9, 0.2, length((p - vec2(-6.1, 5.4)) * vec2(0.82, 0.36)));
+	float tank_stain = smoothstep(2.4, 0.2, length((p - vec2(-6.3, -4.2)) * vec2(0.75, 0.75)));
+	float bulkhead_stain = smoothstep(2.4, 0.2, length((p - vec2(4.7, 2.7)) * vec2(0.55, 1.15)));
+	float mildew = smoothstep(0.42, 0.82, grime_patch) * (0.28 + 0.72 * smoothstep(0.55, 0.96, wall));
+	float stain = clamp(drain_stain * 0.56 + parapet_runoff * 0.44 + hvac_stain * 0.32 + tank_stain * 0.30 + bulkhead_stain * 0.26 + mildew * 0.32, 0.0, 0.82);
+	mineral = mix(mineral, mineral * vec3(0.50, 0.55, 0.48), stain * 0.72);
+	// Subtle Kowloon iron-rust runoff near chiller rails, water tank frame, and parapet flashing.
+	float rust_zone = clamp(hvac_stain * 0.55 + tank_stain * 0.50 + smoothstep(0.84, 0.99, wall) * smoothstep(0.52, 0.86, streak_noise) * 0.45, 0.0, 1.0);
+	mineral = mix(mineral, mineral * vec3(0.86, 0.60, 0.44), rust_zone * 0.42);
 
 	float fracture = abs(fract(p.x * 0.57 - p.y * 0.33 + 0.061 * sin(p.y * 5.0 + cos(p.x * 4.0))) - 0.5);
 	float chips = (1.0 - smoothstep(0.004, 0.016, fracture)) * smoothstep(0.39, 0.83, irregular(p * 0.71));
@@ -97,20 +103,20 @@ void fragment() {
 	// Grazing sky & warm amber bulkhead light reflection in wet puddles.
 	float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 4.0);
 	float lamp_dist = length(p - vec2(3.92, 2.78));
-	float amber_pool = exp(-lamp_dist * 0.48) * (0.35 + 0.65 * fresnel) * max(puddle, wet * 0.45);
-	vec3 sky_sheen = vec3(0.14, 0.18, 0.22) * fresnel * puddle * 0.55;
+	float amber_pool = exp(-lamp_dist * 0.46) * (0.35 + 0.65 * fresnel) * max(puddle, wet * 0.45);
+	vec3 sky_sheen = vec3(0.11, 0.15, 0.19) * fresnel * puddle * 0.46;
 
-	vec3 wet_concrete = mineral * (1.0 - 0.34 * wet - 0.18 * puddle) + sky_sheen;
+	vec3 wet_concrete = mineral * (1.0 - 0.34 * wet - 0.16 * puddle) + sky_sheen;
 	ALBEDO = mix(wet_concrete, vec3(0.09, 0.19, 0.21), film * 0.49);
 	ALBEDO = mix(ALBEDO, vec3(0.68, 0.75, 0.72), clamp(foam * 0.84 + caustic * 0.22, 0.0, 0.86));
-	EMISSION = vec3(1.0, 0.64, 0.26) * amber_pool * 0.22;
+	EMISSION = vec3(1.0, 0.64, 0.26) * amber_pool * 0.20;
 
-	float base_rough = mix(0.87, texture(roughness_map, p * 0.67).r, 0.45);
-	ROUGHNESS = mix(mix(base_rough, 0.32, wet), 0.18, puddle * (1.0 - foam * 0.8));
-	SPECULAR = mix(mix(0.26, 0.40, wet), 0.48, puddle);
+	float base_rough = mix(0.89, texture(roughness_map, p * 0.67).r, 0.45);
+	ROUGHNESS = mix(mix(base_rough, 0.36, wet), 0.23, puddle * (1.0 - foam * 0.8));
+	SPECULAR = mix(mix(0.24, 0.34, wet), 0.38, puddle);
 	if (quality > 0) {
 		vec3 concrete_relief = texture(relief_map, p * 0.67).rgb;
-		float flatten = max(film * 0.77, puddle * 0.92);
+		float flatten = max(film * 0.77, puddle * 0.88);
 		concrete_relief.xy = mix(concrete_relief.xy, vec2(0.5), flatten);
 		concrete_relief.xy += vec2(ripple * 0.06, sin(run.x * 7.1 + run.y * 4.0) * 0.05) * film;
 		// Isotropic, band-limited micro-ripples in puddles (no 1D sin(p.y) grazing bands).
@@ -131,5 +137,31 @@ void fragment() {
 			concrete_relief.xy += drop / max(0.018, radius) * ring * rain * max(wet, puddle) * mix(0.19, 0.30, puddle) * drop_aa;
 		}
 		NORMAL = projected_normal(NORMAL, VERTEX, p * 0.67, concrete_relief, 0.6);
+	}
+}
+
+void light() {
+	float ndotl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	DIFFUSE_LIGHT += ndotl * ATTENUATION * LIGHT_COLOR / PI;
+
+	// Energy-clamped wet concrete specular: prevents Godot's large angular-distance
+	// DirectionalLight3D area specular from blowing out past AgX HDR bloom into white squares,
+	// while keeping soft overcast sky sheen and warm amber bulkhead reflections natural.
+	vec3 half_vec = normalize(VIEW + LIGHT);
+	float ndoth = max(dot(NORMAL, half_vec), 0.0);
+	float ndotv = max(dot(NORMAL, VIEW), 0.001);
+	float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(half_vec, VIEW), 0.0, 1.0), 5.0);
+	if (LIGHT_IS_DIRECTIONAL) {
+		float r = max(ROUGHNESS, 0.42);
+		float shininess = mix(42.0, 6.0, r);
+		float lobe = pow(ndoth, shininess) * (0.14 + 0.36 * (1.0 - r));
+		float spec = min(lobe * fres * ndotl * SPECULAR_AMOUNT * 1.4, 0.14);
+		SPECULAR_LIGHT += spec * ATTENUATION * LIGHT_COLOR;
+	} else {
+		float r = max(ROUGHNESS, 0.22);
+		float shininess = mix(96.0, 10.0, r);
+		float lobe = pow(ndoth, shininess) * (0.35 + 0.85 * (1.0 - r)) / max(0.35, ndotv);
+		float spec = min(lobe * fres * ndotl * SPECULAR_AMOUNT * 1.8, 0.55);
+		SPECULAR_LIGHT += spec * ATTENUATION * LIGHT_COLOR;
 	}
 }
