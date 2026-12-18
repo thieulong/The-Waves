@@ -123,8 +123,10 @@ func build_mooring_quay() -> void:
 		city.cube("rail", Vector3(x - side * 0.43, 1.90, z),
 			Vector3(0.30, 1.16, 0.30), Color("#565951"))
 		if i in [1, 6]:
-			city.cube("fixture", Vector3(x + side * 1.10, 2.19, z),
-				Vector3(0.51, 0.55, 0.53), Color("#686558"))
+			city.prop_at("barrel", Vector3(x + side * 1.15, 1.93, z), float(i) * 0.9, Vector3.ONE * 1.05)
+			city.prop_at("wooden_crate", Vector3(x + side * 1.95, 1.93, z + 0.85), float(i) * 0.6, Vector3.ONE * 1.15)
+		if i in [2, 5]:
+			city.prop_at("old_tyre", Vector3(x - side * 0.15, 1.72, z), PI * 0.5, Vector3.ONE * 1.15, Basis(Vector3.RIGHT, PI * 0.5))
 		if i in [0, 4, 7]:
 			streetlight(Vector3(x + side * 4.4, CoastalLayout.GROUND_Y, z), 5.6, -side)
 
@@ -141,13 +143,12 @@ func bank(outer: float, x0: float, x1: float, z0: float, z1: float) -> void:
 	var f: Vector3 = c - Vector3.UP * 8.0
 	for point: Vector3 in ([a, b, c, a, c, d, b, e, f, b, f, c] if outer < x0 else
 			[a, c, b, a, d, c, b, f, e, b, c, f]):
+		surface.set_color(Color("#85877a"))
 		surface.add_vertex(point)
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()
-	var finish := StandardMaterial3D.new()
-	finish.albedo_color = Color("#85877a")
-	mesh.material_override = finish
+	mesh.material_override = city.configure_finish("seawall")
 	city.add_child(mesh)
 	var low: float = minf(x0, x1) if outer < x0 else outer
 	var high: float = maxf(x0, x1) if outer < x0 else outer
@@ -180,9 +181,10 @@ func build_berth_waterfront() -> void:
 			var paint: Color = KOWLOON_PAINTS[(i + int(side + 2.0)) % KOWLOON_PAINTS.size()]
 			kowloon_tenement(Vector2(x, z), rng.randf_range(11.0, 14.5), rng.randf_range(10.0, 13.0),
 				floors, paint, tangent_yaw + rng.randf_range(-0.08, 0.08), rng, false)
-			# Lush riverbank tree groves lining both sides of the winding river
+			# Lush riverbank tree groves & undergrowth lining both sides of the winding river
 			var bank_tree_x: float = section.x + side * (section.y + 4.8)
 			city.tree_at(Vector3(bank_tree_x, CoastalLayout.GROUND_Y, z + 6.5), rng.randf_range(1.40, 2.05))
+			city.shrub_at(Vector3(bank_tree_x + side * 1.2, CoastalLayout.GROUND_Y, z + 2.2), rng.randf_range(0.95, 1.35))
 			if i % 2 == 0:
 				city.tree_at(Vector3(bank_tree_x + side * 2.5, CoastalLayout.GROUND_Y, z - 5.5), rng.randf_range(1.25, 1.75))
 				var lamp_x: float = section.x + side * (section.y + 2.8)
@@ -305,10 +307,13 @@ func waterfront_crossing_cable_stayed(z: float, west: float, east: float) -> voi
 			Vector3(0.45, 0.45, 0.45), Color("#ff3426"))
 		city.cube("beacon", Vector3(px, CoastalLayout.STREET_Y + pylon_h + 0.6, z - HALF_ROAD - 0.85),
 			Vector3(0.45, 0.45, 0.45), Color("#ff3426"))
-	# Warm bridge deck lighting
+	# Warm bridge deck lighting & CC0 concrete bridge approach barriers
 	for lx_i: int in range(-3, 4):
 		var lx: float = center + float(lx_i) * (span / 7.5)
 		streetlight(Vector3(lx, CoastalLayout.STREET_Y, z + HALF_ROAD + 0.5), 5.6, 0.0)
+	for side: float in [-1.0, 1.0]:
+		city.prop_at("barrier_01", Vector3(west - 2.5, CoastalLayout.STREET_Y, z + side * (HALF_ROAD + 0.55)), 0.0)
+		city.prop_at("barrier_01", Vector3(east + 2.5, CoastalLayout.STREET_Y, z + side * (HALF_ROAD + 0.55)), 0.0)
 
 
 func waterfront_crossing_arch(z: float, west: float, east: float) -> void:
@@ -354,7 +359,12 @@ func build_street_life() -> void:
 			var phase: int = (int(absf(x)) + int(absf(z))) % 2
 			traffic_signal(Vector3(x + HALF_ROAD + 0.65, CoastalLayout.GROUND_Y, z + HALF_ROAD + 0.65), -1.0, phase == 0)
 			traffic_signal(Vector3(x - HALF_ROAD - 0.65, CoastalLayout.GROUND_Y, z - HALF_ROAD - 0.65), 1.0, phase != 0)
-		# Streetlamps & lush avenue trees lining every N-S arterial from waterfront to north ring
+			# Real CC0 sidewalk corner furniture: fire hydrant, utility box, trash can, barriers
+			var sy: float = CoastalLayout.STREET_Y + 0.14
+			city.prop_at("fire_hydrant", Vector3(x + HALF_ROAD + 1.05, sy, z - HALF_ROAD - 1.15), 0.0)
+			city.prop_at("utility_box", Vector3(x - HALF_ROAD - 1.15, sy, z + HALF_ROAD + 1.35), PI * 0.5)
+			city.prop_at("trash_can", Vector3(x + HALF_ROAD + 1.15, sy, z + HALF_ROAD + 2.45), 0.4)
+		# Streetlamps, lush avenue trees & street furniture lining every N-S arterial
 		for i: int in range(30):
 			var z: float = -820.0 + i * 42.0
 			if absf(z - (-515.0)) < 14.0 or absf(z - (-438.0)) < 14.0 or absf(z - (-370.0)) < 14.0:
@@ -364,8 +374,16 @@ func build_street_life() -> void:
 			# Big lush boulevard trees lining both sides of all major avenues
 			city.tree_at(Vector3(x - HALF_ROAD - 2.3, CoastalLayout.GROUND_Y, z + 11.0), 1.35 + float(i % 4) * 0.18)
 			city.tree_at(Vector3(x + HALF_ROAD + 2.3, CoastalLayout.GROUND_Y, z - 11.0), 1.30 + float((i + 2) % 4) * 0.18)
+			if i % 3 == 0 and z > -260.0 and z < 240.0:
+				var sy: float = CoastalLayout.STREET_Y + 0.14
+				city.prop_at("trash_can", Vector3(x - side * (HALF_ROAD + 1.05), sy, z + 4.5), float(i) * 0.7)
+				if i % 6 == 0:
+					city.prop_at("power_box", Vector3(x + side * (HALF_ROAD + 1.30), sy, z - 5.5), -side * PI * 0.5)
+					city.prop_at("fire_hydrant", Vector3(x - side * (HALF_ROAD + 0.95), sy, z - 15.0), 0.0)
+				else:
+					city.prop_at("bench", Vector3(x - side * (HALF_ROAD + 1.10), sy, z - 6.0), side * PI * 0.5, Vector3.ONE * 1.18)
 
-	# Streetlamps & boulevard trees along E-W major arterials
+	# Streetlamps, boulevard trees & street furniture along E-W major arterials
 	for z: float in [-842.0, -515.0, -370.0]:
 		for i: int in range(14):
 			var x: float = -220.0 + i * 42.0
@@ -374,6 +392,9 @@ func build_street_life() -> void:
 			streetlight(Vector3(x, CoastalLayout.GROUND_Y, z + HALF_ROAD + 0.75), 5.8, 0.0)
 			city.tree_at(Vector3(x + 12.0, CoastalLayout.GROUND_Y, z - HALF_ROAD - 2.4), 1.40 + float(i % 3) * 0.22)
 			city.tree_at(Vector3(x - 12.0, CoastalLayout.GROUND_Y, z + HALF_ROAD + 2.4), 1.35 + float((i + 1) % 3) * 0.20)
+			if is_equal_approx(z, -842.0) and i % 2 == 0:
+				city.prop_at("street_seating", Vector3(x + 6.0, CoastalLayout.STREET_Y + 0.14, z - HALF_ROAD - 1.2), 0.0, Vector3.ONE * 0.90)
+				city.prop_at("barrier_01", Vector3(x - 6.0, CoastalLayout.STREET_Y + 0.14, z - HALF_ROAD - 1.0), 0.0)
 
 	# Sheltered HK/SG bus stops on sidewalks near foreground arterials
 	var stops := [
@@ -387,6 +408,33 @@ func build_street_life() -> void:
 	]
 	for stop: Array in stops:
 		bus_stop(stop[0], stop[1])
+
+	# Parked CC0 covered cars + old tyres & rusted wheel rims in urban side alleys & parking bays
+	var parked_cars := [
+		[Vector3(-12.5, CoastalLayout.STREET_Y, -52.0), 0.04],
+		[Vector3(-12.5, CoastalLayout.STREET_Y, -34.0), -0.05],
+		[Vector3(-12.5, CoastalLayout.STREET_Y, 22.0), 0.06],
+		[Vector3(-12.5, CoastalLayout.STREET_Y, 44.0), PI + 0.03],
+		[Vector3(44.5, CoastalLayout.STREET_Y, -28.0), -0.04],
+		[Vector3(44.5, CoastalLayout.STREET_Y, 32.0), PI - 0.05],
+		[Vector3(98.5, CoastalLayout.STREET_Y, 96.0), 0.08],
+		[Vector3(115.5, CoastalLayout.STREET_Y, 78.0), PI + 0.04],
+		[Vector3(136.2, CoastalLayout.STREET_Y, 64.0), -0.06],
+		[Vector3(136.0, CoastalLayout.STREET_Y, 118.0), PI + 0.02],
+		[Vector3(-152.0, CoastalLayout.STREET_Y, 112.0), PI * 0.5 + 0.05],
+		[Vector3(-136.0, CoastalLayout.STREET_Y, 112.0), -PI * 0.5 - 0.04],
+		[Vector3(-66.5, CoastalLayout.STREET_Y, -38.0), 0.05],
+		[Vector3(68.5, CoastalLayout.STREET_Y, -72.0), PI - 0.03],
+	]
+	for idx_c: int in range(parked_cars.size()):
+		var pc: Array = parked_cars[idx_c]
+		var cpos: Vector3 = pc[0]
+		var cyaw: float = pc[1]
+		city.prop_at("covered_car", cpos, cyaw, Vector3.ONE * 1.02)
+		if idx_c % 2 == 0:
+			city.prop_at("old_tyre", cpos + Vector3(1.55, 0.0, 1.85), float(idx_c) * 0.8, Vector3.ONE * 1.05, Basis(Vector3.RIGHT, PI * 0.5))
+			city.prop_at("old_tyre", cpos + Vector3(1.55, 0.16, 1.85), float(idx_c) * 1.3, Vector3.ONE * 1.05, Basis(Vector3.RIGHT, PI * 0.5))
+			city.prop_at("wheel_rim", cpos + Vector3(2.15, 0.0, 1.65), float(idx_c) * 1.1, Vector3.ONE * 1.05, Basis(Vector3.RIGHT, PI * 0.5))
 
 
 func crosswalk_pair(center: Vector2) -> void:
@@ -424,8 +472,11 @@ func bus_stop(at: Vector2, facing: float) -> void:
 		Vector3(1.65, 0.10, 4.85), Color("#586865"), Basis(Vector3.FORWARD, facing * 0.06))
 	city.cube("balcony_glass", Vector3(at.x - facing * 0.55, y + 1.36, at.y),
 		Vector3(0.05, 2.20, 4.05), Color("#7a9596"))
-	city.cube("fixture", Vector3(at.x - facing * 0.15, y + 0.48, at.y + 0.45),
-		Vector3(0.46, 0.10, 2.35), Color("#8c7356"))
+	city.prop_at("bench", Vector3(at.x - facing * 0.10, y, at.y + 0.45),
+		PI * 0.5 if facing > 0.0 else -PI * 0.5, Vector3.ONE * 1.25)
+	city.prop_at("trash_can", Vector3(at.x - facing * 0.15, y, at.y + 2.55), 0.3)
+	city.prop_at("security_camera", Vector3(at.x - facing * 0.45, y + 2.45, at.y - 1.85),
+		PI * 0.5 if facing > 0.0 else -PI * 0.5)
 	city.cube("dark", Vector3(at.x - facing * 0.08, y + 1.30, at.y - 2.18),
 		Vector3(1.05, 1.85, 0.14), Color("#3b4342"))
 	city.cube("streetlamp_glow", Vector3(at.x - facing * 0.08, y + 1.32, at.y - 2.10),
@@ -449,16 +500,15 @@ func build_residential_greens() -> void:
 			city.cube("lawn", Vector3(x, 1.81, center), Vector3(7.6, 0.12, last - first - 0.5),
 				Color("#5d7548").lightened(rng.randf() * 0.12))
 			pavement(Rect2(path_x - 0.72, first, 1.44, last - first))
-			# Dense mature tropical trees lining the linear park corridor
+			# Dense mature tropical trees & real CC0 shrubs lining the linear park corridor
 			for j: int in range(5):
 				var z: float = lerpf(first + 4.0, last - 4.0, float(j) / 4.0) + rng.randf_range(-1.8, 1.8)
 				var at := Vector3(plant_x + rng.randf_range(-1.4, 1.4), 1.88, z)
 				city.tree_at(at, rng.randf_range(1.30, 2.05))
-				city.cube("canopy", at + Vector3(0.95, 0.42, 1.5),
-					Vector3(1.85, 0.85, 1.45), Color("#4f6d3d").darkened(rng.randf() * 0.18))
+				city.shrub_at(at + Vector3(0.95, 0.0, 1.5), rng.randf_range(0.95, 1.35))
 			if i % 3 == 1:
-				city.cube("fixture", Vector3(plant_x, 2.27, center + 0.65),
-					Vector3(0.36, 0.21, 1.66), Color("#83694c"))
+				city.prop_at("bench", Vector3(plant_x, 1.88, center + 0.65), PI * 0.5, Vector3.ONE * 1.25)
+				city.prop_at("trash_can", Vector3(plant_x, 1.88, center + 2.20), float(i) * 0.5)
 			if i % 2 == 0:
 				streetlight(Vector3(path_x + 0.75, CoastalLayout.GROUND_Y, center), 4.8, -1.0)
 
@@ -614,7 +664,9 @@ func coastal_green(at: Vector2, rng: RandomNumberGenerator) -> void:
 	for k: int in range(4):
 		var ox: float = rng.randf_range(-6.5, 6.5)
 		var oz: float = rng.randf_range(-9.0, 9.0)
-		city.tree_at(Vector3(at.x + ox, 1.89, at.y + oz), rng.randf_range(1.25, 1.95))
+		city.tree_at(Vector3(at.x + ox, 1.88, at.y + oz), rng.randf_range(1.25, 1.95))
+		city.shrub_at(Vector3(at.x + ox * 0.7 + 1.4, 1.88, at.y + oz * 0.7 - 1.2), rng.randf_range(0.9, 1.4))
+	city.prop_at("bench", Vector3(at.x, 1.88, at.y - 9.8), 0.0, Vector3.ONE * 1.25)
 
 
 func close_to_axis(value: float, axes: Array, tolerance: float) -> bool:
@@ -845,15 +897,23 @@ func build_rooftop_host() -> void:
 	for b: Array in kowloon_blocks:
 		kowloon_tenement(b[0], b[1], b[2], b[3], b[4], b[5], rng, true)
 
-	# Street-level Kowloon neon/lit shop signs in the narrow alley right below the rooftop
+	# Street-level Kowloon neon/lit shop signs & gritty HK alley urban props right below the rooftop
 	var hk_signs := ["KOWLOON CAFE", "WING HING", "TAI ON TEA", "GOLDEN DRAGON", "SUN WAH", "JADE NOODLE", "LUCKY MART"]
 	for s_idx: int in range(hk_signs.size()):
 		var sz: float = 18.0 + float(s_idx) * 14.5
 		signboard(hk_signs[s_idx], Vector3(135.2, CoastalLayout.GROUND_Y + 4.2, sz), Vector2(4.2, 0.72), s_idx % 2 == 0)
-
-	# Courtyard trees tucked into Kowloon pocket gaps
+		city.prop_at("street_lamp_02", Vector3(138.6, CoastalLayout.GROUND_Y + 3.6, sz + 4.0), -PI * 0.5)
+		if s_idx % 2 == 0:
+			city.prop_at("trash_can", Vector3(137.4, CoastalLayout.GROUND_Y, sz - 2.0), float(s_idx) * 0.6)
+			city.prop_at("payphone", Vector3(138.4, CoastalLayout.GROUND_Y + 1.18, sz + 2.5), -PI * 0.5)
+		else:
+			city.prop_at("power_box", Vector3(138.4, CoastalLayout.GROUND_Y + 1.35, sz - 1.5), -PI * 0.5)
+			city.prop_at("wooden_crate", Vector3(137.2, CoastalLayout.GROUND_Y, sz + 1.5), float(s_idx) * 0.4)
+			city.prop_at("plastic_crate", Vector3(137.2, CoastalLayout.GROUND_Y + 0.35, sz + 1.5), float(s_idx) * 0.9)
+	# Courtyard trees & undergrowth tucked into Kowloon pocket gaps
 	planter(Vector2(137.0, 135.5), Vector2(3.2, 4.4), 1.35)
 	city.tree_at(Vector3(116.5, CoastalLayout.GROUND_Y, 118.0), 1.40)
+	city.shrub_at(Vector3(117.8, CoastalLayout.GROUND_Y, 116.5), 1.15)
 
 
 func kowloon_tenement(site: Vector2, width: float, depth: float, floors: int, paint: Color,
@@ -866,8 +926,9 @@ func kowloon_tenement(site: Vector2, width: float, depth: float, floors: int, pa
 	var grime_col: Color = paint.darkened(0.22)
 	var hood_col: Color = paint.darkened(0.14)
 
-	# Main weathered concrete tenement massing + upper parapet rim
-	city.cube_local(origin, rot, "concrete", Vector3(0.0, h * 0.5, 0.0), Vector3(depth, h, width), paint)
+	# Main weathered concrete/plaster/brick tenement massing + upper parapet rim
+	var wall_group: String = "brick_wall" if (int(absf(site.x * 3.0 + site.y)) % 4 == 0) else "kowloon_wall"
+	city.cube_local(origin, rot, wall_group, Vector3(0.0, h * 0.5, 0.0), Vector3(depth, h, width), paint)
 	city.cube_local(origin, rot, "concrete", Vector3(0.0, h + 0.14, 0.0), Vector3(depth + 0.34, 0.28, width + 0.34), grime_col)
 	for s: float in [-1.0, 1.0]:
 		city.cube_local(origin, rot, "concrete", Vector3(s * (depth * 0.5 + 0.04), h + 0.58, 0.0),
@@ -1033,9 +1094,28 @@ func kowloon_tenement(site: Vector2, width: float, depth: float, floors: int, pa
 		var c_col: Color = laundry_cols[(ci + int(absf(site.x))) % laundry_cols.size()]
 		city.cube_local(origin, rot, "tarp", Vector3(cx, ly - 0.36, lz), Vector3(0.42, 0.68, 0.05), c_col)
 
-	# Extra rooftop AC chiller & aviation beacon on tall flanking tenements
-	city.cube_local(origin, rot, "fixture", Vector3(-depth * 0.30, roof_y + 0.65, -width * 0.30),
-		Vector3(1.25, 1.15, 1.45), Color("#82857a"))
+	# Real CC0 instanced Kowloon rooftop clutter: AC condenser units, barrels, crates, HVAC airducts!
+	var world_roof_base: Vector3 = origin + Vector3(0.0, roof_y, 0.0)
+	var ac_p1: Vector3 = world_roof_base + rot * Vector3(-depth * 0.30, 0.0, -width * 0.30)
+	var ac_p2: Vector3 = world_roof_base + rot * Vector3(-depth * 0.30 + 1.05, 0.0, -width * 0.30)
+	city.prop_at("aircon_rusted", ac_p1, yaw, Vector3.ONE * 1.15)
+	city.prop_at("aircon", ac_p2, yaw, Vector3.ONE * 1.10)
+	var duct_p: Vector3 = world_roof_base + rot * Vector3(depth * 0.24, 0.0, -width * 0.02)
+	city.prop_at("airduct", duct_p, yaw + (PI * 0.5 if int(absf(site.x)) % 2 == 0 else 0.0), Vector3.ONE * 1.15)
+	var barrel_p: Vector3 = world_roof_base + rot * Vector3(depth * 0.32, 0.0, width * 0.30)
+	city.prop_at("barrel", barrel_p, yaw + 0.4, Vector3.ONE * 1.05)
+	city.prop_at("barrel", barrel_p + rot * Vector3(-0.68, 0.0, 0.28), yaw + 1.9, Vector3.ONE * 1.0)
+	var crate_p: Vector3 = world_roof_base + rot * Vector3(-depth * 0.28, 0.0, width * 0.06)
+	city.prop_at("wooden_crate", crate_p, yaw + 0.22, Vector3.ONE * 1.15)
+	city.prop_at("plastic_crate", crate_p + rot * Vector3(0.05, 0.40, -0.04), yaw + 0.85, Vector3.ONE * 1.15)
+	city.prop_at("plastic_crate", crate_p + rot * Vector3(0.88, 0.0, 0.22), yaw - 0.35, Vector3.ONE * 1.15)
+	# Wall-mounted CC0 fire escape & security camera on selected Kowloon tenements
+	if floors >= 6 and int(absf(site.x * 5.0 + site.y * 3.0)) % 3 == 0:
+		var fe_pos: Vector3 = origin + rot * Vector3(-depth * 0.5 - 0.72, 3.4, 0.0)
+		city.prop_at("fire_escape", fe_pos, yaw - PI * 0.5, Vector3.ONE * 0.92)
+	if int(absf(site.x + site.y * 2.0)) % 4 == 0:
+		var cam_pos: Vector3 = origin + rot * Vector3(-depth * 0.5 - 0.12, 4.2, width * 0.38)
+		city.prop_at("security_camera", cam_pos, yaw - PI * 0.5)
 	if floors >= 14:
 		city.cube_local(origin, rot, "beacon", Vector3(bh_x, roof_y + 3.2, bh_z),
 			Vector3(0.28, 0.28, 0.28), Color("#ff3828"))
@@ -1051,11 +1131,10 @@ func park(site: Rect2) -> void:
 			var z: float = site.position.y + (float(index) + 0.5) * site.size.y / float(rows)
 			var x: float = center.x + side * (site.size.x * 0.34 + sin(z) * 0.95)
 			city.tree_at(Vector3(x, 1.90, z), 1.32 + fposmod(absf(z), 9.0) * 0.095)
-			city.cube("canopy", Vector3(x + 1.2, 2.28, z - 1.5), Vector3(1.85, 0.85, 1.65), Color("#4c6c3b"))
+			city.shrub_at(Vector3(x + 1.2, 1.90, z - 1.5), 1.05 + fposmod(absf(z), 3.0) * 0.15)
 		var bx: float = center.x + side * 1.75
-		city.cube("fixture", Vector3(bx, 2.43, center.y), Vector3(0.51, 0.15, 1.75), Color("#8b7052"))
-		for leg: float in [-0.59, 0.59]:
-			city.cube("rail", Vector3(bx, 2.18, center.y + leg), Vector3(0.39, 0.40, 0.12), Color("#5b5a4c"))
+		city.prop_at("bench", Vector3(bx, 1.90, center.y), PI * 0.5 if side < 0.0 else -PI * 0.5, Vector3.ONE * 1.28)
+		city.prop_at("trash_can", Vector3(bx, 1.90, center.y + 1.65), side * 0.4)
 
 
 func planter(at: Vector2, size: Vector2, scale: float) -> void:
@@ -1072,7 +1151,8 @@ func shophouse(site: Vector2, index: int, featured: bool) -> void:
 	var depth: float = 9.25 + float(index % 2) * 1.20
 	var front: float = site.y + depth * 0.5
 	var base: float = CoastalLayout.GROUND_Y
-	city.cube("concrete", Vector3(site.x, base + height / 2.0, site.y), Vector3(width, height, depth), walls)
+	var shop_wall: String = "brick_wall" if (index % 2 == 0) else "kowloon_wall"
+	city.cube(shop_wall, Vector3(site.x, base + height / 2.0, site.y), Vector3(width, height, depth), walls)
 	for side: float in [-1.0, 1.0]:
 		city.cube("concrete", Vector3(site.x + (width / 2.0 - 0.15) * side, base + 1.38, front + 0.43),
 			Vector3(0.29, 2.76, 0.43), walls.lightened(0.08))
@@ -1127,8 +1207,12 @@ func shophouse(site: Vector2, index: int, featured: bool) -> void:
 		var names := ["KEDAI KOPI", "LOTUS TEA", "JELUTONG", "HAI YU CAFE", "SENG RADIO", "KEDAI BUNGA", "SEA STAR"]
 		signboard(names[index % names.size()], Vector3(site.x, base + 3.02, front + 0.19),
 			Vector2(width * 0.82, 0.53), index % 3 == 0)
-		city.cube("fixture", Vector3(site.x + width * 0.33, base + 0.49, front + 1.17),
-			Vector3(0.63, 0.97, 0.50), Color("#957d5d"))
+		city.prop_at("wooden_crate", Vector3(site.x + width * 0.33, base, front + 1.15), 0.15, Vector3.ONE * 1.1)
+		city.prop_at("plastic_crate", Vector3(site.x + width * 0.33, base + 0.38, front + 1.15), 0.4, Vector3.ONE * 1.1)
+		if index % 2 == 0:
+			city.prop_at("trash_can", Vector3(site.x - width * 0.34, base, front + 1.25), 0.2)
+		if index % 3 == 1:
+			city.prop_at("payphone", Vector3(site.x + width * 0.38, base + 1.20, front + 0.18), 0.0)
 
 
 func signboard(title: String, at: Vector3, size: Vector2, lit: bool) -> void:
@@ -1152,12 +1236,11 @@ func signboard(title: String, at: Vector3, size: Vector2, lit: bool) -> void:
 
 
 func streetlight(base: Vector3, height: float, outward: float) -> void:
-	city.cube("rail", base + Vector3.UP * height * 0.5, Vector3(0.105, height, 0.105), Color("#5a6661"))
-	city.cube("rail", base + Vector3(outward * 0.55, height, 0.0), Vector3(1.12, 0.075, 0.10), Color("#5a6661"))
-	city.cube("dark", base + Vector3(outward * 1.04, height - 0.01, 0.0),
-		Vector3(0.38, 0.07, 0.25), Color("#424a48"))
-	city.cube("streetlamp_glow", base + Vector3(outward * 1.04, height - 0.082, 0.0),
-		Vector3(0.32, 0.09, 0.21), Color("#ffd898"))
+	var scale_f: float = clampf(height / 3.87, 1.05, 1.65)
+	var yaw: float = 0.0 if absf(outward) < 0.05 else (-PI * 0.5 if outward > 0.0 else PI * 0.5)
+	city.prop_at("street_lamp_01", base, yaw, Vector3.ONE * scale_f)
+	city.cube("streetlamp_glow", base + Vector3(outward * 0.28, height - 0.18, 0.0),
+		Vector3(0.28, 0.12, 0.28), Color("#ffd898"))
 
 
 func make_vehicle_signal_material(scale: float) -> ShaderMaterial:

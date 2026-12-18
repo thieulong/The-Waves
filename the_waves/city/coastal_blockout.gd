@@ -15,13 +15,46 @@ const WARM_WINDOW_PALETTE := [
 	Color("#e6e2d0"), Color("#cde0ee"), Color("#f7d996"),
 ]
 const DISTRICTS := preload("res://the_waves/city/living_districts.gd")
+const ASSET_KIT := preload("res://the_waves/city/asset_kit.gd")
 const CITY_SHADER := preload("res://the_waves/shaders/city_surface.gdshader")
-const ASPHALT := preload("res://the_waves/assets/city_surfaces/Asphalt012_Color.jpg")
-const CONCRETE := preload("res://the_waves/assets/city_surfaces/Concrete034_Color.jpg")
-const CONCRETE_NORMAL := preload("res://the_waves/assets/pbr/Concrete034_NormalGL.jpg")
-const CONCRETE_ROUGHNESS := preload("res://the_waves/assets/pbr/Concrete034_Roughness.jpg")
-const ASPHALT_NORMAL := preload("res://the_waves/assets/pbr/Asphalt012_NormalGL.jpg")
-const ASPHALT_ROUGHNESS := preload("res://the_waves/assets/pbr/Asphalt012_Roughness.jpg")
+
+# 2K CC0 Poly Haven PBR city surface texture sets
+const ASPHALT_DIFF := preload("res://shared_assets/materials/asphalt_04/asphalt_04_diff_2k.jpg")
+const ASPHALT_NOR := preload("res://shared_assets/materials/asphalt_04/asphalt_04_nor_gl_2k.jpg")
+const ASPHALT_RGH := preload("res://shared_assets/materials/asphalt_04/asphalt_04_rough_2k.jpg")
+const ASPHALT_AO := preload("res://shared_assets/materials/asphalt_04/asphalt_04_ao_2k.jpg")
+const ROAD_DMG_DIFF := preload("res://shared_assets/materials/road_damaged/road_damaged_diff_2k.jpg")
+const ROAD_DMG_NOR := preload("res://shared_assets/materials/road_damaged/road_damaged_nor_gl_2k.jpg")
+
+const PAVEMENT_DIFF := preload("res://shared_assets/materials/concrete_pavement_02/concrete_pavement_02_diff_2k.jpg")
+const PAVEMENT_NOR := preload("res://shared_assets/materials/concrete_pavement_02/concrete_pavement_02_nor_gl_2k.jpg")
+const PAVEMENT_RGH := preload("res://shared_assets/materials/concrete_pavement_02/concrete_pavement_02_rough_2k.jpg")
+const PAVEMENT_AO := preload("res://shared_assets/materials/concrete_pavement_02/concrete_pavement_02_ao_2k.jpg")
+
+const CONC_WALL_DIFF := preload("res://shared_assets/materials/concrete_wall_006/concrete_wall_006_diff_2k.jpg")
+const CONC_WALL_NOR := preload("res://shared_assets/materials/concrete_wall_006/concrete_wall_006_nor_gl_2k.jpg")
+const CONC_WALL_RGH := preload("res://shared_assets/materials/concrete_wall_006/concrete_wall_006_rough_2k.jpg")
+const CONC_WALL_AO := preload("res://shared_assets/materials/concrete_wall_006/concrete_wall_006_ao_2k.jpg")
+
+const TILE_FACADE_DIFF := preload("res://shared_assets/materials/concrete_tile_facade/concrete_tile_facade_diff_2k.jpg")
+const TILE_FACADE_NOR := preload("res://shared_assets/materials/concrete_tile_facade/concrete_tile_facade_nor_gl_2k.jpg")
+const TILE_FACADE_RGH := preload("res://shared_assets/materials/concrete_tile_facade/concrete_tile_facade_rough_2k.jpg")
+const TILE_FACADE_AO := preload("res://shared_assets/materials/concrete_tile_facade/concrete_tile_facade_ao_2k.jpg")
+
+const PLASTER_DIFF := preload("res://shared_assets/materials/damaged_plaster/damaged_plaster_diff_2k.jpg")
+const PLASTER_NOR := preload("res://shared_assets/materials/damaged_plaster/damaged_plaster_nor_gl_2k.jpg")
+const PLASTER_RGH := preload("res://shared_assets/materials/damaged_plaster/damaged_plaster_rough_2k.jpg")
+const PLASTER_AO := preload("res://shared_assets/materials/damaged_plaster/damaged_plaster_ao_2k.jpg")
+
+const BRICK_DIFF := preload("res://shared_assets/materials/brick_wall_02/brick_wall_02_diff_2k.jpg")
+const BRICK_NOR := preload("res://shared_assets/materials/brick_wall_02/brick_wall_02_nor_gl_2k.jpg")
+const BRICK_RGH := preload("res://shared_assets/materials/brick_wall_02/brick_wall_02_rough_2k.jpg")
+const BRICK_AO := preload("res://shared_assets/materials/brick_wall_02/brick_wall_02_ao_2k.jpg")
+
+const CORRUGATED_DIFF := preload("res://shared_assets/materials/rusty_corrugated_iron/rusty_corrugated_iron_diff_2k.jpg")
+const CORRUGATED_NOR := preload("res://shared_assets/materials/rusty_corrugated_iron/rusty_corrugated_iron_nor_gl_2k.jpg")
+const CORRUGATED_RGH := preload("res://shared_assets/materials/rusty_corrugated_iron/rusty_corrugated_iron_rough_2k.jpg")
+const CORRUGATED_AO := preload("res://shared_assets/materials/rusty_corrugated_iron/rusty_corrugated_iron_ao_2k.jpg")
 
 const CITY_LIGHTS_SHADER_CODE := """
 shader_type spatial;
@@ -280,6 +313,9 @@ var vehicle_stops := PackedFloat32Array()
 var vehicle_travel := PackedFloat32Array()
 var vehicle_removed := PackedByteArray()
 var districts: RefCounted
+var asset_kit: RefCounted
+var _cached_city_materials: Dictionary[String, Material] = {}
+var wettable_city_materials: Array[ShaderMaterial] = []
 var traffic_sample_time: float = 0.0
 var flood_latched: bool = false
 var visible_vehicle_count: int = 0
@@ -300,13 +336,173 @@ var traffic_render_time: float = -1.0
 
 
 func _ready() -> void:
+	init_asset_kit()
+	if canopy_material == null:
+		canopy_material = make_foliage_material()
 	build_apartment_host()
 	build_highway()
 	build_residential()
 	districts = DISTRICTS.new()
 	districts.build(self)
 	flush_batches()
+	asset_kit.flush(self)
 	build_traffic()
+
+
+func init_asset_kit() -> void:
+	asset_kit = ASSET_KIT.new()
+	# 1. Real 3D CC0 branching trees & shrubs (tight spatial cells + balanced lod_bias for lush canopies & 50-60 FPS)
+	asset_kit.register_single("tree_01",
+		"res://shared_assets/vegetation/island_tree_01/island_tree_01_1k.gltf", "island_tree_01_LOD0",
+		{"vis_end": 390.0, "lod_bias": 0.18, "cell_size": 44.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.72, "cull_margin": 3.5})
+	asset_kit.register_single("tree_02",
+		"res://shared_assets/vegetation/island_tree_02/island_tree_02_1k.gltf", "island_tree_02_LOD0",
+		{"vis_end": 380.0, "lod_bias": 0.18, "cell_size": 44.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.80, "cull_margin": 3.0})
+	asset_kit.register_single("tree_03",
+		"res://shared_assets/vegetation/island_tree_03/island_tree_03_1k.gltf", "island_tree_03_LOD0",
+		{"vis_end": 360.0, "lod_bias": 0.16, "cell_size": 44.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.85, "cull_margin": 2.8})
+	asset_kit.register_single("jacaranda",
+		"res://shared_assets/vegetation/jacaranda_tree/jacaranda_tree_1k.gltf", "jacaranda_tree_LOD0",
+		{"vis_end": 460.0, "lod_bias": 0.14, "cell_size": 48.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.42, "cull_margin": 6.0})
+	asset_kit.register_single("fir_sapling",
+		"res://shared_assets/vegetation/fir_sapling/fir_sapling_1k.gltf", "fir_sapling_a",
+		{"vis_end": 320.0, "lod_bias": 0.18, "cell_size": 56.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.75, "cull_margin": 2.0})
+	asset_kit.register_single("shrub_01",
+		"res://shared_assets/vegetation/shrub_01/shrub_01_1k.gltf", "shrub_01_a",
+		{"vis_end": 220.0, "lod_bias": 0.18, "cell_size": 64.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.55, "cull_margin": 1.2})
+	asset_kit.register_single("shrub_02a",
+		"res://shared_assets/vegetation/shrub_02/shrub_02_1k.gltf", "shrub_02_a",
+		{"vis_end": 280.0, "lod_bias": 0.30, "cell_size": 72.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.65, "cull_margin": 1.5})
+	asset_kit.register_single("shrub_02b",
+		"res://shared_assets/vegetation/shrub_02/shrub_02_1k.gltf", "shrub_02_b",
+		{"vis_end": 280.0, "lod_bias": 0.30, "cell_size": 72.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.65, "cull_margin": 1.5})
+	asset_kit.register_single("shrub_03",
+		"res://shared_assets/vegetation/shrub_03/shrub_03_1k.gltf", "shrub_03_a",
+		{"vis_end": 200.0, "lod_bias": 0.35, "cell_size": 72.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.55, "cull_margin": 1.0})
+	asset_kit.register_single("shrub_04",
+		"res://shared_assets/vegetation/shrub_04/shrub_04_1k.gltf", "shrub_04",
+		{"vis_end": 180.0, "lod_bias": 0.25, "cell_size": 72.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.55, "cull_margin": 1.0})
+	asset_kit.register_single("fern_02",
+		"res://shared_assets/vegetation/fern_02/fern_02_1k.gltf", "fern_02_b",
+		{"vis_end": 180.0, "lod_bias": 0.35, "cell_size": 72.0, "cast_shadow": false, "wind_sway": true, "sway_scale": 0.60, "cull_margin": 1.0})
+
+	# 2. Real 3D CC0 Urban Infrastructure
+	asset_kit.register_single("street_lamp_01",
+		"res://shared_assets/urban/street_lamp_01/street_lamp_01_1k.gltf", "street_lamp_01",
+		{"vis_end": 420.0, "lod_bias": 0.16, "cell_size": 64.0, "cast_shadow": false,
+		"emissive_surfaces": ["bulb", "glass"], "emissive_color": Color("#ffd898"), "emissive_energy": 3.2})
+	asset_kit.register_single("street_lamp_02",
+		"res://shared_assets/urban/street_lamp_02/street_lamp_02_1k.gltf", "street_lamp_02",
+		{"vis_end": 260.0, "lod_bias": 0.22, "cell_size": 64.0, "cast_shadow": false, "recenter_xz": false, "ground_y": false,
+		"emissive_surfaces": ["bulb", "glass"], "emissive_color": Color("#ffda9c"), "emissive_energy": 3.0})
+	asset_kit.register_single("bench",
+		"res://shared_assets/urban/painted_wooden_bench/painted_wooden_bench_1k.gltf", "painted_wooden_bench",
+		{"vis_end": 320.0, "lod_bias": 0.60, "cell_size": 96.0, "cast_shadow": false})
+	asset_kit.register_merged("street_seating",
+		"res://shared_assets/urban/modular_street_seating/modular_street_seating_1k.gltf", [],
+		{"vis_end": 280.0, "lod_bias": 0.35, "cell_size": 96.0, "cast_shadow": false})
+	asset_kit.register_single("barrier_01",
+		"res://shared_assets/urban/concrete_road_barrier/concrete_road_barrier_1k.gltf", "concrete_road_barrier",
+		{"vis_end": 280.0, "lod_bias": 0.16, "cell_size": 64.0, "cast_shadow": false})
+	asset_kit.register_single("barrier_02",
+		"res://shared_assets/urban/concrete_road_barrier_02/concrete_road_barrier_02_1k.gltf", "concrete_road_barrier_02",
+		{"vis_end": 320.0, "lod_bias": 0.20, "cell_size": 64.0, "cast_shadow": false})
+	asset_kit.register_merged("trash_can",
+		"res://shared_assets/urban/metal_trash_can/metal_trash_can_1k.gltf",
+		["metal_trash_can", "metal_trash_can_lid", "metal_trash_can_handle_left", "metal_trash_can_handle_right"],
+		{"vis_end": 220.0, "lod_bias": 0.35, "cell_size": 72.0, "cast_shadow": false})
+	asset_kit.register_merged("fire_hydrant",
+		"res://shared_assets/urban/fire_hydrant/fire_hydrant_1k.gltf",
+		["fire_hydrant", "fire_hydrant_cap_01", "fire_hydrant_cap_02", "fire_hydrant_cap_03", "fire_hydrant_chain"],
+		{"vis_end": 180.0, "lod_bias": 0.16, "cell_size": 64.0, "cast_shadow": false})
+	asset_kit.register_merged("power_box",
+		"res://shared_assets/urban/power_box_01/power_box_01_1k.gltf",
+		["power_box_01_box", "power_box_01_door"],
+		{"vis_end": 200.0, "lod_bias": 0.25, "cell_size": 72.0, "cast_shadow": false})
+	asset_kit.register_single("utility_box",
+		"res://shared_assets/urban/utility_box_01/utility_box_01_1k.gltf", "utility_box_01_box",
+		{"vis_end": 280.0, "lod_bias": 0.45, "cell_size": 96.0, "cast_shadow": false})
+	asset_kit.register_single("payphone",
+		"res://shared_assets/urban/korean_public_payphone_01/korean_public_payphone_01_1k.gltf", "korean_public_payphone_01",
+		{"vis_end": 180.0, "lod_bias": 0.20, "cell_size": 64.0, "cast_shadow": false})
+	asset_kit.register_merged("fire_escape",
+		"res://shared_assets/urban/modular_fire_escape/modular_fire_escape_1k.gltf", [],
+		{"vis_end": 360.0, "lod_bias": 0.45, "cell_size": 96.0, "cast_shadow": false})
+	asset_kit.register_single("security_camera",
+		"res://shared_assets/urban/security_camera_01/security_camera_01_1k.gltf", "security_camera_01",
+		{"vis_end": 160.0, "lod_bias": 0.30, "cell_size": 72.0, "cast_shadow": false, "recenter_xz": false, "ground_y": false})
+
+	# 3. Real 3D CC0 Kowloon Rooftop Props
+	asset_kit.register_single("aircon",
+		"res://shared_assets/rooftop/exterior_aircon_unit/exterior_aircon_unit_2k.gltf", "exterior_aircon_unit",
+		{"vis_end": 380.0, "lod_bias": 0.55, "cast_shadow": false})
+	asset_kit.register_single("aircon_rusted",
+		"res://shared_assets/rooftop/exterior_aircon_unit/exterior_aircon_unit_2k.gltf", "exterior_aircon_unit_rusted",
+		{"vis_end": 380.0, "lod_bias": 0.55, "cast_shadow": false})
+	asset_kit.register_single("barrel",
+		"res://shared_assets/rooftop/Barrel_01/Barrel_01_2k.gltf", "Barrel_01",
+		{"vis_end": 380.0, "lod_bias": 0.65, "cast_shadow": false})
+	asset_kit.register_single("plastic_crate",
+		"res://shared_assets/rooftop/plastic_crate_01/plastic_crate_01_1k.gltf", "plastic_crate_01",
+		{"vis_end": 300.0, "lod_bias": 0.50, "cast_shadow": false})
+	asset_kit.register_merged("wooden_crate",
+		"res://shared_assets/rooftop/wooden_crate_01/wooden_crate_01_1k.gltf",
+		["wooden_crate_01", "wooden_crate_01_lid", "wooden_crate_01_latch"],
+		{"vis_end": 340.0, "lod_bias": 0.60, "cast_shadow": false})
+	asset_kit.register_single("airduct",
+		"res://shared_assets/rooftop/modular_airduct_rectangular_01/modular_airduct_rectangular_01_2k.gltf",
+		"modular_airduct_rectangular_01_tripple_01",
+		{"vis_end": 380.0, "lod_bias": 0.60, "cast_shadow": false})
+
+	# 4. Real 3D CC0 Parked Vehicles & Alley Wheel Details
+	asset_kit.register_merged("covered_car",
+		"res://shared_assets/vehicles/covered_car/covered_car_1k.gltf",
+		["covered_car", "covered_car_01", "covered_car_02", "covered_car_03", "covered_car_04"],
+		{"vis_end": 440.0, "lod_bias": 0.60, "cast_shadow": false})
+	asset_kit.register_single("old_tyre",
+		"res://shared_assets/vehicles/old_tyre/old_tyre_1k.gltf", "old_tyre",
+		{"vis_end": 280.0, "lod_bias": 0.65, "cast_shadow": false})
+	asset_kit.register_single("wheel_rim",
+		"res://shared_assets/vehicles/rusted_wheel_rim_01/rusted_wheel_rim_01_1k.gltf", "rusted_wheel_rim_01",
+		{"vis_end": 240.0, "lod_bias": 0.50, "cast_shadow": false})
+
+
+func prop_at(key: String, pos: Vector3, yaw: float = 0.0, scale_vec: Vector3 = Vector3.ONE,
+		extra_basis: Basis = Basis.IDENTITY) -> void:
+	if asset_kit == null:
+		return
+	var basis := Basis(Vector3.UP, yaw) * extra_basis
+	basis = basis.scaled_local(scale_vec)
+	asset_kit.add_instance(key, Transform3D(basis, pos))
+
+
+func shrub_at(root_position: Vector3, scale_factor: float = 1.0) -> void:
+	if asset_kit == null:
+		return
+	var phase: float = fposmod(root_position.x * 0.317 + root_position.z * 0.193, TAU)
+	var pick: int = int(absf(root_position.x * 11.3 + root_position.z * 17.7)) % 6
+	var key: String
+	var sc: Vector3
+	match pick:
+		0:
+			key = "shrub_02a"
+			sc = Vector3.ONE * (0.68 * scale_factor)
+		1:
+			key = "shrub_02b"
+			sc = Vector3.ONE * (0.72 * scale_factor)
+		2:
+			key = "shrub_03"
+			sc = Vector3.ONE * (2.15 * scale_factor)
+		3:
+			key = "fern_02"
+			sc = Vector3.ONE * (1.75 * scale_factor)
+		4:
+			key = "shrub_01"
+			sc = Vector3(0.95, 1.85, 2.25) * scale_factor
+		_:
+			key = "shrub_04"
+			sc = Vector3.ONE * (2.40 * scale_factor)
+	prop_at(key, root_position, phase, sc)
 
 
 func build_apartment_host() -> void:
@@ -344,10 +540,13 @@ func build_highway() -> void:
 		var z: float = start + 6.0 + index * 19.0
 		for side: float in [-1.0, 1.0]:
 			var x: float = ROAD_CENTER + side * 10.85
-			cube("rail", Vector3(x, ROAD_HEIGHT + 3.15, z), Vector3(0.12, 6.3, 0.12), Color("#646b66"))
-			cube("rail", Vector3(x - side * 0.8, ROAD_HEIGHT + 6.3, z), Vector3(1.6, 0.07, 0.10), Color("#646b66"))
-			cube("dark", Vector3(x - side * 1.56, ROAD_HEIGHT + 6.32, z), Vector3(0.46, 0.08, 0.36), Color("#464d4b"))
-			cube("streetlamp_glow", Vector3(x - side * 1.58, ROAD_HEIGHT + 6.22, z), Vector3(0.40, 0.11, 0.32), Color("#ffd896"))
+			var lamp_yaw: float = PI * 0.5 if side > 0.0 else -PI * 0.5
+			prop_at("street_lamp_01", Vector3(x, ROAD_HEIGHT, z), lamp_yaw, Vector3.ONE * 1.56)
+			cube("streetlamp_glow", Vector3(x - side * 0.42, ROAD_HEIGHT + 5.75, z), Vector3(0.32, 0.14, 0.32), Color("#ffd896"))
+		# Real CC0 concrete road barriers along foreground/midground highway shoulders
+		if index % 2 == 0 and z > -260.0 and z < 180.0:
+			prop_at("barrier_02", Vector3(ROAD_CENTER - 11.45, ROAD_HEIGHT, z + 5.0), PI * 0.5, Vector3.ONE * 1.05)
+			prop_at("barrier_02", Vector3(ROAD_CENTER + 11.45, ROAD_HEIGHT, z + 5.0), PI * 0.5, Vector3.ONE * 1.05)
 
 
 func build_residential() -> void:
@@ -487,14 +686,14 @@ func hk_skyscraper(site: Vector2, size: Vector2, floors: int, style: int, yaw: f
 		cube_local(origin, rot * f_rot, "lit_window", Vector3(0.0, podium_h * 0.42, f_dist),
 			Vector3(f_span * 0.84, podium_h * 0.62, 0.12), Color("#f4c982"))
 
-	# Lower shaft + stepped upper setback shaft
-	cube_local(origin, rot, "concrete", Vector3(0.0, setback_y * 0.5, 0.0),
+	# Lower shaft + stepped upper setback shaft (2K CC0 concrete_tile_facade PBR)
+	cube_local(origin, rot, "distant", Vector3(0.0, setback_y * 0.5, 0.0),
 		Vector3(size.x, setback_y, size.y), body_col)
 	var up_x: float = size.x * (0.80 if style != 2 else 0.72)
 	var up_y: float = size.y * (0.82 if style != 1 else 0.74)
 	var up_off := Vector3(size.x * 0.06 if style == 0 else 0.0, setback_y + upper_h * 0.5,
 		-size.y * 0.05 if style == 2 else 0.0)
-	cube_local(origin, rot, "concrete", up_off, Vector3(up_x, upper_h, up_y), body_col.lightened(0.06))
+	cube_local(origin, rot, "distant", up_off, Vector3(up_x, upper_h, up_y), body_col.lightened(0.06))
 
 	# Vertical structural fins / corner curtain-wall mullions
 	for sx: float in [-1.0, 1.0]:
@@ -750,89 +949,34 @@ func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
 
 
 func tree_at(root_position: Vector3, size: float) -> void:
-	var s: float = size * 1.24
-	var phase: float = fposmod(root_position.x * 0.177 + root_position.z * 0.241, TAU)
-	var species: int = int(absf(root_position.x * 13.7 + root_position.z * 7.3)) % 4
-	var rotate := Basis(Vector3.UP, phase)
-	var slender: float = 0.86 + 0.32 * absf(sin(phase * 2.1))
-	var rise: float = 0.88 + 0.30 * absf(cos(phase * 1.6))
-	var bark := Color("#544535").lerp(Color("#6b5c47"), fposmod(phase * 0.37, 1.0))
-
-	if species == 2 and s < 2.0:
-		# Tall coastal royal / coconut palm with curved ringed trunk + 8 radiating arching fronds
-		var lean := Vector3(cos(phase) * 0.42, 0.0, sin(phase) * 0.42) * s
-		var mid: Vector3 = root_position + Vector3.UP * s * 2.20 * rise + lean * 0.45
-		var top: Vector3 = root_position + Vector3.UP * s * 4.30 * rise + lean
-		var d1: Vector3 = mid - root_position
-		var d2: Vector3 = top - mid
-		cube("branches", (root_position + mid) * 0.5, Vector3(0.28, d1.length(), 0.28) * s,
-			bark, Basis(Quaternion(Vector3.UP, d1.normalized())))
-		cube("branches", (mid + top) * 0.5, Vector3(0.20, d2.length(), 0.20) * s,
-			bark.lightened(0.06), Basis(Quaternion(Vector3.UP, d2.normalized())))
-		for frond: int in range(8):
-			var ang: float = phase + frond * TAU / 8.0
-			var dir := Vector3(cos(ang), 0.16 - float(frond % 2) * 0.18, sin(ang))
-			var f_pos: Vector3 = top + dir * s * 1.35
-			var f_rot := Basis(Vector3.UP, -ang) * Basis(Vector3.FORWARD, 0.32)
-			var f_col: Color = Color("#2e4f2c").lerp(Color("#668548"), float(frond % 3) * 0.36)
-			cube("canopy", f_pos, Vector3(2.25, 0.68, 1.25) * s, f_col, f_rot)
-		cube("canopy", top + Vector3.UP * s * 0.42, Vector3(1.65, 0.95, 1.65) * s, Color("#4c6f3e"), rotate)
+	if asset_kit == null:
 		return
-
-	# Main tapered trunk (wider flared base for mature banyans)
-	var trunk_h: float = (2.85 if species == 0 else (3.35 if species == 1 else 2.45)) * rise
-	var trunk_w: float = (0.44 if species == 0 else 0.34) * s
-	cube("branches", root_position + Vector3.UP * trunk_h * 0.5 * s,
-		Vector3(trunk_w, trunk_h * s, trunk_w), bark)
-
-	# Rich multi-layered lush leaf crowns
-	var lumps: Array[Vector3]
-	if species == 0:
-		# Broad mature Banyan / Rain Tree umbrella crown
-		lumps = [
-			Vector3(-1.65, 2.95, -0.35), Vector3(1.55, 3.10, 0.50),
-			Vector3(0.22, 3.05, -1.55), Vector3(-0.40, 3.15, 1.48),
-			Vector3(-1.30, 3.85, 0.88), Vector3(1.25, 3.90, -0.92),
-			Vector3(-0.85, 4.15, -0.78), Vector3(0.95, 4.05, 0.72),
-			Vector3(0.06, 4.55, 0.10), Vector3(-0.35, 3.55, -0.15),
-		]
-	elif species == 1:
-		# Tall lush tropical boulevard tree
-		lumps = [
-			Vector3(-1.12, 3.20, -0.22), Vector3(1.05, 3.55, 0.48),
-			Vector3(0.28, 3.40, -1.04), Vector3(-0.56, 3.95, 0.95),
-			Vector3(0.88, 4.15, -0.55), Vector3(-0.22, 4.85, 0.18),
-			Vector3(0.48, 4.50, 0.58), Vector3(-0.85, 4.30, -0.52),
-		]
+	var phase: float = fposmod(root_position.x * 0.177 + root_position.z * 0.241, TAU)
+	var roll: int = int(absf(root_position.x * 13.7 + root_position.z * 7.3)) % 12
+	var jitter: float = 0.90 + 0.22 * absf(sin(phase * 1.7))
+	var key: String
+	var sc: float
+	if roll == 0 and size >= 1.35:
+		# Hero Jacaranda tree (natural height 19.5m -> scale 0.44..0.60 gives 8.5..11.7m wide branching crown)
+		key = "jacaranda"
+		sc = clampf(size * 0.30 * jitter, 0.38, 0.62)
+	elif roll <= 4:
+		# Tropical island tree 01 (natural height 5.03m -> 6.5..11.5m)
+		key = "tree_01"
+		sc = size * 1.18 * jitter
+	elif roll <= 8:
+		# Tropical island tree 02 (natural height 3.41m -> 6.2..10.8m)
+		key = "tree_02"
+		sc = size * 1.62 * jitter
+	elif roll <= 10:
+		# Tropical island tree 03 (natural height 2.62m -> 5.8..9.8m)
+		key = "tree_03"
+		sc = size * 1.92 * jitter
 	else:
-		# Dense multi-stem tropical fig with full lower & upper foliage
-		lumps = [
-			Vector3(-1.25, 2.45, 0.42), Vector3(1.20, 2.55, -0.38),
-			Vector3(0.15, 2.65, 1.18), Vector3(-0.28, 2.60, -1.15),
-			Vector3(-0.88, 3.45, -0.52), Vector3(0.92, 3.55, 0.60),
-			Vector3(0.0, 4.05, 0.05),
-		]
-
-	for index: int in range(lumps.size()):
-		var local_lump: Vector3 = lumps[index]
-		var offset: Vector3 = rotate * (local_lump * Vector3(slender, rise, slender)) * s
-		var height_norm: float = clampf((local_lump.y - 2.4) / 2.4, 0.0, 1.0)
-		var spread: float = (1.26 if species == 0 else 1.06) * (0.76 + (index % 3) * 0.14)
-		var shape := Vector3(2.20 * slender * spread, 1.32 * rise * (0.80 + height_norm * 0.24), 2.05 * slender * spread) * s
-		var shade_green := Color("#233b24")
-		var sun_green := Color("#5f8246") if species == 0 else (Color("#4f7842") if species == 1 else Color("#68884c"))
-		var tint: float = clampf(height_norm * 0.72 + fposmod(index * 0.23 + phase * 0.14, 0.28), 0.0, 1.0)
-		var cluster_rot := rotate * Basis(Vector3.UP, index * 1.17)
-		cube("canopy", root_position + offset, shape, shade_green.lerp(sun_green, tint), cluster_rot)
-		# Spreading forked branches connecting trunk to foliage tiers
-		if index < 5 and s > 0.90:
-			var start: Vector3 = root_position + Vector3.UP * s * (1.65 + 0.18 * index) * rise
-			var tip: Vector3 = root_position + offset * Vector3(0.84, 0.90, 0.84)
-			var delta: Vector3 = tip - start
-			if delta.length_squared() > 0.04:
-				var frame := Basis(Quaternion(Vector3.UP, delta.normalized()))
-				var width: float = s * (0.17 - index * 0.015)
-				cube("branches", (start + tip) * 0.5, Vector3(width, delta.length(), width), bark, frame)
+		# Evergreen fir sapling accent (natural height 1.30m -> 3.8..6.2m)
+		key = "fir_sapling"
+		sc = size * 2.85 * jitter
+	prop_at(key, root_position, phase, Vector3(sc, sc * (0.94 + 0.12 * absf(cos(phase))), sc))
 
 
 func apartment_block(site: Vector2, width: float, depth: float, floors: int, paint: Color,
@@ -1009,7 +1153,7 @@ func flush_batches() -> void:
 		var cells: Dictionary[Vector2i, Array] = {}
 		for record: Array in records:
 			var frame: Transform3D = record[0]
-			if group in ["concrete", "distant"]:
+			if group in ["concrete", "distant", "kowloon_wall", "brick_wall"]:
 				add_structure_footprint(frame)
 			var cell := Vector2i.ZERO
 			if records.size() >= 128:
@@ -1017,7 +1161,7 @@ func flush_batches() -> void:
 			if not cells.has(cell):
 				cells[cell] = []
 			cells[cell].append(record)
-		var casts_shadow: bool = group in ["concrete", "roof"]
+		var casts_shadow: bool = group in ["concrete", "roof", "kowloon_wall", "brick_wall"]
 		for cell: Vector2i in cells:
 			var visible_batch: Array = cells[cell]
 			var label: String = group.capitalize()
@@ -1032,35 +1176,74 @@ func flush_batches() -> void:
 
 
 func configure_finish(group: String) -> Material:
+	if _cached_city_materials.has(group):
+		return _cached_city_materials[group]
+	var mat: Material
 	match group:
 		"road":
 			if asphalt == null:
-				asphalt = make_city_material(1, ASPHALT)
-			return asphalt
+				asphalt = make_pbr_city_material(1, ASPHALT_DIFF, ASPHALT_NOR, ASPHALT_RGH, ASPHALT_AO, 0.22, 0.52, 0.68, 0.0)
+				asphalt.set_shader_parameter("detail_albedo_map", ROAD_DMG_DIFF)
+				asphalt.set_shader_parameter("detail_relief_map", ROAD_DMG_NOR)
+				asphalt.set_shader_parameter("use_detail_road", true)
+			mat = asphalt
+		"promenade":
+			mat = make_pbr_city_material(0, PAVEMENT_DIFF, PAVEMENT_NOR, PAVEMENT_RGH, PAVEMENT_AO, 0.34, 0.58, 0.72, 0.0)
+		"concrete", "seawall", "roof", "terrain":
+			mat = make_pbr_city_material(0, CONC_WALL_DIFF, CONC_WALL_NOR, CONC_WALL_RGH, CONC_WALL_AO, 0.24, 0.50, 0.68, 0.0)
+		"distant":
+			mat = make_pbr_city_material(0, TILE_FACADE_DIFF, TILE_FACADE_NOR, TILE_FACADE_RGH, TILE_FACADE_AO, 0.18, 0.56, 0.64, 0.04)
+		"kowloon_wall":
+			mat = make_pbr_city_material(0, PLASTER_DIFF, PLASTER_NOR, PLASTER_RGH, PLASTER_AO, 0.28, 0.58, 0.78, 0.0)
+		"brick_wall":
+			mat = make_pbr_city_material(0, BRICK_DIFF, BRICK_NOR, BRICK_RGH, BRICK_AO, 0.38, 0.62, 0.80, 0.0)
+		"corrugated", "awning":
+			mat = make_pbr_city_material(0, CORRUGATED_DIFF, CORRUGATED_NOR, CORRUGATED_RGH, CORRUGATED_AO, 0.45, 0.64, 0.82, 0.42)
+		"tarp":
+			mat = make_pbr_city_material(0, PLASTER_DIFF, PLASTER_NOR, PLASTER_RGH, PLASTER_AO, 0.42, 0.25, 0.36, 0.0)
 		"window", "balcony_glass":
-			return make_city_material(2, CONCRETE)
+			mat = make_city_material(2, CONC_WALL_DIFF)
 		"canopy":
 			if canopy_material == null:
 				canopy_material = make_foliage_material()
-			return canopy_material
+			mat = canopy_material
 		"signage":
-			return make_city_material(4, CONCRETE)
+			mat = make_city_material(4, CONC_WALL_DIFF)
 		"lit_window":
-			return make_city_lights_material(2.05, false, true, 0.04)
+			mat = make_city_lights_material(2.05, false, true, 0.04)
 		"streetlamp_glow":
-			return make_city_lights_material(4.2, false, false, 0.02)
+			mat = make_city_lights_material(4.2, false, false, 0.02)
 		"helipad_glow":
-			return make_city_lights_material(3.6, false, false, 0.14)
+			mat = make_city_lights_material(3.6, false, false, 0.14)
 		"crown_glow":
-			return make_city_lights_material(3.1, false, false, 0.08)
+			mat = make_city_lights_material(3.1, false, false, 0.08)
 		"traffic_light":
-			return make_city_lights_material(3.8, false, false, 0.45)
+			mat = make_city_lights_material(3.8, false, false, 0.45)
 		"beacon":
-			return make_city_lights_material(4.5, true, false, 0.55)
-		"concrete", "distant", "promenade", "terrain", "seawall", "roof", "awning", "tarp", "corrugated":
-			return make_city_material(0, CONCRETE)
+			mat = make_city_lights_material(4.5, true, false, 0.55)
 		_:
-			return make_instance_material()
+			mat = make_instance_material()
+	_cached_city_materials[group] = mat
+	return mat
+
+
+func make_pbr_city_material(finish: int, diff: Texture2D, nor: Texture2D, rgh: Texture2D, ao: Texture2D,
+		uv_sc: float, alb_blend: float, nor_str: float, metal: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = CITY_SHADER
+	material.set_shader_parameter("finish", finish)
+	material.set_shader_parameter("albedo_map", diff)
+	material.set_shader_parameter("relief_map", nor)
+	material.set_shader_parameter("roughness_map", rgh)
+	material.set_shader_parameter("ao_map", ao)
+	material.set_shader_parameter("uv_scale", uv_sc)
+	material.set_shader_parameter("albedo_blend", alb_blend)
+	material.set_shader_parameter("normal_strength", nor_str)
+	material.set_shader_parameter("metalness", metal)
+	material.set_shader_parameter("daylight_factor", 0.18)
+	material.set_shader_parameter("wind_strength", 0.55)
+	wettable_city_materials.append(material)
+	return material
 
 
 func make_city_material(finish: int, texture: Texture2D) -> ShaderMaterial:
@@ -1071,8 +1254,9 @@ func make_city_material(finish: int, texture: Texture2D) -> ShaderMaterial:
 	material.set_shader_parameter("daylight_factor", 0.18)
 	material.set_shader_parameter("wind_strength", 0.55)
 	if finish < 2:
-		material.set_shader_parameter("relief_map", ASPHALT_NORMAL if finish == 1 else CONCRETE_NORMAL)
-		material.set_shader_parameter("roughness_map", ASPHALT_ROUGHNESS if finish == 1 else CONCRETE_ROUGHNESS)
+		material.set_shader_parameter("relief_map", ASPHALT_NOR if finish == 1 else CONC_WALL_NOR)
+		material.set_shader_parameter("roughness_map", ASPHALT_RGH if finish == 1 else CONC_WALL_RGH)
+		material.set_shader_parameter("ao_map", ASPHALT_AO if finish == 1 else CONC_WALL_AO)
 	if finish >= 2:
 		city_surface_materials.append(material)
 	return material
@@ -1162,8 +1346,12 @@ func update_city_surfaces(seconds: float) -> void:
 			traffic_state.tsunami.surge_duration + traffic_state.tsunami.recession_duration + 80.0, age_after_arrival)
 		wetness = maxf(smoothstep(ROAD_HEIGHT - 0.2, ROAD_HEIGHT + 0.6, height), residual * 0.84)
 	var effective_wet: float = maxf(wetness, rain * 0.92)
+	if asset_kit != null:
+		asset_kit.update_wind(seconds, effective_wet, wind_val, gust_turb, wave_dir, active, wave_advance)
 	if asphalt != null:
 		asphalt.set_shader_parameter("wetness", effective_wet)
+	for mat: ShaderMaterial in wettable_city_materials:
+		mat.set_shader_parameter("wetness", effective_wet)
 	if headlight_glow_material != null:
 		headlight_glow_material.set_shader_parameter("wet_boost", effective_wet)
 		headlight_glow_material.set_shader_parameter("daylight_factor", daylight)

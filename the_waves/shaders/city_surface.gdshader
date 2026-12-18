@@ -5,7 +5,16 @@ shader_type spatial;
 uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D roughness_map : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ao_map : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D detail_albedo_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D detail_relief_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool use_detail_road = false;
+
 uniform int finish;
+uniform float uv_scale = 0.28;
+uniform float albedo_blend = 0.52;
+uniform float normal_strength = 0.65;
+uniform float metalness = 0.0;
 uniform float wetness = 0.0;
 uniform float simulation_time = 0.0;
 uniform float daylight_factor = 0.18;
@@ -60,22 +69,32 @@ void fragment() {
 	vec3 base = pow(clamp(COLOR.rgb, 0.0, 1.0), vec3(2.18));
 	vec3 normal_axis = abs(world_normal);
 	vec3 color = base;
-	float surface_roughness = 0.87;
-	float surface_specular = finish == 2 ? 0.18 : 0.25;
+	float surface_roughness = 0.85;
+	float surface_specular = finish == 2 ? 0.18 : 0.26;
+	float wet = clamp(wetness, 0.0, 1.0);
+
 	if (finish == 0) {
 		vec2 uv = world_point.xz;
 		bool is_wall = normal_axis.y < 0.8;
 		if (is_wall) {
 			uv = normal_axis.x > normal_axis.z ? world_point.zy : world_point.xy;
 		}
-		vec2 map_uv = uv * vec2(0.56, 0.86);
-		vec3 mineral = texture(albedo_map, map_uv).rgb;
-		NORMAL = projected_normal(NORMAL, VERTEX, map_uv, texture(relief_map, map_uv).rgb, 0.34);
-		surface_roughness = mix(0.88, texture(roughness_map, map_uv).r, 0.36);
-		float mineral_value = dot(mineral, vec3(0.30, 0.59, 0.11));
+		vec2 map_uv = uv * uv_scale;
+		vec3 tex_alb = texture(albedo_map, map_uv).rgb;
+		vec3 tex_nor = texture(relief_map, map_uv).rgb;
+		float tex_rgh = texture(roughness_map, map_uv).r;
+		float tex_ao = texture(ao_map, map_uv).r;
+
+		NORMAL = projected_normal(NORMAL, VERTEX, map_uv, tex_nor, normal_strength);
+		surface_roughness = mix(0.84, tex_rgh, 0.72);
+		float tex_luma = max(dot(tex_alb, vec3(0.30, 0.59, 0.11)), 0.08);
+		// Blend rich 2K PBR albedo color & contrast with the authored per-building palette tint.
+		vec3 tinted_pbr = base * (tex_alb / clamp(tex_luma, 0.22, 0.85));
+		vec3 modulated = mix(base * (0.62 + 0.76 * tex_luma), tinted_pbr, albedo_blend);
+
 		float grime = city_fbm(uv * vec2(0.14, 0.09));
 		float wall_dirt = 1.0 - smoothstep(0.34, 0.80, grime);
-		// Rain-streaked vertical concrete staining on facades and damp runoff darkening.
+		// Rain-streaked vertical concrete/plaster staining on facades and damp runoff darkening.
 		float rain_streak = 0.0;
 		if (is_wall) {
 			float vertical_drip = city_fbm(vec2(uv.x * 1.45, uv.y * 0.12 + grime * 0.8));
@@ -83,15 +102,34 @@ void fragment() {
 			float ledge_band = smoothstep(0.55, 0.95, fract(uv.y * 0.333));
 			rain_streak = smoothstep(0.46, 0.84, vertical_drip * 0.65 + fine_drip * 0.35)
 				* (0.55 + 0.45 * ledge_band);
-			surface_roughness = mix(surface_roughness, 0.54, rain_streak * 0.45);
+			surface_roughness = mix(surface_roughness, 0.48, rain_streak * 0.45);
+		} else {
+			// Damp darkening & specular sheen on horizontal sidewalks, roofs, and promenades.
+			surface_roughness = mix(surface_roughness, 0.34, wet * 0.65);
+			surface_specular = mix(surface_specular, 0.44, wet * 0.55);
 		}
-		color *= 0.87 + 0.26 * mineral_value - 0.055 * wall_dirt - 0.11 * rain_streak;
-		AO = clamp(0.97 - wall_dirt * 0.09 - rain_streak * 0.08, 0.65, 1.0);
+		float wet_dark = mix(1.0, 0.76, wet * (is_wall ? 0.42 : 0.72));
+		color = modulated * (1.0 - 0.09 * wall_dirt - 0.14 * rain_streak) * wet_dark;
+		AO = clamp(mix(1.0, tex_ao, 0.78) * (0.98 - wall_dirt * 0.10 - rain_streak * 0.09), 0.48, 1.0);
+		METALLIC = metalness;
 	} else if (finish == 1) {
 		vec2 uv = world_point.xz;
-		vec2 map_uv = uv * 0.28;
+		vec2 map_uv = uv * uv_scale;
 		vec3 paving = texture(albedo_map, map_uv).rgb;
-		float wet = clamp(wetness, 0.0, 1.0);
+		vec3 road_nor = texture(relief_map, map_uv).rgb;
+		float road_rgh = texture(roughness_map, map_uv).r;
+		float road_ao = texture(ao_map, map_uv).r;
+
+		// Blend cracked/worn road_damaged 2K PBR detail organically across weathered urban arterials.
+		if (use_detail_road) {
+			vec2 det_uv = uv * (uv_scale * 0.72);
+			float patch_mask = smoothstep(0.38, 0.72, city_fbm(uv * 0.045 + vec2(3.1, 7.7)));
+			vec3 det_alb = texture(detail_albedo_map, det_uv).rgb;
+			vec3 det_nor = texture(detail_relief_map, det_uv).rgb;
+			paving = mix(paving, det_alb, patch_mask * 0.42);
+			road_nor = normalize(mix(road_nor, det_nor, patch_mask * 0.48));
+		}
+
 		// Organic domain-warped wet streaks and irregular drainage patches (no circular sin*cos spots).
 		vec2 warp = vec2(city_noise(uv * 0.065 + vec2(4.2, 1.9)), city_noise(uv * 0.065 + vec2(17.1, 9.3))) - 0.5;
 		vec2 organic_uv = uv + warp * 9.5;
@@ -106,16 +144,17 @@ void fragment() {
 		float pool_field = broad_wet * 0.58 + max(streak_ns, streak_ew) * 0.42;
 		float curb_pool = smoothstep(0.56, 0.80, pool_field) * smoothstep(0.14, 0.55, wet);
 		// Flatten asphalt normal smoothly in standing water puddles.
-		float normal_strength = mix(0.55, 0.22, wet) * (1.0 - curb_pool * 0.78);
-		NORMAL = projected_normal(NORMAL, VERTEX, map_uv, texture(relief_map, map_uv).rgb, normal_strength);
+		float n_str = mix(normal_strength, 0.24, wet) * (1.0 - curb_pool * 0.78);
+		NORMAL = projected_normal(NORMAL, VERTEX, map_uv, road_nor, n_str);
 		float grain = dot(paving, vec3(0.30, 0.59, 0.11));
 		float wet_darken = 1.0 - wet * (0.28 + broad_wet * 0.22 + curb_pool * 0.24);
-		color *= (0.68 + grain * 1.55) * wet_darken;
-		float dry_roughness = mix(0.78, texture(roughness_map, map_uv).r, 0.55);
-		float damp_roughness = mix(dry_roughness, 0.44, wet);
-		damp_roughness = mix(damp_roughness, 0.26, tire_sheen * 0.58);
-		surface_roughness = mix(damp_roughness, 0.10, curb_pool * 0.88);
-		surface_specular = mix(0.25, 0.58, max(curb_pool, tire_sheen * 0.5) * wet);
+		color = mix(base * (0.58 + grain * 1.65), paving * base * 2.4, 0.42) * wet_darken;
+		AO = clamp(mix(1.0, road_ao, 0.65), 0.55, 1.0);
+		float dry_roughness = mix(0.76, road_rgh, 0.68);
+		float damp_roughness = mix(dry_roughness, 0.42, wet);
+		damp_roughness = mix(damp_roughness, 0.25, tire_sheen * 0.58);
+		surface_roughness = mix(damp_roughness, 0.09, curb_pool * 0.88);
+		surface_specular = mix(0.26, 0.60, max(curb_pool, tire_sheen * 0.5) * wet);
 	} else if (finish == 2) {
 		float facing = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.6);
 		float day_t = clamp(daylight_factor, 0.0, 1.0);
