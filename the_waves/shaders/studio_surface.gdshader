@@ -40,24 +40,57 @@ void vertex() {
 }
 
 void fragment() {
-	float height_ao = mix(0.92, 1.0, smoothstep(0.0, 0.35, max(world_point.y - 33.0, 0.0)));
+	float height_ao = mix(0.91, 1.0, smoothstep(0.0, 0.38, max(world_point.y - 33.0, 0.0)));
 	if (detail_kind != 0) {
 		vec3 alignment = abs(local_normal);
 		vec2 axes = alignment.y > 0.58 ? local_point.xz :
 			(alignment.x > alignment.z ? local_point.zy : local_point.xy);
-		vec2 uv = axes * (detail_kind == 2 ? vec2(1.8, 0.65) :
-			(detail_kind == 1 ? vec2(5.6) : vec2(4.2)));
+		vec2 uv_scale = vec2(4.2);
+		if (detail_kind == 1) {
+			uv_scale = vec2(4.4);
+		} else if (detail_kind == 2) {
+			uv_scale = vec2(1.6, 0.72);
+		} else if (detail_kind == 3) {
+			uv_scale = vec2(3.8);
+		} else if (detail_kind == 4) {
+			uv_scale = vec2(0.85);
+		}
+		vec2 uv = axes * uv_scale;
 		vec3 shade = texture(surface_color, uv).rgb;
 		float value = dot(shade, vec3(0.2126, 0.7152, 0.0722));
-		float wear = studio_noise(local_point * 1.8);
-		float tint = detail_kind == 1 ? 0.88 + value * 0.23 : 0.68 + value * 0.82;
+		float wear = studio_noise(local_point * 1.6);
+		float tint = 0.72 + value * 0.74;
+		if (detail_kind == 1) {
+			tint = 0.86 + value * 0.28;
+		} else if (detail_kind == 2) {
+			tint = 0.64 + value * 0.78;
+		} else if (detail_kind == 4) {
+			tint = 0.90 + value * 0.18;
+		}
 		float ao_factor = detail_kind == 1 ? 1.0 : height_ao;
-		ALBEDO = base_color.rgb * (tint + wear * 0.09) * ao_factor;
-		ROUGHNESS = clamp(mix(roughness, texture(surface_roughness, uv).r, 0.42), 0.30, 1.0);
+		vec3 albedo_out = base_color.rgb * (tint + (wear - 0.5) * 0.06) * ao_factor;
+		float raw_rough = texture(surface_roughness, uv).r;
+		float rough_mix = detail_kind == 4 ? 0.45 : 0.62;
+		float min_r = detail_kind == 2 ? 0.28 : (detail_kind == 4 ? 0.76 : 0.72);
+		ROUGHNESS = clamp(mix(roughness, raw_rough, rough_mix), min_r, 1.0);
 		METALLIC = metallic;
-		float normal_strength = detail_kind == 1 ? 0.52 : 0.62;
+		float normal_strength = 0.62;
+		if (detail_kind == 1) {
+			normal_strength = 0.64;
+		} else if (detail_kind == 2) {
+			normal_strength = 0.56;
+		} else if (detail_kind == 3) {
+			normal_strength = 0.72;
+		} else if (detail_kind == 4) {
+			normal_strength = 0.36;
+		}
 		NORMAL = projected_normal(NORMAL, VERTEX, uv, texture(surface_normal, uv).rgb, normal_strength);
-		SPECULAR = detail_kind == 2 ? 0.28 : 0.21;
+		if (detail_kind == 3) {
+			float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+			albedo_out += base_color.rgb * (grazing * 0.14);
+		}
+		ALBEDO = albedo_out;
+		SPECULAR = detail_kind == 2 ? 0.34 : (detail_kind == 4 ? 0.18 : 0.22);
 	} else {
 		vec3 grain = local_point * 9.0;
 		float band_limit = 1.0 - smoothstep(0.27, 1.02, length(fwidth(grain)));
