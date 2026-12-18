@@ -405,17 +405,6 @@ func furnish(teak: Material, dark_teak: Material, steel: Material) -> void:
 	box("StandbyDot", Vector3(2.468, tv_top + 0.024, -0.11), Vector3(0.008, 0.010, 0.012), standby_led)
 	box("Remote", Vector3(2.52, tv_top + 0.011, 0.66), Vector3(0.15, 0.022, 0.043), steel)
 
-	# Verified CC0 modern coffee table + porcelain tea set in front of lounge chair (clear of readback spots & walk paths).
-	var table_info: Dictionary = place_shared_gltf("CoffeeTable", "modern_coffee_table_01",
-		Vector3(0.55, 0.0, 1.15), PI * 0.5, Vector3(0.76, 0.90, 0.78), 0.0)
-	if table_info.get("placed", false):
-		var table_top: float = table_info["max_y"]
-		box("CoffeeTableCollider", Vector3(0.55, table_top * 0.5, 1.15), Vector3(0.92, table_top, 0.46), null, true)
-		place_shared_gltf("TeaSet", "tea_set_01",
-			Vector3(0.54, table_top, 1.14), 0.18, Vector3.ONE * 0.68, table_top, false,
-			["tea_set_01_teapot_01*", "tea_set_01_cup_small_01", "tea_set_01_cup_small_02",
-			"tea_set_01_saucer_circular_03", "tea_set_01_saucer_circular_04"], true)
-
 	# Verified CC0 tall corner potted plants (pachira_aquatica_01 + potted_plant_01) & mid-century lounge chair.
 	place_shared_gltf("OceanCornerPlant", "pachira_aquatica_01",
 		Vector3(2.38, 0.16, -2.38), 0.65, Vector3.ONE * 1.05, 0.16, false,
