@@ -1,6 +1,20 @@
 # The Waves
 
-The Waves is a first-person coastal experience about watching an enormous wave from a protected place. Choose The Apartment, The Rooftop or The Ship from the title menu. All three share a rainy coastal city inspired by Singapore and Hong Kong.
+The Waves is a first-person coastal experience about watching an enormous wave from a protected place. Choose The Apartment, The Rooftop or The Ship from the title menu. All three share a rainy coastal city inspired by Singapore and Hong Kong, with dynamic 24-hour time-of-day lighting (real Sun, Moon and stars), four weather modes (`Clear`, `Rainy`, `Windy`, `Severe`), and a configurable coastal warning siren.
+
+## Screenshots
+
+| Level 11 Apartment Studio (PBR Interior & Skyline) | Approaching Wave at Dusk (Random Skyline Lights) |
+| :---: | :---: |
+| ![The Apartment interior looking out over the coastal skyline](docs/screenshots/01-apartment-interior.jpg) | ![Approaching tsunami wave rolling down the glowing skyscraper boulevard](docs/screenshots/02-apartment-approach-dusk.jpg) |
+
+| Breaking Wave Crest & Refracting Glass | Kowloon Rooftop Observation Deck |
+| :---: | :---: |
+| ![Backlit emerald-teal breaking wave crest against the apartment glazing](docs/screenshots/03-apartment-crest.jpg) | ![Kowloon rooftop deck with water tank, chain-link fence and dense skyline](docs/screenshots/04-rooftop-kowloon.jpg) |
+
+| Clear High Noon (Dynamic 24-Hour Sun & Sky) | Historic Three-Masted Tall Sailing Ship |
+| :---: | :---: |
+| ![Clear High Noon rooftop view with real Sun disc and sunlit skyline](docs/screenshots/05-rooftop-clear-noon.jpg) | ![Three-masted wooden tall sailing ship deck with billowing square sails and rigging](docs/screenshots/06-tall-ship.jpg) |
 
 ## Play on Apple Silicon
 

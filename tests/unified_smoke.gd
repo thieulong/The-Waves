@@ -80,7 +80,7 @@ func run() -> void:
 	check(state.sim_time == 0.0 and not state.tsunami.active and world.current_view == 1
 		and world.quality == 3 and root.use_taa and world.world_environment.environment.ssr_enabled
 		and is_equal_approx(root.scaling_3d_scale, 0.85) and is_equal_approx(world.observer.camera.fov, 80.0)
-		and is_equal_approx(state.rain, 0.65)
+		and is_equal_approx(state.rain_intensity, 0.65) and is_equal_approx(state.rain, 0.0)
 		and world.coast.visible_vehicle_count == world.coast.vehicle_origins.size(),
 		"reset restores water and traffic while keeping selected location and ordinary preferences")
 	state.sim_time = 14.9
