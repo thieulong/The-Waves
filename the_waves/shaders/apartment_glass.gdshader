@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
+uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
 uniform vec3 samples[13];
 uniform float wet_marks[13];
 uniform float sim_time;
@@ -9,6 +10,7 @@ uniform float visual_flow;
 uniform float rain;
 uniform float wall_impact = 0.0;
 uniform float window_floor = 33.08;
+uniform float reduced_motion = 0.0;
 uniform int quality = 1;
 
 varying vec3 world_position;
@@ -129,49 +131,67 @@ void fragment() {
 		+ wall_seed) * smoothstep(0.24, 2.4, interaction.y) * (1.0 - submersion)
 		* smoothstep(-0.42, -0.08, wave_depth) * patch * cluster * 0.48;
 	float residual = mix(wet_marks[index], wet_marks[index + 1], fract(param)) - world_position.y;
-	vec2 drop_cells = vec2(p.x * 21.0 + wall_seed, (p.y + sim_time * 0.042) * 15.0);
+	float rain_time = sim_time * mix(1.0, 0.18, reduced_motion);
+	vec2 drop_cells = vec2(p.x * 21.0 + wall_seed, (p.y + rain_time * 0.042) * 15.0);
 	vec2 drop = fract(drop_cells) - vec2(0.50, 0.56);
-	float drip = (1.0 - smoothstep(0.04, 0.17, length(drop * vec2(1.85, 0.64)))) *
+	vec2 drip_vec = drop * vec2(1.85, 0.64);
+	float drip_dist = length(drip_vec);
+	float drip = (1.0 - smoothstep(0.04, 0.17, drip_dist)) *
 		step(0.81, cell_hash(floor(drop_cells))) * smoothstep(0.0, 0.53, residual) * (1.0 - submersion);
+	vec2 drip_n = (drip_vec / max(drip_dist, 0.001)) * sin(clamp(drip_dist / 0.17, 0.0, 1.0) * 1.5707963) * drip;
 	float run_column = cell_hash(vec2(floor(drop_cells.x * 0.68), wall_seed));
 	float streak = 1.0 - smoothstep(0.035, 0.12,
 		abs(fract(drop_cells.x * 0.68 + run_column * 0.21) - 0.51));
 	streak *= smoothstep(0.68, 0.94, run_column) * (0.42 + 0.58 * sin(drop_cells.y * 0.071 + run_column * 9.4))
 		* smoothstep(0.02, 0.85, residual) * (1.0 - submersion);
 
-	// Heavier multi-scale running rain streaks with gravity wobble and bright bead heads.
+	// Heavier multi-scale running rain streaks with gravity wobble, bright bead heads, and analytical 2D normals.
 	float active_rain = clamp(rain * 1.18 + wall_impact * 0.25, 0.0, 1.25);
 	float wobble = sin(p.y * 6.5 + UV.x * 42.0 + wall_seed) * 0.16;
 	float heavy_col = floor(UV.x * 78.0 + wobble * 0.22);
 	float heavy_seed = cell_hash(vec2(heavy_col, wall_seed + 3.7));
 	float heavy_x = fract(UV.x * 78.0 + wobble * 0.22);
 	float heavy_speed = 0.22 + heavy_seed * 0.42;
-	float heavy_phase = fract(UV.y * (2.2 + 4.4 * heavy_seed) - sim_time * heavy_speed + heavy_seed * 5.3);
+	float heavy_phase = fract(UV.y * (2.2 + 4.4 * heavy_seed) - rain_time * heavy_speed + heavy_seed * 5.3);
 	float heavy_wobble = (heavy_seed - 0.5) * 0.55 + sin(p.y * 9.0 + heavy_seed * 18.0) * 0.08;
-	float heavy_dx = abs(heavy_x - (0.5 + heavy_wobble));
+	float heavy_signed_dx = heavy_x - (0.5 + heavy_wobble);
+	float heavy_dx = abs(heavy_signed_dx);
+	float heavy_active = step(0.46, heavy_seed);
 	float heavy_trail = (1.0 - smoothstep(0.018, 0.068, heavy_dx))
-		* smoothstep(0.32, 0.94, heavy_phase) * step(0.46, heavy_seed);
-	float heavy_head = (1.0 - smoothstep(0.015, 0.082, length(vec2(heavy_dx * 1.4, (heavy_phase - 0.94) * 5.5))))
-		* step(0.46, heavy_seed);
+		* smoothstep(0.32, 0.94, heavy_phase) * heavy_active;
+	vec2 heavy_head_vec = vec2(heavy_signed_dx * 1.4, (heavy_phase - 0.94) * 5.5);
+	float heavy_head_dist = length(heavy_head_vec);
+	float heavy_head = (1.0 - smoothstep(0.015, 0.082, heavy_head_dist)) * heavy_active;
+	vec2 heavy_head_n = (heavy_head_vec / max(heavy_head_dist, 0.001))
+		* sin(clamp(heavy_head_dist / 0.082, 0.0, 1.0) * 1.5707963) * heavy_head;
+	vec2 heavy_trail_n = vec2(clamp(heavy_signed_dx / 0.068, -1.0, 1.0), -0.15) * heavy_trail;
 
 	float line_cell = floor(UV.x * 144.0);
 	float seed_rain = cell_hash(vec2(line_cell, wall_seed + 9.0));
-	float trail = fract(UV.y * (4.0 + 9.0 * seed_rain) - sim_time * (0.18 + seed_rain * 0.38) + seed_rain);
-	float fine_line = (1.0 - smoothstep(0.020, 0.078, abs(fract(UV.x * 144.0) - seed_rain)))
+	float trail = fract(UV.y * (4.0 + 9.0 * seed_rain) - rain_time * (0.18 + seed_rain * 0.38) + seed_rain);
+	float fine_signed_dx = fract(UV.x * 144.0) - seed_rain;
+	float fine_line = (1.0 - smoothstep(0.020, 0.078, abs(fine_signed_dx)))
 		* smoothstep(0.48, 0.92, trail) * step(0.54, seed_rain);
+	vec2 fine_n = vec2(clamp(fine_signed_dx / 0.078, -1.0, 1.0), -0.10) * fine_line;
 
 	float rain_line = (heavy_trail * 0.72 + heavy_head * 1.15 + fine_line * 0.65)
 		* active_rain * (1.0 - submersion);
+	float bead_dome = 0.0;
+	vec2 bead_n = vec2(0.0);
 	if (quality >= 2) {
 		vec2 pane = UV * vec2(54.0, 23.0);
 		vec2 cell = floor(pane);
 		float bead_seed = cell_hash(cell + wall_seed);
 		vec2 bead_center = vec2(0.18 + 0.63 * bead_seed, 0.19 + 0.58 * cell_hash(cell - wall_seed - 1.0));
 		vec2 bead = (fract(pane) - bead_center) * vec2(1.8, 1.0);
-		float life = fract(sim_time * (0.21 + 0.29 * bead_seed) + bead_seed * 12.67);
+		float life = fract(rain_time * (0.21 + 0.29 * bead_seed) + bead_seed * 12.67);
+		float bead_env = smoothstep(0.05, 0.24, life) * (1.0 - smoothstep(0.73, 1.0, life))
+			* smoothstep(0.66, 0.95, bead_seed);
 		float ripple = 1.0 - smoothstep(0.032, 0.105, length(bead - vec2(0.020, -0.026)));
-		float edge_highlight = ripple * smoothstep(0.05, 0.24, life) * (1.0 - smoothstep(0.73, 1.0, life));
-		rain_line += edge_highlight * smoothstep(0.66, 0.95, bead_seed) * active_rain * (1.0 - submersion) * 0.56;
+		rain_line += ripple * bead_env * active_rain * (1.0 - submersion) * 0.56;
+		float bead_dist = length(bead);
+		bead_dome = (1.0 - smoothstep(0.024, 0.115, bead_dist)) * bead_env;
+		bead_n = (bead / max(bead_dist, 0.001)) * sin(clamp(bead_dist / 0.115, 0.0, 1.0) * 1.5707963) * bead_dome;
 	}
 
 	// Subtle lower-edge condensation mist along sill and cold waterline, wiped slightly by rivulets.
@@ -196,10 +216,49 @@ void fragment() {
 	dry_glaze = mix(dry_glaze, vec3(0.62, 0.67, 0.68), condensation * 0.55);
 	vec3 glaze = mix(dry_glaze, tint, submersion);
 
-	bright = max(bright, clamp(rain_line * 0.62, 0.0, 0.85));
-	alpha += rain_line * 0.28 + condensation * 0.16 + warm_refl * 0.075;
+	bright = max(bright, clamp(rain_line * 0.36, 0.0, 0.62));
+	alpha += rain_line * 0.16 + condensation * 0.16 + warm_refl * 0.075;
 	vec3 highlight_color = mix(vec3(0.79, 0.85, 0.83), vec3(0.95, 0.84, 0.70),
 		clamp(warm_refl * (1.0 - submersion) * 0.85, 0.0, 0.65));
-	ALBEDO = mix(glaze, highlight_color, bright);
-	ALPHA = min(0.95, alpha + bright * 0.58);
+	vec3 base_color = mix(glaze, highlight_color, bright);
+	float final_alpha = min(0.95, alpha + bright * 0.58);
+
+	// Analytical 2D raindrop normal-refraction sampling the scene behind dry glass.
+	float dry_rain_mask = active_rain * (1.0 - submersion);
+	float refract_motion = mix(1.0, 0.45, reduced_motion);
+	vec2 refract_offset = (
+		-heavy_head_n * 0.0135
+		- heavy_trail_n * 0.0052
+		- fine_n * 0.0026
+		- bead_n * 0.0110
+	) * dry_rain_mask * refract_motion
+		- drip_n * 0.0060 * (1.0 - submersion) * refract_motion;
+	float offset_len = length(refract_offset);
+	if (offset_len > 0.016) {
+		refract_offset *= 0.016 / offset_len;
+	}
+	// Concentrate stronger lens opacity on droplet bead heads; keep rivulet trails glassy and restrained
+	// so transparent water behind the glass never shows dark city-bleed lines during crest approach.
+	float wave_close = smoothstep(-3.8, -0.15, wave_depth) * (1.0 - submersion);
+	float head_weight = clamp((heavy_head * 0.92 + bead_dome * 0.85) * dry_rain_mask
+		+ drip * 0.60 * (1.0 - submersion), 0.0, 1.0);
+	float trail_weight = clamp((heavy_trail * 0.42 + fine_line * 0.28) * dry_rain_mask, 0.0, 1.0);
+	float refract_mask = clamp(max(head_weight, trail_weight) * (1.0 - wave_close * 0.55), 0.0, 1.0);
+	if (refract_mask > 0.005) {
+		vec2 sample_uv = clamp(SCREEN_UV + refract_offset, vec2(0.002), vec2(0.998));
+		vec3 refracted = texture(screen_texture, sample_uv).rgb;
+		float rim = clamp(length(heavy_head_n) * 0.82 + length(bead_n) * 0.72 + length(heavy_trail_n) * 0.28, 0.0, 1.0);
+		// Subtle downward-facing lens caustic + crisp rim highlight catching sky and warm interior lamp
+		float lower_caustic = clamp((heavy_head_n.y * 0.65 + bead_n.y * 0.55), 0.0, 1.0);
+		vec3 drop_color = refracted * (1.06 + 0.14 * lower_caustic)
+			+ highlight_color * (0.06 + 0.26 * rim + 0.12 * lower_caustic);
+		float blend_w = clamp(head_weight * 0.78 + trail_weight * 0.46, 0.0, 0.82) * (1.0 - wave_close * 0.55);
+		base_color = mix(base_color, drop_color, blend_w);
+		float target_alpha = clamp(head_weight * 0.70 + trail_weight * 0.34 + rim * 0.18 * refract_mask, 0.0, 0.86)
+			* (1.0 - wave_close * 0.45);
+		final_alpha = max(final_alpha, target_alpha);
+	}
+
+	ALBEDO = base_color;
+	ALPHA = final_alpha;
 }

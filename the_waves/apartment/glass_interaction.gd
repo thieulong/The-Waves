@@ -13,6 +13,7 @@ var exterior_coverage: float = 0.0
 var peak_wet_mark: float = DRY_MARK
 var sample_values: Array[PackedVector3Array] = []
 var spray: Array[MultiMeshInstance3D] = []
+var last_reduced_motion: float = -1.0
 
 
 func configure(ocean_state: OceanState, windows: Array[MeshInstance3D]) -> void:
@@ -89,7 +90,27 @@ func update_windows() -> void:
 		material.set_shader_parameter("visual_flow", 2.2 * Vector2(side.x, side.z).dot(travel))
 		material.set_shader_parameter("wall_impact", wall_force)
 		material.set_shader_parameter("window_floor", ApartmentLayout.FLOOR + ApartmentLayout.WINDOW_SILL)
+	sync_reduced_motion()
 	exterior_coverage /= maxf(1.0, float(panes.size() * SAMPLE_COUNT))
+
+
+func _process(_delta: float) -> void:
+	sync_reduced_motion()
+
+
+func sync_reduced_motion() -> void:
+	var reduced: float = 0.0
+	var host: Node = get_parent()
+	if host != null:
+		if host.get("weather") != null and bool(host.weather.get("reduced_motion")):
+			reduced = 1.0
+		elif host.get("observer") != null and bool(host.observer.get("reduce_camera_motion")):
+			reduced = 1.0
+	if is_equal_approx(reduced, last_reduced_motion):
+		return
+	last_reduced_motion = reduced
+	for pane: MeshInstance3D in panes:
+		pane.material_override.set_shader_parameter("reduced_motion", reduced)
 
 
 func set_quality(tier: int) -> void:

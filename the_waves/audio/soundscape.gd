@@ -9,6 +9,7 @@ const SURF := preload(ASSETS + "breaking-surf.wav")
 const RUNOFF := preload(ASSETS + "runoff.wav")
 const RIGGING := preload(ASSETS + "rigging.wav")
 const RUMBLE := preload(ASSETS + "wave-rumble.wav")
+const SIREN := preload(ASSETS + "coastal-siren.wav")
 const IMPACT := preload("res://the_waves/assets/apartment_audio/soft_impact.wav")
 const CREAK := preload("res://the_waves/assets/ship_audio/timber_creak.wav")
 const ENVIRONMENT_BUS := &"Environment"
@@ -28,6 +29,7 @@ var rain_player: AudioStreamPlayer
 var glass_player: AudioStreamPlayer
 var road_player: AudioStreamPlayer
 var rigging_player: AudioStreamPlayer
+var siren_player: AudioStreamPlayer
 var surf_player: AudioStreamPlayer3D
 var rush_player: AudioStreamPlayer3D
 var rumble_player: AudioStreamPlayer3D
@@ -43,6 +45,7 @@ var exposure: float
 var approach: float
 var local_rush: float
 var local_runoff: float
+var siren_level: float = 0.0
 
 
 func configure(city: Node3D) -> void:
@@ -54,6 +57,7 @@ func configure(city: Node3D) -> void:
 	glass_player = layer(GLASS_RAIN)
 	road_player = layer(ROAD)
 	rigging_player = layer(RIGGING)
+	siren_player = event_layer(SIREN)
 	surf_player = spatial_layer(SURF, 34.0)
 	rush_player = spatial_layer(SURF, 24.0)
 	rush_player.pitch_scale = 0.72
@@ -95,6 +99,15 @@ func layer(source: AudioStreamWAV) -> AudioStreamPlayer:
 	return player
 
 
+func event_layer(source: AudioStreamWAV) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.stream = loop_stream(source)
+	player.bus = ENVIRONMENT_BUS
+	player.volume_db = SILENCE
+	add_child(player)
+	return player
+
+
 func spatial_layer(source: AudioStreamWAV, scale: float, loop: bool = true) -> AudioStreamPlayer3D:
 	var player := AudioStreamPlayer3D.new()
 	player.stream = loop_stream(source) if loop else source
@@ -112,9 +125,16 @@ func spatial_layer(source: AudioStreamWAV, scale: float, loop: bool = true) -> A
 
 func reset_impact() -> void:
 	if state.tsunami.active:
+		if audible and not state.paused and not world.controls_blocked and is_instance_valid(siren_player):
+			siren_player.volume_db = SILENCE
+			siren_player.play(0.0)
 		return
 	last_impact.fill(-20.0)
 	last_creak = -20.0
+	siren_level = 0.0
+	if is_instance_valid(siren_player):
+		siren_player.stop()
+		siren_player.volume_db = SILENCE
 	for player: AudioStreamPlayer3D in impact_players:
 		player.stop()
 	creak_player.stop()
@@ -174,12 +194,45 @@ func _process(delta: float) -> void:
 	fade(rumble_player, gain(maxf(approach, contact * event_gain * 0.71), -14.5), weight)
 	fade(runoff_player, gain(local_runoff, lerpf(-29.0, -21.0, exposure)), weight)
 	fade(hull_player, lerpf(-32.0, -14.0, local_rush) + menu_gain if aboard else SILENCE, weight)
+	update_coastal_siren(time, distance, event_gain, weight, menu_gain)
 	environment_filter.cutoff_hz = lerpf(environment_filter.cutoff_hz, lerpf(1400.0, 14000.0, exposure), weight)
 	var event_cutoff: float = lerpf(810.0, 12000.0, exposure)
 	event_cutoff = lerpf(320.0, event_cutoff, 1.0 - approach * 0.58)
 	effects_filter.cutoff_hz = lerpf(effects_filter.cutoff_hz, event_cutoff, weight)
 	if audible and event_gain > 0.0:
 		play_impacts(time, contact, eye, heading)
+
+
+func update_coastal_siren(time: float, distance: float, event_gain: float, weight: float, menu_gain: float) -> void:
+	if not is_instance_valid(siren_player):
+		return
+	if event_gain <= 0.0 or world.controls_blocked:
+		siren_level = 0.0
+		if siren_player.playing:
+			siren_player.stop()
+		siren_player.volume_db = SILENCE
+		return
+	var age: float = time - state.tsunami.start_time
+	if age < 0.0:
+		siren_level = 0.0
+		if siren_player.playing:
+			siren_player.stop()
+		siren_player.volume_db = SILENCE
+		return
+	var onset: float = smoothstep(0.0, 2.5, age)
+	var distance_fade: float = smoothstep(45.0, 420.0, distance)
+	var roar_duck: float = 1.0 - clampf(approach * 0.65 + local_rush * 1.1, 0.0, 1.0)
+	siren_level = event_gain * onset * distance_fade * roar_duck
+	if siren_level > 0.002:
+		if audible and not siren_player.playing:
+			var cycle_len: float = maxf(0.1, siren_player.stream.get_length())
+			siren_player.play(fmod(age, cycle_len))
+		var target_db: float = gain(siren_level, lerpf(-23.5, -14.5, exposure)) + menu_gain
+		fade(siren_player, target_db, weight)
+	else:
+		fade(siren_player, SILENCE, weight)
+		if siren_player.playing and siren_player.volume_db < -72.0:
+			siren_player.stop()
 
 
 func play_impacts(time: float, contact: float, eye: Vector3, heading: Vector2) -> void:
