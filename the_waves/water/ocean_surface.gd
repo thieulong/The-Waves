@@ -180,6 +180,7 @@ func sync_event() -> void:
 	water_material.set_shader_parameter("tsunami_birth_seconds", TsunamiEvent.BIRTH_SECONDS)
 	if breaking_lip_material != null:
 		breaking_lip_material.set_shader_parameter("tsunami_active", event.active)
+		breaking_lip_material.set_shader_parameter("river_profile", event.river_profile)
 		breaking_lip_material.set_shader_parameter("tsunami_direction", event.direction())
 		breaking_lip_material.set_shader_parameter("tsunami_shape", event.shape_parameters())
 		breaking_lip_material.set_shader_parameter("tsunami_timing", event.timing_parameters())
