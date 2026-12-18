@@ -249,8 +249,9 @@ void fragment() {
 	float leading_face = smoothstep(-0.02, 0.22, -dot(event_surface.yz, tsunami_direction));
 
 	// Deepen stormy water albedo into a heavier dark slate/teal-green core with ominous face shadow.
-	vec3 depth_color = mix(vec3(0.002, 0.009, 0.014), vec3(0.008, 0.026, 0.033), loft);
-	vec3 shallow_color = mix(vec3(0.017, 0.074, 0.082), vec3(0.010, 0.044, 0.052), storm * 0.55 + event_weight * 0.35);
+	float day_water_lift = time_driver < 0.5 ? 1.0 : mix(0.58, 1.38, smoothstep(0.0, 0.85, daylight_factor));
+	vec3 depth_color = mix(vec3(0.002, 0.009, 0.014), vec3(0.008, 0.026, 0.033), loft) * day_water_lift;
+	vec3 shallow_color = mix(vec3(0.017, 0.074, 0.082), vec3(0.010, 0.044, 0.052), storm * 0.55 + event_weight * 0.35) * day_water_lift;
 	vec3 transmitted = mix(depth_color, shallow_color, 0.05 + facing * 0.16);
 	// At long range, use body colour instead of sampling mostly sky and far geometry.
 	if (distance_to_eye < 145.0) {
@@ -281,20 +282,37 @@ void fragment() {
 	// Dampen bright sky reflection on the steep dark wave wall so the water mass reads heavy and ominous.
 	float reflection_weight = fresnel * (1.0 - event_weight * leading_face * 0.52);
 	vec3 water = mix(transmitted, sky_reflection * (0.86 - storm * 0.16), reflection_weight);
-	// Broad, cloud-filtered glint aligned with the sky's brighter region.
-	vec3 light_direction = afternoon_light_direction();
-	float glint = pow(max(dot(normal, normalize(direction_to_eye + light_direction)), 0.0),
-		mix(520.0, 75.0, wind));
-	water += vec3(0.16, 0.145, 0.115) * glint * gust * (1.0 - cloud_coverage * 0.68) * (1.0 - storm * 0.55);
-	float wind_breaking = smoothstep(0.64, 0.96, wind);
+	// Dynamic solar/lunar ocean glitter specular aligned with the sun or moon.
+	vec3 light_direction = active_light_direction();
+	vec3 half_vec = normalize(direction_to_eye + light_direction);
+	float ndh = max(dot(normal, half_vec), 0.0);
+	if (time_driver < 0.5) {
+		float glint = pow(ndh, mix(520.0, 75.0, wind));
+		water += vec3(0.16, 0.145, 0.115) * glint * gust * (1.0 - cloud_coverage * 0.68) * (1.0 - storm * 0.55);
+	} else {
+		float sharp_glint = pow(ndh, mix(860.0, 140.0, wind));
+		float broad_glint = pow(ndh, mix(96.0, 22.0, wind));
+		vec3 s_axis = normalize(sun_dir);
+		vec3 m_axis = normalize(moon_dir);
+		float sun_vis = smoothstep(-0.02, 0.10, s_axis.y);
+		float moon_vis = (1.0 - smoothstep(-0.02, 0.10, s_axis.y)) * smoothstep(-0.02, 0.12, m_axis.y);
+		vec3 glint_col = s_axis.y > -0.02
+			? active_solar_color() * (sharp_glint * 2.10 + broad_glint * 0.24) * sun_vis
+			: vec3(0.60, 0.74, 0.96) * (sharp_glint * 0.45 + broad_glint * 0.10) * moon_vis;
+		float clear_glint = clamp(1.0 - cloud_coverage * 0.72, 0.06, 1.0)
+			* (1.0 - storm * 0.60) * (1.0 - weather_storm * 0.24);
+		water += glint_col * gust * clear_glint * (1.0 - event_weight * leading_face * 0.65);
+	}
+	float foam_lit_scale = time_driver < 0.5 ? 1.0 : mix(0.62, 1.16, smoothstep(0.0, 0.80, daylight_factor));
+	float wind_breaking = smoothstep(0.56, 0.94, wind);
 	float crest_shape = smoothstep(0.24, 0.58, lift)
 		* smoothstep(0.082, 0.204, length(wave_gradient - event_surface.yz));
 	float foam_detail_fade = 1.0 - smoothstep(45.0, 260.0, distance_to_eye);
 	if (quality > 0 && wind_breaking > 0.0 && distance_to_eye < 150.0) {
 		float patch = smoothstep(0.56, 0.79,
 			churn_foam(water_world.xz * 0.36 - vec2(0.18, 0.03) * sim_time, foam_detail_fade));
-		water = mix(water, vec3(0.58, 0.65, 0.67), patch * crest_shape * wind_breaking
-			* (1.0 - smoothstep(54.0, 150.0, distance_to_eye)) * 0.48);
+		water = mix(water, vec3(0.58, 0.65, 0.67) * foam_lit_scale, patch * crest_shape * wind_breaking
+			* (1.0 - smoothstep(54.0, 150.0, distance_to_eye)) * 0.52);
 	}
 	// Heavy shadow along the towering wave face and underside so it looms darkly against the silver horizon break.
 	float wall_shadow = event_weight * (crest_depth * 0.44 + leading_face * 0.26);
@@ -419,7 +437,8 @@ void fragment() {
 			water = mix(water, vec3(0.75, 0.82, 0.82) * (1.0 - storm * 0.14), lace * spread * ends * (0.18 + side * 0.82));
 		}
 	}
-	float haze_rate = mix(0.00175, 0.00032, event_weight);
+	float clarity_haze = time_driver < 0.5 ? 1.0 : mix(1.68, 0.30, clamp(sky_clarity, 0.0, 1.0)) * (1.0 + weather_storm * 0.35);
+	float haze_rate = mix(0.00175, 0.00032, event_weight) * clarity_haze;
 	float haze = 1.0 - exp(-distance_to_eye * haze_rate);
 	ALBEDO = mix(water, horizon_color(), haze);
 	if (!FRONT_FACING) {

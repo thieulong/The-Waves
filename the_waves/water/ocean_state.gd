@@ -6,6 +6,8 @@ signal settings_changed
 signal time_changed
 signal event_changed
 
+enum WeatherMode { CLEAR = 0, RAINY = 1, WINDY = 2, SEVERE = 3 }
+
 @export var sea_level: float = 0.0
 @export var default_surge_height: float = 17.0
 @export var wavelengths := Vector4(48.0, 27.0, 15.0, 8.5)
@@ -36,6 +38,14 @@ var wind: float = DEFAULT_WIND
 var swell: float = DEFAULT_SWELL
 var clarity: float = DEFAULT_CLARITY
 var cloud: float = DEFAULT_CLOUD
+var time_of_day: float = 18.25
+var weather_mode: int = WeatherMode.RAINY
+var sky_clarity: float = 0.65
+var wind_strength: float = 0.45
+var rain_intensity: float = 0.38
+var siren_enabled: bool = true
+var daylight_factor: float = 0.18
+var lightning_flash: float = 0.0
 var sheltered_swell := Vector4.ZERO
 var directions: PackedVector2Array = []
 var wave_numbers: Vector4
@@ -92,6 +102,7 @@ func reset() -> void:
 	swell = DEFAULT_SWELL
 	clarity = DEFAULT_CLARITY
 	cloud = default_cloud
+	lightning_flash = 0.0
 	settings_changed.emit()
 	time_changed.emit()
 
