@@ -30,6 +30,7 @@ var glass_player: AudioStreamPlayer
 var road_player: AudioStreamPlayer
 var rigging_player: AudioStreamPlayer
 var siren_player: AudioStreamPlayer
+var thunder_player: AudioStreamPlayer
 var surf_player: AudioStreamPlayer3D
 var rush_player: AudioStreamPlayer3D
 var rumble_player: AudioStreamPlayer3D
@@ -46,6 +47,12 @@ var approach: float
 var local_rush: float
 var local_runoff: float
 var siren_level: float = 0.0
+var siren_enabled: bool = true
+var weather_mode: int = 1
+var wind_strength: float = 0.45
+var thunder_level: float = 0.0
+var prev_lightning: float = 0.0
+var thunder_cooldown: float = 0.0
 var submersion: float = 0.0
 
 
@@ -59,6 +66,8 @@ func configure(city: Node3D) -> void:
 	road_player = layer(ROAD)
 	rigging_player = layer(RIGGING)
 	siren_player = event_layer(SIREN)
+	thunder_player = event_layer(RUMBLE)
+	thunder_player.pitch_scale = 0.44
 	surf_player = spatial_layer(SURF, 34.0)
 	rush_player = spatial_layer(SURF, 24.0)
 	rush_player.pitch_scale = 0.72
@@ -80,6 +89,23 @@ func set_location_profile(index: int, roof: Node3D, ship: Node3D) -> void:
 	aboard = index == 2
 	rooftop = roof
 	vessel = ship
+
+
+func set_siren_enabled(enabled: bool) -> void:
+	siren_enabled = enabled
+	if not siren_enabled:
+		siren_level = 0.0
+		if is_instance_valid(siren_player):
+			siren_player.stop()
+			siren_player.volume_db = SILENCE
+
+
+func set_weather_mode(mode: int) -> void:
+	weather_mode = clampi(mode, 0, 3)
+
+
+func set_wind_strength(strength: float) -> void:
+	wind_strength = clampf(strength, 0.0, 1.0)
 
 
 func loop_stream(source: AudioStreamWAV) -> AudioStreamWAV:
@@ -126,20 +152,34 @@ func spatial_layer(source: AudioStreamWAV, scale: float, loop: bool = true) -> A
 
 func reset_impact() -> void:
 	if state.tsunami.active:
-		if audible and not state.paused and not world.controls_blocked and is_instance_valid(siren_player):
+		if _is_siren_allowed() and audible and not state.paused and not world.controls_blocked and is_instance_valid(siren_player):
 			siren_player.volume_db = SILENCE
 			siren_player.play(0.0)
 		return
 	last_impact.fill(-20.0)
 	last_creak = -20.0
 	siren_level = 0.0
+	thunder_level = 0.0
+	prev_lightning = 0.0
+	thunder_cooldown = 0.0
 	submersion = 0.0
 	if is_instance_valid(siren_player):
 		siren_player.stop()
 		siren_player.volume_db = SILENCE
+	if is_instance_valid(thunder_player):
+		thunder_player.stop()
+		thunder_player.volume_db = SILENCE
 	for player: AudioStreamPlayer3D in impact_players:
 		player.stop()
 	creak_player.stop()
+
+
+func _is_siren_allowed() -> bool:
+	if not siren_enabled:
+		return false
+	if state != null and "siren_enabled" in state:
+		return bool(state.get("siren_enabled"))
+	return true
 
 
 func _process(delta: float) -> void:
@@ -149,7 +189,29 @@ func _process(delta: float) -> void:
 	var open_air: float = 1.0 if exposed else (0.0 if not aboard else 0.26 + world.weather.exposure * 0.69)
 	exposure = lerpf(exposure, open_air, weight)
 	var menu_gain: float = -8.0 if world.controls_blocked else 0.0
+	var active_mode: int = int(state.get("weather_mode")) if "weather_mode" in state else weather_mode
+	var active_wind_strength: float = float(state.get("wind_strength")) if "wind_strength" in state else wind_strength
 	var rain: float = state.rain
+	var effective_rain: float = rain
+	var effective_wind: float = state.wind
+	var target_wind_pitch: float = 1.0
+	match active_mode:
+		0: # Clear: zero rain audio, gentle breeze
+			effective_rain = 0.0
+			effective_wind = lerpf(0.08, 0.24, active_wind_strength)
+			target_wind_pitch = 0.92
+		1: # Rainy: rain scaled by rain + wind scaled by wind_strength
+			effective_rain = rain
+			effective_wind = lerpf(0.22, 0.88, active_wind_strength)
+			target_wind_pitch = lerpf(0.95, 1.06, active_wind_strength)
+		2: # Windy: zero rain, strong howling wind scaled by wind_strength
+			effective_rain = 0.0
+			effective_wind = lerpf(0.55, 1.38, active_wind_strength)
+			target_wind_pitch = lerpf(1.02, 1.22, active_wind_strength)
+		3: # Severe: torrential rain + howling gale
+			effective_rain = clampf(maxf(rain, 0.65) * 1.25, 0.0, 1.35)
+			effective_wind = lerpf(0.85, 1.60, active_wind_strength)
+			target_wind_pitch = lerpf(1.06, 1.26, active_wind_strength)
 	var population: float = float(world.coast.visible_vehicle_count) / maxf(1.0, world.coast.vehicle_origins.size())
 	var target_submersion: float = 0.0
 	if exposed and state.tsunami.active and "submersion" in rooftop:
@@ -157,11 +219,13 @@ func _process(delta: float) -> void:
 	var sub_weight: float = 1.0 - exp(-delta * (10.5 if target_submersion > submersion else 4.5))
 	submersion = lerpf(submersion, target_submersion, sub_weight)
 	var sub_air_duck: float = -18.0 * submersion
-	fade(wind_player, lerpf(-25.0, -17.0, exposure) + linear_to_db(maxf(0.03, state.wind)) + menu_gain + sub_air_duck, weight)
-	fade(rain_player, gain(rain * (0.19 if aboard else exposure), -21.5) + menu_gain + sub_air_duck, weight)
-	fade(glass_player, gain(rain * ((1.0 - exposure) if not aboard else 0.65), -16.0) + menu_gain, weight)
+	wind_player.pitch_scale = lerpf(wind_player.pitch_scale, target_wind_pitch, weight)
+	fade(wind_player, lerpf(-25.0, -17.0, exposure) + linear_to_db(maxf(0.03, effective_wind)) + menu_gain + sub_air_duck, weight)
+	fade(rain_player, gain(effective_rain * (0.19 if aboard else exposure), -21.5) + menu_gain + sub_air_duck, weight)
+	fade(glass_player, gain(effective_rain * ((1.0 - exposure) if not aboard else 0.65), -16.0) + menu_gain, weight)
 	fade(road_player, gain(population, (-43.0 if aboard else lerpf(-32.0, -26.0, exposure))) + menu_gain + sub_air_duck, weight)
 	fade(rigging_player, (-29.0 + menu_gain) if aboard else SILENCE, weight)
+	update_distant_thunder(delta, active_mode, weight, menu_gain, sub_air_duck)
 
 	var eye: Vector3 = world.observer.camera.global_position
 	var site := Vector2(eye.x, eye.z)
@@ -218,10 +282,38 @@ func _process(delta: float) -> void:
 		play_impacts(time, contact, eye, heading)
 
 
+func update_distant_thunder(delta: float, active_mode: int, weight: float, menu_gain: float, sub_air_duck: float) -> void:
+	if not is_instance_valid(thunder_player):
+		return
+	thunder_cooldown = maxf(0.0, thunder_cooldown - delta)
+	var lightning: float = 0.0
+	if "lightning_flash" in state:
+		lightning = float(state.get("lightning_flash"))
+	elif world.weather != null and "lightning_flash" in world.weather:
+		lightning = float(world.weather.lightning_flash)
+	if active_mode == 3 and not state.paused and not world.controls_blocked:
+		if lightning > 0.18 and prev_lightning <= 0.18 and thunder_cooldown <= 0.0:
+			thunder_level = maxf(thunder_level, clampf(0.45 + lightning * 0.55, 0.0, 1.0))
+			thunder_cooldown = 1.6
+			if audible:
+				thunder_player.pitch_scale = lerpf(0.38, 0.52, clampf(lightning, 0.0, 1.0))
+				if not thunder_player.playing:
+					thunder_player.play(0.0)
+	prev_lightning = lightning
+	thunder_level = maxf(0.0, thunder_level - delta * 0.28)
+	if thunder_level > 0.01 and not state.paused and not world.controls_blocked:
+		var target_db: float = gain(thunder_level, lerpf(-22.0, -11.5, exposure)) + menu_gain + sub_air_duck
+		fade(thunder_player, target_db, weight)
+	else:
+		fade(thunder_player, SILENCE, weight)
+		if thunder_player.playing and thunder_player.volume_db < -72.0:
+			thunder_player.stop()
+
+
 func update_coastal_siren(time: float, distance: float, event_gain: float, weight: float, menu_gain: float) -> void:
 	if not is_instance_valid(siren_player):
 		return
-	if event_gain <= 0.0 or world.controls_blocked:
+	if not _is_siren_allowed() or event_gain <= 0.0 or world.controls_blocked:
 		siren_level = 0.0
 		if siren_player.playing:
 			siren_player.stop()

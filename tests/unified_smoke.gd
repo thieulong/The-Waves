@@ -42,20 +42,38 @@ func run() -> void:
 	menu.show_screen(menu.Screen.PAUSE)
 	menu.open_settings(menu.Screen.PAUSE)
 	menu.change_setting(3, "quality")
+	menu.change_setting(13.0, "time_of_day")
+	menu.change_setting(2, "weather_mode")
+	menu.change_setting(0.90, "sky_clarity")
+	menu.change_setting(0.85, "wind_strength")
 	menu.change_setting(0.65, "rain")
+	menu.change_setting(false, "siren_enabled")
 	menu.change_setting(0.0045, "sensitivity")
 	menu.change_setting(true, "reduced_motion")
 	menu.change_setting(0.42, "volume")
 	menu.change_setting(3, "render_scale")
 	menu.change_setting(80.0, "fov")
 	menu.change_setting(1, "event_delay")
+	check(is_equal_approx(world.time_of_day, 13.0) and world.weather_mode == 2
+		and is_equal_approx(world.sky_clarity, 0.90) and is_equal_approx(world.wind_strength, 0.85)
+		and not world.siren_enabled and not world.soundscape.siren_enabled,
+		"time of day, weather mode, clarity, wind strength and siren toggle apply cleanly")
+	check(menu.format_time_of_day(6.0) == "06:00 · Dawn"
+		and menu.format_time_of_day(13.0) == "13:00 · Noon"
+		and menu.format_time_of_day(17.25) == "17:15 · Golden Hour"
+		and menu.format_time_of_day(18.25) == "18:15 · Dusk"
+		and menu.format_time_of_day(22.0) == "22:00 · Night",
+		"time of day slider readout formats clock and solar phase cleanly")
 	menu.options = menu.DEFAULTS.duplicate()
 	menu.load_options()
 	check(menu.options.quality == 3 and is_equal_approx(menu.options.rain, 0.65)
+		and is_equal_approx(menu.options.time_of_day, 13.0) and menu.options.weather_mode == 2
+		and is_equal_approx(menu.options.sky_clarity, 0.90) and is_equal_approx(menu.options.wind_strength, 0.85)
+		and not menu.options.siren_enabled
 		and is_equal_approx(menu.options.sensitivity, 0.0045) and menu.options.reduced_motion
 		and is_equal_approx(menu.options.volume, 0.42) and menu.options.render_scale == 3
 		and menu.options.fov == 80.0 and menu.options.event_delay == 1 and menu.options.guide_seen,
-		"ordinary settings and guide dismissal persist in the project runtime path")
+		"ordinary settings, time/weather, siren toggle and guide dismissal persist in the project runtime path")
 	menu.resume()
 	seek_roof(state, 150.0)
 	world.reset_lab()
@@ -81,6 +99,17 @@ func run() -> void:
 	soundscape._process(0.6)
 	check(soundscape.approach > 0.35 and soundscape.environment_filter.cutoff_hz < 4500.0,
 		"closed-room mix filters the environment and anticipates the sampled front")
+	check(soundscape.siren_level == 0.0 and not soundscape.siren_player.playing
+		and soundscape.siren_player.volume_db <= -79.0,
+		"disabling the warning siren keeps it completely silent during tsunami approach")
+	menu.change_setting(0, "weather_mode")
+	soundscape._process(1.5)
+	check(soundscape.rain_player.volume_db < -60.0 and soundscape.glass_player.volume_db < -60.0,
+		"clear weather silences exterior and glass rain audio")
+	menu.change_setting(1, "weather_mode")
+	soundscape._process(1.5)
+	check(soundscape.glass_player.volume_db > -35.0,
+		"rainy weather restores glass rain audio scaled by rain intensity")
 	seek_roof(state, crest + 25.0)
 	state.paused = false
 	soundscape._process(0.6)
@@ -97,8 +126,12 @@ func run() -> void:
 	check(not menu.hint.visible, "the dismissed guide stays hidden in a second observation")
 	menu.open_settings(menu.Screen.PAUSE)
 	menu.restore_defaults()
-	check(menu.options.event_delay == 0 and menu.options.guide_seen and world.observer.camera.fov == 70.0,
-		"restore defaults returns manual observation and preserves guide dismissal")
+	check(menu.options.event_delay == 0 and menu.options.guide_seen and world.observer.camera.fov == 70.0
+		and is_equal_approx(menu.options.time_of_day, 18.25) and menu.options.weather_mode == 1
+		and is_equal_approx(menu.options.sky_clarity, 0.65) and is_equal_approx(menu.options.wind_strength, 0.45)
+		and menu.options.siren_enabled and world.siren_enabled and soundscape.siren_enabled
+		and is_equal_approx(world.time_of_day, 18.25) and world.weather_mode == 1,
+		"restore defaults returns manual observation, time/weather/siren defaults and preserves guide dismissal")
 	check(menu.options.quality == 2 and menu.display_vsync_enabled() and Engine.max_fps == 0,
 		"the default balances graphics and uses display pacing")
 	if OS.has_feature("macos"):
