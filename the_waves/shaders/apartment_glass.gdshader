@@ -7,6 +7,7 @@ uniform float wet_marks[13];
 uniform float sim_time;
 uniform float wall_seed;
 uniform float visual_flow;
+uniform float flow_speed = 0.0;
 uniform float rain;
 uniform float wall_impact = 0.0;
 uniform float window_floor = 33.08;
@@ -30,6 +31,12 @@ float glass_noise(vec2 point) {
 	float c = cell_hash(cell + vec2(0.0, 1.0));
 	float d = cell_hash(cell + vec2(1.0, 1.0));
 	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float glass_fbm(vec2 point) {
+	float v = glass_noise(point) * 0.62;
+	v += glass_noise(point * 2.17 + vec2(11.3, 5.7)) * 0.38;
+	return v;
 }
 
 float bubble_pattern(vec2 point) {
@@ -66,66 +73,112 @@ void fragment() {
 	float height_frac = clamp((world_position.y - window_floor) / 2.84, 0.0, 1.0);
 	float graze = pow(1.0 - clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0), 3.6);
 
-	// Optical distance through the water next to the window is a bounded approximation.
-	float optical_path = max(wave_depth, 0.0) * mix(0.58, 1.65, graze);
-	float absorption = 1.0 - exp(-optical_path * 0.85);
-	vec3 tint = mix(vec3(0.024, 0.092, 0.102), vec3(0.007, 0.023, 0.031), absorption);
-	float alpha = mix(0.030 + 0.125 * graze, 0.50 + absorption * 0.43, submersion);
+	float surge_rush = clamp(flow_speed * 0.12 + impact * 0.55, 0.0, 1.35);
+	float flow_drive = visual_flow * (1.0 + surge_rush * 0.45);
 
-	// Turbulent submerged light streaks & foaming press under crest load.
+	// Beer-Lambert urban floodwater optics with turbulent silty emerald-grey depth tint.
+	float optical_path = max(wave_depth, 0.0) * mix(0.62, 1.72, graze);
+	vec2 silt_uv = vec2(p.x * 1.65 - sim_time * (0.28 * flow_drive + 0.22),
+		p.y * 2.15 - sim_time * (0.34 + surge_rush * 0.35)) + vec2(wall_seed * 0.7, 0.0);
+	float silt_turb = glass_fbm(silt_uv + vec2(sin(p.y * 2.2 + sim_time * 0.9), cos(p.x * 1.9 - sim_time * 0.7)) * 0.32);
+	vec3 beer_extinction = vec3(1.52, 0.72, 0.66) + silt_turb * vec3(0.45, 0.38, 0.32);
+	vec3 beer_trans = exp(-beer_extinction * optical_path);
+	float absorption = 1.0 - clamp(dot(beer_trans, vec3(0.28, 0.44, 0.28)), 0.0, 1.0);
+
+	vec3 shallow_emerald = vec3(0.032, 0.095, 0.092);
+	vec3 silty_mid = vec3(0.020, 0.052, 0.052);
+	vec3 deep_core = vec3(0.005, 0.016, 0.021);
+	vec3 water_body = mix(shallow_emerald, silty_mid, smoothstep(0.20, 0.82, silt_turb) * 0.65 + absorption * 0.35);
+	vec3 tint = mix(water_body, deep_core, clamp(absorption * 0.92, 0.0, 1.0));
+	// Blend Beer-Lambert-filtered scene transmission just below the waterline so shallow contact reads liquid
+	// without letting sharp distant building lights poke through murky urban floodwater.
+	if (submersion > 0.02 && optical_path < 1.6) {
+		vec2 sub_warp = vec2(
+			sin(p.y * 14.0 + sim_time * 3.8 + wall_seed),
+			cos(p.x * 11.0 - sim_time * 3.1)
+		) * 0.008 * (0.45 + surge_rush * 0.55) * submersion;
+		vec3 behind_water = min(texture(screen_texture, clamp(SCREEN_UV + sub_warp, vec2(0.002), vec2(0.998))).rgb, vec3(0.45));
+		vec3 filtered_behind = behind_water * beer_trans * vec3(0.55, 0.88, 0.84);
+		float shallow_vis = exp(-optical_path * 2.4) * (0.34 - silt_turb * 0.14);
+		tint = mix(tint, max(tint, filtered_behind), clamp(shallow_vis, 0.0, 0.32));
+	}
+	float alpha = mix(0.030 + 0.125 * graze, 0.62 + absorption * 0.34, submersion);
+
+	// Turbulent submerged caustic filaments & sheared underwater light streaks under crest load.
 	float meander = sin(p.y * 2.6 + p.x * 1.54 + wall_seed) * 4.3
 		+ cos(p.y * 4.1 - p.x * 2.3) * 2.4;
-	float scrawl = sin(p.x * 13.0 + p.y * 19.0 - sim_time * (4.2 + visual_flow) + meander)
+	float scrawl = sin(p.x * 13.0 + p.y * 19.0 - sim_time * (4.2 + flow_drive) + meander)
 		* sin(p.x * 7.7 - p.y * 24.0 + sim_time * 3.5 + wall_seed - meander * 0.50);
-	float light_streak = pow(max(scrawl * 0.6 + 0.4, 0.0), 2.8) * submersion * motion * (1.0 - absorption * 0.62);
-	tint += light_streak * vec3(0.052, 0.089, 0.084);
+	float light_streak = pow(max(scrawl * 0.6 + 0.4, 0.0), 3.0) * submersion * max(motion, surge_rush * 0.45)
+		* exp(-max(wave_depth, 0.0) * 1.15);
+	tint += light_streak * vec3(0.045, 0.088, 0.080);
 
-	float along = p.x * 11.2 + wall_seed - sim_time * visual_flow;
+	float along = p.x * 11.2 + wall_seed - sim_time * flow_drive;
 	float long_patch = sin(along * 0.23 + sin(along * 0.11 + sim_time * 0.59) * 1.22);
 	float patch = smoothstep(-0.64, 0.63, long_patch + 0.42 * sin(along * 0.86 - sim_time * 2.12));
 	float cluster = smoothstep(0.14, 0.78, sin(along * 0.12 + p.y * 6.4)
 		* cos(along * 0.24 - p.y * 3.7 - sim_time * 0.81) * 0.46 + impact * 0.40 + 0.38);
 
-	// Thicker, churning waterline meniscus with dark underside lip and bright aerated crest.
-	float meniscus_wave = sin(along * 0.79 + sim_time * 2.3) * mix(0.024, 0.086, impact)
-		+ cos(along * 1.93 - sim_time * 4.1) * mix(0.008, 0.032, impact);
+	// Thick, churning, multi-layered waterline meniscus:
+	// 1) dark refractive underside lip, 2) boiling aerated collar, 3) luminous surface-tension crest.
+	float meniscus_turb = (glass_noise(vec2(along * 0.42, sim_time * 1.45 + wall_seed)) - 0.5)
+		* mix(0.032, 0.105, clamp(impact + surge_rush * 0.35, 0.0, 1.0));
+	float meniscus_wave = sin(along * 0.79 + sim_time * 2.3) * mix(0.028, 0.095, impact)
+		+ cos(along * 1.93 - sim_time * 4.1) * mix(0.010, 0.038, impact)
+		+ sin(along * 3.7 + sim_time * 6.2) * mix(0.004, 0.018, impact)
+		+ meniscus_turb;
 	float rough_line = wave_depth + meniscus_wave;
-	float meniscus_band = 1.0 - smoothstep(0.036, 0.20 + impact * (0.24 + patch * 0.34), abs(rough_line));
-	float meniscus_lip = 1.0 - smoothstep(0.008, 0.045 + impact * 0.035, abs(rough_line - 0.022));
-	float under_lip = (1.0 - smoothstep(0.015, 0.095, abs(rough_line + 0.045))) * submersion;
-	tint *= 1.0 - under_lip * 0.38;
+	float meniscus_band = 1.0 - smoothstep(0.036, 0.20 + impact * (0.26 + patch * 0.34), abs(rough_line));
+	float meniscus_lip = 1.0 - smoothstep(0.008, 0.044 + impact * 0.038, abs(rough_line - 0.018));
+	float meniscus_crest = 1.0 - smoothstep(0.005, 0.022 + impact * 0.018, abs(rough_line + 0.004));
+	float under_lip = (1.0 - smoothstep(0.014, 0.125 + impact * 0.045, abs(rough_line + 0.058))) * submersion;
+	tint *= 1.0 - under_lip * 0.56;
 
-	float foam_lace = 0.68 + 0.32 * sin(p.x * 46.0 + p.y * 29.0 + sim_time * 3.5)
+	float foam_lace = 0.62 + 0.38 * sin(p.x * 46.0 + p.y * 29.0 + sim_time * 3.5)
 		* sin(p.x * 27.0 - p.y * 36.0);
-	float foam = meniscus_band * (0.26 + patch * 0.88) * mix(0.56, foam_lace, impact)
-		* max(motion, impact * 1.32) + meniscus_lip * (0.34 + impact * 0.45);
+	float foam = meniscus_band * (0.28 + patch * 0.86) * mix(0.56, foam_lace, clamp(impact + 0.25, 0.0, 1.0))
+		* max(motion, impact * 1.38)
+		+ meniscus_lip * (0.42 + impact * 0.50)
+		+ meniscus_crest * (0.36 + impact * 0.38) * (0.65 + 0.35 * patch);
 
-	// Turbulent foaming press plastered against the submerged glass during impact/surge.
-	vec2 press_uv = vec2(p.x * 3.8 - sim_time * (0.45 * visual_flow + 0.35),
-		p.y * 4.6 - sim_time * (0.85 + impact * 1.2));
-	float churn_a = glass_noise(press_uv + vec2(sin(p.y * 3.2 + sim_time), cos(p.x * 2.4 - sim_time)) * 0.45);
-	float churn_b = glass_noise(press_uv * 2.35 + vec2(wall_seed, -sim_time * 1.4));
-	float foam_press = smoothstep(0.46, 0.86, churn_a * 0.62 + churn_b * 0.45)
-		* submersion * exp(-max(wave_depth, 0.0) * 0.42) * (0.24 * motion + 0.72 * impact);
-	foam += foam_press * 0.76;
+	// Aerated foam streaks & turbulent press rushing past the submerged panes (high contrast against dark water).
+	vec2 press_uv = vec2(p.x * 3.6 - sim_time * (0.52 * flow_drive + 0.42),
+		p.y * 4.8 - sim_time * (0.92 + impact * 1.35 + surge_rush * 0.45));
+	float churn_a = glass_noise(press_uv + vec2(sin(p.y * 3.2 + sim_time), cos(p.x * 2.4 - sim_time)) * 0.48);
+	float churn_b = glass_noise(press_uv * 2.35 + vec2(wall_seed, -sim_time * 1.45));
+	float foam_press = smoothstep(0.56, 0.88, churn_a * 0.60 + churn_b * 0.44)
+		* submersion * exp(-max(wave_depth, 0.0) * 1.05) * (0.20 * motion + 0.68 * impact);
+	// Anisotropic high-speed aerated ribbons sheared horizontally across the submerged glass.
+	vec2 streak_uv = vec2(p.x * 1.9 - sim_time * (0.85 * flow_drive + 0.70),
+		p.y * 11.5 - sim_time * (1.25 + surge_rush * 0.85)) + vec2(wall_seed * 1.3, 0.0);
+	float streak_ridge = 1.0 - abs(glass_fbm(streak_uv + vec2(churn_a * 0.8, -churn_b * 0.5)) * 2.0 - 1.0);
+	float rush_streaks = pow(clamp(streak_ridge, 0.0, 1.0), 3.4)
+		* submersion * exp(-max(wave_depth, 0.0) * 1.25) * (0.18 + 0.48 * surge_rush + 0.32 * impact);
+	foam += foam_press * 0.58 + rush_streaks * 0.52;
 
 	if (quality > 1 && impact > 0.03) {
 		float pull = p.y + sin(along * 0.51 + sim_time * 2.7) * 0.11;
 		float lace = bubble_pattern(vec2(along * 1.58, pull * 36.0));
 		float torn = bubble_pattern(vec2(along * 0.66 + cos(pull * 4.0), pull * 19.0 - sim_time * 3.7));
 		float intermittent = smoothstep(0.16, 0.76, patch * 0.55 + cluster * 0.45);
-		foam += (lace * 0.58 + torn * 0.48) * impact * intermittent
-			* (1.0 - smoothstep(0.18, 0.90, abs(wave_depth))) * 0.94;
+		foam += (lace * 0.60 + torn * 0.50) * impact * intermittent
+			* (1.0 - smoothstep(0.18, 0.94, abs(wave_depth))) * 0.96;
 	}
-	vec2 turbulent_drift = vec2(sin(p.y * 8.2 + p.x * 3.0 + sim_time * 1.5),
-		cos(p.x * 4.2 + p.y * 3.4 - sim_time * 2.0)) * (0.33 + impact * 0.36);
-	float bubbles = bubble_pattern(vec2(p.x * 11.0 - sim_time * visual_flow * 0.55,
-		(p.y - sim_time * 0.36) * 9.0) + wall_seed + turbulent_drift);
+	vec2 turbulent_drift = vec2(sin(p.y * 8.2 + p.x * 3.0 + sim_time * 1.65),
+		cos(p.x * 4.2 + p.y * 3.4 - sim_time * 2.15)) * (0.36 + impact * 0.40 + surge_rush * 0.18);
+	float bubbles = bubble_pattern(vec2(p.x * 11.0 - sim_time * flow_drive * 0.60,
+		(p.y - sim_time * (0.42 + surge_rush * 0.28)) * 9.0) + wall_seed + turbulent_drift);
 	if (quality > 0) {
-		bubbles = max(bubbles, bubble_pattern(vec2(p.x * 24.8 + wall_seed - sim_time * visual_flow,
-			(p.y - sim_time * 0.56) * 20.5) + turbulent_drift * 1.8) * 0.52);
+		bubbles = max(bubbles, bubble_pattern(vec2(p.x * 24.8 + wall_seed - sim_time * flow_drive,
+			(p.y - sim_time * (0.64 + surge_rush * 0.36)) * 20.5) + turbulent_drift * 1.8) * 0.60);
 	}
-	bubbles *= submersion * exp(-max(wave_depth, 0.0) * 0.75) * motion * cluster * 0.74;
+	if (quality > 1) {
+		// Fine swirling rising micro-bubbles rushing past the submerged pane.
+		float micro_b = bubble_pattern(vec2(p.x * 42.0 - sim_time * flow_drive * 1.35,
+			(p.y - sim_time * (0.95 + surge_rush * 0.45)) * 38.0) - wall_seed + turbulent_drift * 2.6);
+		bubbles = max(bubbles, micro_b * 0.48);
+	}
+	bubbles *= submersion * exp(-max(wave_depth, 0.0) * 0.68) * max(motion, 0.25 + surge_rush * 0.45) * cluster * 0.84;
 
 	float splash = bubble_pattern(vec2(p.x * 17.0 - sim_time * 1.7, (p.y + sim_time * 0.54) * 14.5)
 		+ wall_seed) * smoothstep(0.24, 2.4, interaction.y) * (1.0 - submersion)

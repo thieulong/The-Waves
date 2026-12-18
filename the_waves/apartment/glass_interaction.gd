@@ -88,6 +88,7 @@ func update_windows() -> void:
 		material.set_shader_parameter("wet_marks", marks)
 		material.set_shader_parameter("sim_time", state.sim_time)
 		material.set_shader_parameter("visual_flow", 2.2 * Vector2(side.x, side.z).dot(travel))
+		material.set_shader_parameter("flow_speed", flow.length())
 		material.set_shader_parameter("wall_impact", wall_force)
 		material.set_shader_parameter("window_floor", ApartmentLayout.FLOOR + ApartmentLayout.WINDOW_SILL)
 	sync_reduced_motion()
