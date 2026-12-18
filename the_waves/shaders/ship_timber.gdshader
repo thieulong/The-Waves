@@ -2,10 +2,11 @@ shader_type spatial;
 
 #include "res://the_waves/shaders/surface_normals.gdshaderinc"
 
-uniform vec4 timber : source_color = vec4(0.29, 0.16, 0.10, 1.0);
+uniform vec4 timber : source_color = vec4(0.85, 0.78, 0.72, 1.0);
 uniform sampler2D wood_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wood_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wood_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wood_ao : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform int boards = 0; // 1: decking, 2: hull strakes, 3: tile roof
 uniform float spray = 0.0;
 uniform float rain = 0.0;
@@ -42,14 +43,16 @@ void fragment() {
 	float plank_seed = timber_hash(vec2(row, floor(p.y * 0.32)));
 	float exposure = 0.76 + 0.34 * plank_seed;
 	float mark = boards == 0 ? 0.0 : seam * 0.38 + joint * 0.16;
-	vec2 uv = p * vec2(1.13, 0.36);
+	vec2 uv = boards == 1 ? vec2(p.y * 0.30, p.x * 0.56) : p * vec2(0.58, 0.34);
 	vec3 sampled = texture(wood_color, uv).rgb;
+	float sampled_ao = texture(wood_ao, uv).r;
 	float wood_value = dot(sampled, vec3(0.213, 0.715, 0.072));
 	// Salt-bleached weathering and foot-traffic wear along the center deck walkway.
-	float salt_wear = smoothstep(0.55, 0.92, wood_value + plank_seed * 0.22) * (boards == 1 || boards == 2 ? 0.18 : 0.08);
-	float foot_wear = boards == 1 ? (1.0 - smoothstep(0.6, 3.2, abs(plank_point.x))) * 0.12 : 0.0;
-	vec3 tone = timber.rgb * (0.44 + 1.38 * wood_value)
-		* (exposure - mark + grain * 0.058 + wide_grain * 0.046) * mix(0.86, 1.0, bevel);
+	float salt_wear = smoothstep(0.55, 0.92, wood_value + plank_seed * 0.22) * (boards == 1 || boards == 2 ? 0.14 : 0.06);
+	float foot_wear = boards == 1 ? (1.0 - smoothstep(0.6, 3.2, abs(plank_point.x))) * 0.10 : 0.0;
+	vec3 base_albedo = mix(sampled, timber.rgb * (0.48 + 1.28 * wood_value), 0.35) * sampled_ao;
+	vec3 tone = base_albedo
+		* (exposure - mark * 0.65 + grain * 0.032 + wide_grain * 0.024) * mix(0.90, 1.0, bevel);
 	if (boards == 2) {
 		// Classic 18th/19th-century hull livery: dark tarred timber with ochre/cream gunport stripe
 		// and dark-framed gunport squares (matching historic frigate reference).
@@ -88,7 +91,8 @@ void fragment() {
 	float runoff = sin(p.y * 8.0 - voyage_time * 7.0 + sin(p.x * 6.2));
 	float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.2);
 	ALBEDO = mix(tone, tone * 0.46 + vec3(0.022, 0.032, 0.038) + vec3(0.07, 0.09, 0.11) * fresnel, wet_band);
-	ROUGHNESS = mix(mix(0.84 - foot_wear * 0.22, texture(wood_roughness, uv).r, 0.56), 0.22, wet_band);
+	ROUGHNESS = mix(mix(0.84 - foot_wear * 0.22, texture(wood_roughness, uv).r, 0.68), 0.22, wet_band);
+	AO = sampled_ao;
 	SPECULAR = mix(0.22, 0.52, wet_band);
 	vec3 relief = texture(wood_normal, uv).rgb;
 	relief.x += (grain * 0.045 + (across < 0.08 ? -0.14 : (across > 0.92 ? 0.14 : 0.0)) * float(boards != 0))
