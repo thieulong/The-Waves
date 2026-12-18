@@ -133,10 +133,39 @@ func update_contact(seconds: float, deck_y: float, frame: Basis) -> void:
 	water.set_shader_parameter("vessel_plane", Vector2(-frame.y.x, -frame.y.z) / maxf(frame.y.y, 0.85))
 	water.set_shader_parameter("vessel_impact", impact)
 	var deck_flow: Vector2 = state.horizontal_flow_at(CENTER, seconds).rotated(CoastalLayout.SHIP_YAW)
-	var combined_wet: float = maxf(wet, state.rain * 0.46)
+	var rain_var: Variant = state.get("rain_intensity")
+	var current_rain: float = float(rain_var) if rain_var != null else state.rain
+	var combined_wet: float = maxf(wet, current_rain * 0.46)
 	geometry.update_water(seconds, impact * (0.78 if quality == 0 else 1.0), wash,
 		combined_wet, deck_flow)
+	var wind_var: Variant = state.get("wind_strength")
+	var raw_wind: float = float(wind_var) if wind_var != null else state.wind
+	var mode_var: Variant = state.get("weather_mode")
+	var weather_mode: int = int(mode_var) if mode_var != null else 1
+	var mode_wind_mult: float
+	var gust_amp: float
+	var gust_freq: float
+	match weather_mode:
+		0: # Clear: gentle coastal breeze
+			mode_wind_mult = 0.45
+			gust_amp = 0.0
+			gust_freq = 0.55
+		2: # Windy: strong gusts
+			mode_wind_mult = 1.65
+			gust_amp = 0.34
+			gust_freq = 1.20
+		3: # Severe: violent storm
+			mode_wind_mult = 2.30
+			gust_amp = 0.72
+			gust_freq = 1.95
+		_: # Rainy (default): steady coastal wind
+			mode_wind_mult = 1.0
+			gust_amp = 0.08
+			gust_freq = 0.85
+	var weather_gust: float = (0.5 + 0.5 * sin(seconds * gust_freq + sin(seconds * 0.47))) * gust_amp
+	var dynamic_wind: float = clampf(raw_wind * mode_wind_mult, 0.08, 2.4)
 	var storm_gust: float = clampf(maxf(impact.x, impact.y) * 0.85
-		+ smoothstep(260.0, -20.0, state.tsunami.signed_distance(CENTER, seconds)) * (0.65 if state.tsunami.active else 0.0), 0.0, 1.2)
-	geometry.update_sails(seconds, state.wind, storm_gust, combined_wet)
-	geometry.update_lanterns(seconds, pitch, roll, lift_speed, impact)
+		+ smoothstep(260.0, -20.0, state.tsunami.signed_distance(CENTER, seconds)) * (0.65 if state.tsunami.active else 0.0)
+		+ weather_gust, 0.0, 1.55)
+	geometry.update_sails(seconds, dynamic_wind, storm_gust, combined_wet)
+	geometry.update_lanterns(seconds, pitch, roll, lift_speed, impact + Vector2.ONE * (weather_gust * 0.45))

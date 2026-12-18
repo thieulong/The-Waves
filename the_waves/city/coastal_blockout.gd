@@ -34,6 +34,8 @@ uniform vec2 wave_dir = vec2(0.0, 1.0);
 uniform float emission_boost = 2.0;
 uniform float is_beacon = 0.0;
 uniform float interior_mapping = 0.0;
+uniform float daylight_factor = 0.18;
+uniform float day_min_emission = 0.05;
 
 varying vec3 world_pos;
 varying vec3 world_norm;
@@ -41,9 +43,15 @@ varying vec2 room_uv;
 varying vec3 room_seed_pos;
 
 float grid_hash(vec2 cell) {
-	vec3 key = fract(vec3(cell.xyx) * 0.1031);
-	key += dot(key, key.yzx + 33.33);
-	return fract((key.x + key.y) * key.z);
+	vec3 p3 = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float hash31(vec3 p) {
+	vec3 p3 = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p3 += dot(p3, p3.yxz + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 void vertex() {
@@ -83,8 +91,14 @@ void fragment() {
 		power *= blink;
 	}
 
+	float day_t = clamp(daylight_factor, 0.0, 1.0);
+	float night_weight = 1.0 - smoothstep(0.28, 0.72, day_t);
+	float deep_night_boost = 1.0 + (1.0 - smoothstep(0.0, 0.16, day_t)) * 0.22;
+	float daylight_scale = mix(day_min_emission, deep_night_boost, night_weight);
+	float effective_power = power * daylight_scale;
+
 	vec3 lit_rgb = base;
-	if (interior_mapping > 0.5 && power > 0.01 && abs(world_norm.y) < 0.5) {
+	if (interior_mapping > 0.5 && effective_power > 0.01 && abs(world_norm.y) < 0.5) {
 		float cam_dist = distance(CAMERA_POSITION_WORLD, world_pos);
 		float im_blend = 1.0 - smoothstep(160.0, 290.0, cam_dist);
 		if (im_blend > 0.01) {
@@ -94,9 +108,10 @@ void fragment() {
 			vec3 ray_world = normalize(world_pos - CAMERA_POSITION_WORLD);
 			vec3 rd = vec3(dot(ray_world, T), dot(ray_world, B), max(dot(ray_world, -N), 0.12));
 
-			float s1 = grid_hash(room_seed_pos.xz * 0.37 + vec2(room_seed_pos.y * 0.53, 1.7));
-			float s2 = grid_hash(room_seed_pos.zy * 0.41 + vec2(room_seed_pos.x * 0.29, 7.3));
-			float s3 = grid_hash(room_seed_pos.xy * 0.61 + vec2(room_seed_pos.z * 0.19, 13.1));
+			vec3 q_seed = floor(room_seed_pos * 2.0 + 0.5);
+			float s1 = hash31(q_seed * vec3(1.13, 1.71, 2.37) + vec3(17.3, 41.7, 9.1));
+			float s2 = hash31(q_seed.yzx * vec3(1.91, 1.29, 2.63) + vec3(53.1, 13.7, 29.3));
+			float s3 = hash31(q_seed.zxy * vec3(2.17, 1.57, 1.83) + vec3(7.9, 61.3, 43.1));
 			float depth = 0.72 + s1 * 0.45;
 			vec3 ro = vec3(clamp(room_uv, 0.002, 0.998), 0.0);
 
@@ -156,10 +171,12 @@ void fragment() {
 	}
 
 	float facing = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.5);
-	vec3 dark_glass = mix(base * 0.14, vec3(0.26, 0.33, 0.36), 0.12 + facing * 0.35);
-	ALBEDO = mix(dark_glass, mix(lit_rgb * 0.85, dark_glass, facing * 0.30), clamp(power, 0.0, 1.0));
-	EMISSION = lit_rgb * emission_boost * power;
-	ROUGHNESS = mix(0.22, 0.42, clamp(power, 0.0, 1.0));
+	vec3 sky_refl = mix(vec3(0.24, 0.31, 0.35), vec3(0.48, 0.60, 0.72), smoothstep(0.20, 0.85, day_t));
+	vec3 dark_glass = mix(base * 0.14, sky_refl, 0.12 + facing * (0.35 + 0.22 * day_t));
+	float lit_blend = clamp(effective_power, 0.0, 1.0);
+	ALBEDO = mix(dark_glass, mix(lit_rgb * 0.85, dark_glass, facing * 0.30), lit_blend);
+	EMISSION = lit_rgb * emission_boost * effective_power;
+	ROUGHNESS = mix(0.20, 0.42, lit_blend);
 	SPECULAR = 0.28;
 }
 """
@@ -171,6 +188,7 @@ render_mode cull_back;
 uniform float simulation_time = 0.0;
 uniform float wetness = 0.0;
 uniform float wind_strength = 0.55;
+uniform float gust_turbulence = 0.35;
 uniform vec2 wind_dir = vec2(0.0, 1.0);
 uniform float tsunami_active = 0.0;
 uniform float wave_advance = -3000.0;
@@ -183,22 +201,26 @@ void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	crown_height = clamp(VERTEX.y + 0.5, 0.0, 1.0);
 	float local_wind = wind_strength;
+	float turb = gust_turbulence;
 	if (tsunami_active > 0.5) {
 		float dist_ahead = dot(wind_dir, wp.xz) - wave_advance;
 		float squall = 1.0 - smoothstep(-60.0, 480.0, dist_ahead);
 		local_wind += squall * 1.9;
+		turb += squall * 0.85;
 	}
 	float phase = wp.x * 0.23 + wp.z * 0.19;
-	float gust = sin(phase - simulation_time * (1.35 + local_wind * 1.15));
-	float cross_gust = cos(wp.x * 0.31 - wp.z * 0.27 + simulation_time * (0.95 + local_wind * 0.75));
-	float flutter = sin(wp.x * 3.7 + wp.y * 4.3 + simulation_time * (3.8 + local_wind * 2.4));
+	float gust = sin(phase - simulation_time * (1.35 + local_wind * 1.25));
+	float gust_surge = sin(wp.x * 0.07 - wp.z * 0.09 - simulation_time * (0.72 + turb * 0.95));
+	float cross_gust = cos(wp.x * 0.31 - wp.z * 0.27 + simulation_time * (0.95 + local_wind * 0.85));
+	float flutter = sin(wp.x * 3.7 + wp.y * 4.3 + simulation_time * (3.8 + local_wind * 2.8));
 	vec3 tip = VERTEX * vec3(9.5, 11.5, 9.5);
 	float lobes = sin(tip.x + cos(tip.z)) * sin(tip.y - tip.z);
 	VERTEX *= 1.0 + lobes * 0.16;
-	float bend = (0.045 + crown_height * 0.115) * local_wind;
-	VERTEX.x += (wind_dir.x * (0.45 + 0.55 * gust) + cross_gust * 0.35) * bend + flutter * 0.014 * local_wind;
-	VERTEX.z += (wind_dir.y * (0.45 + 0.55 * gust) - cross_gust * 0.25) * bend + flutter * 0.014 * local_wind;
-	VERTEX.y -= abs(gust) * 0.025 * local_wind * crown_height;
+	float gust_envelope = 0.45 + 0.55 * gust + gust_surge * 0.38 * turb;
+	float bend = (0.045 + crown_height * 0.13) * local_wind;
+	VERTEX.x += (wind_dir.x * gust_envelope + cross_gust * (0.32 + 0.22 * turb)) * bend + flutter * (0.014 + 0.010 * turb) * local_wind;
+	VERTEX.z += (wind_dir.y * gust_envelope - cross_gust * (0.24 + 0.18 * turb)) * bend + flutter * (0.014 + 0.010 * turb) * local_wind;
+	VERTEX.y -= abs(gust_envelope) * 0.028 * local_wind * crown_height;
 	world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
@@ -225,13 +247,15 @@ shader_type spatial;
 render_mode blend_add, depth_draw_never, unshaded, cull_disabled;
 
 uniform float wet_boost = 0.35;
+uniform float daylight_factor = 0.18;
 
 void fragment() {
 	vec2 p = (UV - vec2(0.5, 0.15)) * vec2(2.2, 1.25);
 	float d = length(p);
 	float core = exp(-d * d * 4.5) * smoothstep(1.0, 0.1, d);
 	float beam = smoothstep(0.0, 0.18, UV.y) * smoothstep(1.0, 0.15, UV.y);
-	float alpha = core * beam * (0.28 + wet_boost * 0.42);
+	float night_weight = 1.0 - smoothstep(0.26, 0.68, clamp(daylight_factor, 0.0, 1.0));
+	float alpha = core * beam * (0.28 + wet_boost * 0.42) * mix(0.03, 1.0, night_weight);
 	ALBEDO = COLOR.rgb * alpha;
 	ALPHA = clamp(alpha, 0.0, 0.85);
 }
@@ -264,6 +288,8 @@ var asphalt: ShaderMaterial
 var canopy_material: ShaderMaterial
 var city_lights_shader: Shader
 var city_light_materials: Array[ShaderMaterial] = []
+var city_surface_materials: Array[ShaderMaterial] = []
+var vehicle_headlight_material: StandardMaterial3D
 var headlight_glow_material: ShaderMaterial
 var rain: float
 var wetness: float = 0.0
@@ -381,6 +407,53 @@ func build_residential() -> void:
 	hk_skyscraper(Vector2(-190, -220), Vector2(24, 24), 54, 0, 0.09, false, "")
 
 
+static func _mix32(x: int) -> int:
+	var h: int = x & 0xffffffff
+	h = ((h ^ (h >> 16)) * 0x45d9f3b) & 0xffffffff
+	h = ((h ^ (h >> 16)) * 0x45d9f3b) & 0xffffffff
+	h = (h ^ (h >> 16)) & 0xffffffff
+	return h
+
+
+func building_seed_from_site(site: Vector2) -> int:
+	var ix: int = int(roundf(site.x * 10.0))
+	var iy: int = int(roundf(site.y * 10.0))
+	return _mix32(ix * 73856093 ^ _mix32(iy * 19349663))
+
+
+func window_hash_f(col: int, row: int, face: int, building_seed: int, channel: int = 0) -> float:
+	var h: int = _mix32(col + _mix32(row + _mix32(face + _mix32(building_seed + channel * 97))))
+	return float(h & 0x00ffffff) / 16777216.0
+
+
+func pick_lit_window_color(col: int, row: int, face: int, building_seed: int, is_office_tower: bool = false) -> Color:
+	# Natural color temperature distribution: warm tungsten 2700K, soft neutral 3800K, occasional cool office 5500K.
+	var temp_r: float = window_hash_f(col, row, face, building_seed, 1)
+	var shade_r: float = window_hash_f(col, row, face, building_seed, 2)
+	var bright_r: float = window_hash_f(col, row, face, building_seed, 3)
+	var base_col: Color
+	if is_office_tower:
+		if temp_r < 0.48:
+			base_col = Color("#f6ba6a").lerp(Color("#f8d492"), shade_r) # 2700K warm tungsten
+		elif temp_r < 0.82:
+			base_col = Color("#efe0be").lerp(Color("#e8e4d4"), shade_r) # 3800K soft neutral
+		else:
+			base_col = Color("#c4dff6").lerp(Color("#dceeff"), shade_r) # 5500K cool office
+	else:
+		if temp_r < 0.62:
+			base_col = Color("#f2b462").lerp(Color("#f8d38e"), shade_r) # 2700K warm tungsten
+		elif temp_r < 0.90:
+			base_col = Color("#eee0be").lerp(Color("#e6e2d0"), shade_r) # 3800K soft neutral
+		else:
+			base_col = Color("#c8dff2").lerp(Color("#d8ecfa"), shade_r) # 5500K cool office/TV
+	var lum: float = lerpf(0.80, 1.08, bright_r)
+	return Color(clampf(base_col.r * lum, 0.0, 1.0), clampf(base_col.g * lum, 0.0, 1.0), clampf(base_col.b * lum, 0.0, 1.0), 1.0)
+
+
+func pick_unlit_window_color(col: int, row: int, face: int, building_seed: int, dark_a: Color, dark_b: Color) -> Color:
+	return dark_a.lerp(dark_b, window_hash_f(col, row, face, building_seed, 4))
+
+
 func cube_local(origin: Vector3, rot: Basis, group: String, local_pos: Vector3,
 		size: Vector3, color: Color, extra_rot: Basis = Basis.IDENTITY) -> void:
 	cube(group, origin + rot * local_pos, size, color, rot * extra_rot)
@@ -432,7 +505,9 @@ func hk_skyscraper(site: Vector2, size: Vector2, floors: int, style: int, yaw: f
 				Vector3(0.52, upper_h, 0.52), trim_col.lightened(0.08))
 
 	# Illuminated curtain-wall window bands on all 4 sides (dense HK/SG glitter + 3D interior mapping)
-	var seed_base: int = int(absf(site.x * 3.1 + site.y * 1.7))
+	# Uses uncorrelated 32-bit bit-mixed hashing per (col, row, face, building_seed) for zero zig-zag/diagonal striping.
+	var seed_base: int = building_seed_from_site(site)
+	var tower_occupancy: float = lerpf(0.36, 0.50, window_hash_f(0, 0, 9, seed_base, 0))
 	var step_floors: int = 1 if floors <= 28 else 2
 	for f: int in range(3, floors, step_floors):
 		var y: float = float(f) * floor_h
@@ -442,6 +517,7 @@ func hk_skyscraper(site: Vector2, size: Vector2, floors: int, style: int, yaw: f
 		var cx: float = up_off.x if is_upper else 0.0
 		var cz: float = up_off.z if is_upper else 0.0
 		var win_h: float = 2.15 if step_floors == 1 else 3.85
+		var floor_bias: float = (window_hash_f(0, f, 7, seed_base, 0) - 0.5) * 0.14
 
 		# Horizontal spandrel ledge every 4 floors
 		if f % 4 == 0:
@@ -451,26 +527,26 @@ func hk_skyscraper(site: Vector2, size: Vector2, floors: int, style: int, yaw: f
 		# X-facing facades (-X and +X)
 		var bays_z: int = maxi(3, int(cur_y / 3.8))
 		for side: float in [-1.0, 1.0]:
+			var face_id: int = 0 if side < 0.0 else 1
 			var wx: float = cx + side * (cur_x * 0.5 + 0.05)
 			for b: int in range(bays_z):
 				var wz: float = cz + (float(b) - (bays_z - 1) * 0.5) * (cur_y * 0.86 / float(bays_z))
-				var h_key: int = (b * 11 + f * 7 + seed_base + int(side + 2.0)) % 100
-				var is_lit: bool = h_key < 46
-				var w_col: Color = WARM_WINDOW_PALETTE[(b + f * 3 + seed_base) % WARM_WINDOW_PALETTE.size()] if is_lit \
-					else Color("#2d3e48").lerp(Color("#4c6470"), float(h_key % 13) / 13.0)
+				var is_lit: bool = window_hash_f(b, f, face_id, seed_base, 0) < clampf(tower_occupancy + floor_bias, 0.18, 0.68)
+				var w_col: Color = pick_lit_window_color(b, f, face_id, seed_base, true) if is_lit \
+					else pick_unlit_window_color(b, f, face_id, seed_base, Color("#2d3e48"), Color("#4c6470"))
 				cube_local(origin, rot, "lit_window" if is_lit else "window",
 					Vector3(wx, y, wz), Vector3(0.10, win_h, cur_y * 0.72 / float(bays_z)), w_col)
 
 		# Z-facing facades (-Z and +Z)
 		var bays_x: int = maxi(3, int(cur_x / 3.8))
 		for side: float in [-1.0, 1.0]:
+			var face_id: int = 2 if side < 0.0 else 3
 			var wz: float = cz + side * (cur_y * 0.5 + 0.05)
 			for b: int in range(bays_x):
 				var wx: float = cx + (float(b) - (bays_x - 1) * 0.5) * (cur_x * 0.86 / float(bays_x))
-				var h_key: int = (b * 13 + f * 5 + seed_base + int(side + 3.0)) % 100
-				var is_lit: bool = h_key < 44
-				var w_col: Color = WARM_WINDOW_PALETTE[(b * 2 + f + seed_base) % WARM_WINDOW_PALETTE.size()] if is_lit \
-					else Color("#2c3c46").lerp(Color("#506874"), float(h_key % 11) / 11.0)
+				var is_lit: bool = window_hash_f(b, f, face_id, seed_base, 0) < clampf(tower_occupancy - 0.02 + floor_bias, 0.18, 0.68)
+				var w_col: Color = pick_lit_window_color(b, f, face_id, seed_base, true) if is_lit \
+					else pick_unlit_window_color(b, f, face_id, seed_base, Color("#2c3c46"), Color("#506874"))
 				cube_local(origin, rot, "lit_window" if is_lit else "window",
 					Vector3(wx, y, wz), Vector3(cur_x * 0.72 / float(bays_x), win_h, 0.10), w_col)
 
@@ -592,12 +668,13 @@ func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
 	cube("concrete", Vector3(site.x, base + 1.46, site.y), Vector3(size.x + 1.2, 2.9, size.y + 0.65), reveal)
 	cube("awning", Vector3(front - 1.15, base + 2.74, site.y), Vector3(1.55, 0.14, size.y * 0.92),
 		[Color("#566963"), Color("#6d5b4a"), Color("#4d5c66")][kind], Basis(Vector3.FORWARD, 0.10))
+	var tower_seed: int = building_seed_from_site(site) ^ _mix32(kind + 19)
 	for bay: int in range(5):
 		var gz: float = site.y + (bay - 2) * size.y / 5.25
-		var shop_lit: bool = (bay + kind) % 2 == 0
+		var shop_lit: bool = window_hash_f(bay, 0, 0, tower_seed, 0) < 0.55
 		cube("lit_window" if shop_lit else "window",
 			Vector3(front - 0.62, base + 1.25, gz), Vector3(0.08, 2.15, size.y / 6.3),
-			WARM_WINDOW_PALETTE[(bay + kind) % WARM_WINDOW_PALETTE.size()] if shop_lit else Color("#3c4b4c"))
+			pick_lit_window_color(bay, 0, 0, tower_seed, false) if shop_lit else Color("#3c4b4c"))
 		cube("concrete", Vector3(front - 0.72, base + 1.46, gz + size.y / 10.5),
 			Vector3(0.32, 2.9, 0.34), light.darkened(0.08))
 
@@ -613,12 +690,12 @@ func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
 		for bay: int in range(5):
 			var z: float = site.y + (bay - 2) * size.y / 5.25
 			var bay_w: float = size.y / 6.95
-			var is_lit: bool = (bay * 5 + floor_index * 7 + kind * 3) % 9 == 0 or (bay + floor_index * 3) % 13 == 0
+			var is_lit: bool = window_hash_f(bay, floor_index, 0, tower_seed, 0) < 0.22
 			if is_lit:
-				var warm: Color = WARM_WINDOW_PALETTE[(bay + floor_index * 2 + kind) % WARM_WINDOW_PALETTE.size()]
+				var warm: Color = pick_lit_window_color(bay, floor_index, 0, tower_seed, false)
 				cube("lit_window", Vector3(front + 0.285, y + 1.46, z), Vector3(0.08, 2.18, bay_w), warm)
 			else:
-				var window_color: Color = Color("#4d6062").lerp(Color("#82918e"), (bay * 7 + floor_index * 3) % 11 / 14.0)
+				var window_color: Color = pick_unlit_window_color(bay, floor_index, 0, tower_seed, Color("#4d6062"), Color("#82918e"))
 				cube("window", Vector3(front + 0.285, y + 1.46, z), Vector3(0.08, 2.18, bay_w), window_color)
 			# Recessed window frame: center mullion + horizontal transom bar
 			cube("rail", Vector3(front + 0.205, y + 1.48, z), Vector3(0.058, 2.20, 0.048), trim)
@@ -645,14 +722,15 @@ func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
 				cube("concrete", Vector3(site.x, y + 0.12, sz + side * 0.16),
 					Vector3(size.x * 0.88, 0.14, 0.34), reveal)
 			for bay: int in range(4):
+				var face_id: int = 1 if side < 0.0 else 2
 				var x: float = site.x + (bay - 1.5) * size.x / 4.6
-				var side_lit: bool = (bay * 3 + floor_index * 5 + int(side + 2.0) + kind) % 10 == 0
+				var side_lit: bool = window_hash_f(bay, floor_index, face_id, tower_seed, 0) < 0.14
 				if side_lit:
 					cube("lit_window", Vector3(x, y + 1.55, sz), Vector3(size.x / 6.5, 1.90, 0.095),
-						WARM_WINDOW_PALETTE[(bay + floor_index) % WARM_WINDOW_PALETTE.size()])
+						pick_lit_window_color(bay, floor_index, face_id, tower_seed, false))
 				else:
 					cube("window", Vector3(x, y + 1.55, sz),
-						Vector3(size.x / 6.5, 1.90, 0.095), Color("#607677").lightened(((bay + floor_index) % 5) * 0.037))
+						Vector3(size.x / 6.5, 1.90, 0.095), pick_unlit_window_color(bay, floor_index, face_id, tower_seed, Color("#566c6d"), Color("#788d8e")))
 				cube("rail", Vector3(x, y + 1.55, sz + side * 0.065), Vector3(0.05, 1.92, 0.05), trim)
 				if (bay + floor_index) % 6 == 0:
 					cube("fixture", Vector3(x + 0.42, y + 0.42, sz + side * 0.22),
@@ -661,13 +739,13 @@ func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
 		var rear_x: float = site.x + size.x * 0.5 + 0.04
 		for bay: int in range(4):
 			var rz: float = site.y + (bay - 1.5) * size.y / 4.8
-			var rear_lit: bool = (bay * 7 + floor_index * 3 + kind * 5) % 11 == 0
+			var rear_lit: bool = window_hash_f(bay, floor_index, 3, tower_seed, 0) < 0.14
 			if rear_lit:
 				cube("lit_window", Vector3(rear_x, y + 1.52, rz), Vector3(0.08, 1.88, size.y / 6.8),
-					WARM_WINDOW_PALETTE[(bay + floor_index + 1) % WARM_WINDOW_PALETTE.size()])
+					pick_lit_window_color(bay, floor_index, 3, tower_seed, false))
 			else:
 				cube("window", Vector3(rear_x, y + 1.52, rz), Vector3(0.08, 1.88, size.y / 6.8),
-					Color("#5a6f70").lightened(((bay + floor_index) % 4) * 0.04))
+					pick_unlit_window_color(bay, floor_index, 3, tower_seed, Color("#546869"), Color("#748889")))
 			cube("rail", Vector3(rear_x + 0.05, y + 1.52, rz), Vector3(0.05, 1.90, 0.05), trim)
 
 
@@ -795,6 +873,7 @@ func apartment_block(site: Vector2, width: float, depth: float, floors: int, pai
 		cube("awning", Vector3(x - 0.68, base + 2.86, site.y), Vector3(1.25, 0.11, width * 0.88),
 			awning_col, Basis(Vector3.FORWARD, 0.12))
 
+	var block_seed: int = building_seed_from_site(site)
 	var bays: int = maxi(1, int(width / 2.60))
 	for floor_index: int in range(floors):
 		var y: float = base + floor_index * 3.12
@@ -803,10 +882,9 @@ func apartment_block(site: Vector2, width: float, depth: float, floors: int, pai
 		for bay: int in range(bays):
 			var z: float = site.y + (bay - (bays - 1) * 0.5) * 2.48
 			var is_ground_shop: bool = floor_index == 0 and floors >= 3
-			var is_lit: bool = (is_ground_shop and (bay + int(absf(site.x))) % 2 == 0) \
-				or ((bay * 5 + floor_index * 3 + int(absf(site.x + site.y))) % 9 == 0)
+			var is_lit: bool = window_hash_f(bay, floor_index, 0, block_seed, 0) < (0.52 if is_ground_shop else 0.16)
 			if is_lit:
-				var warm: Color = WARM_WINDOW_PALETTE[(bay + floor_index + int(absf(site.y))) % WARM_WINDOW_PALETTE.size()]
+				var warm: Color = pick_lit_window_color(bay, floor_index, 0, block_seed, false)
 				cube("lit_window", Vector3(x - 0.036, y + (1.52 if is_ground_shop else 1.86), z),
 					Vector3(0.070, 2.05 if is_ground_shop else 1.45, 1.91), warm)
 			else:
@@ -827,11 +905,12 @@ func apartment_block(site: Vector2, width: float, depth: float, floors: int, pai
 			# End facade windows on both south (-Z) and north (+Z) walls
 			var end_x: float = site.x + (bay - (bays - 1) * 0.5) * (depth * 0.78 / bays)
 			for end_side: float in [-1.0, 1.0]:
+				var end_face: int = 1 if end_side < 0.0 else 2
 				var end_z: float = site.y + end_side * (width * 0.5 + 0.041)
-				var end_lit: bool = (bay * 3 + floor_index * 7 + int(absf(site.x)) + int(end_side + 2.0)) % 10 == 0
+				var end_lit: bool = window_hash_f(bay, floor_index, end_face, block_seed, 0) < 0.14
 				if end_lit:
 					cube("lit_window", Vector3(end_x, y + 1.82, end_z),
-						Vector3(1.08, 1.32, 0.09), WARM_WINDOW_PALETTE[(bay + floor_index) % WARM_WINDOW_PALETTE.size()])
+						Vector3(1.08, 1.32, 0.09), pick_lit_window_color(bay, floor_index, end_face, block_seed, false))
 				else:
 					var end_glass := Color("#4c6260").lerp(Color("#7c8075"), seed_rng.randf() * 0.7)
 					cube("window", Vector3(end_x, y + 1.82, end_z),
@@ -842,10 +921,10 @@ func apartment_block(site: Vector2, width: float, depth: float, floors: int, pai
 						Vector3(0.52, 0.32, 0.31), paint.lightened(0.13))
 			# Back (+X) facade windows so buildings viewed from the east/apartment never show blank slabs
 			var back_x: float = site.x + depth * 0.5 + 0.036
-			var back_lit: bool = (bay * 7 + floor_index * 5 + int(absf(site.y))) % 11 == 0
+			var back_lit: bool = window_hash_f(bay, floor_index, 3, block_seed, 0) < 0.14
 			if back_lit:
 				cube("lit_window", Vector3(back_x, y + 1.84, z), Vector3(0.070, 1.38, 1.72),
-					WARM_WINDOW_PALETTE[(bay + floor_index + 2) % WARM_WINDOW_PALETTE.size()])
+					pick_lit_window_color(bay, floor_index, 3, block_seed, false))
 			else:
 				var back_glass := Color("#4e6362").lerp(Color("#7c8277"), seed_rng.randf() * 0.65)
 				cube("window", Vector3(back_x, y + 1.84, z), Vector3(0.070, 1.38, 1.72), back_glass)
@@ -967,17 +1046,17 @@ func configure_finish(group: String) -> Material:
 		"signage":
 			return make_city_material(4, CONCRETE)
 		"lit_window":
-			return make_city_lights_material(2.05, false, true)
+			return make_city_lights_material(2.05, false, true, 0.04)
 		"streetlamp_glow":
-			return make_city_lights_material(4.2, false, false)
+			return make_city_lights_material(4.2, false, false, 0.02)
 		"helipad_glow":
-			return make_city_lights_material(3.6, false, false)
+			return make_city_lights_material(3.6, false, false, 0.14)
 		"crown_glow":
-			return make_city_lights_material(3.1, false, false)
+			return make_city_lights_material(3.1, false, false, 0.08)
 		"traffic_light":
-			return make_city_lights_material(3.8, false, false)
+			return make_city_lights_material(3.8, false, false, 0.45)
 		"beacon":
-			return make_city_lights_material(4.5, true, false)
+			return make_city_lights_material(4.5, true, false, 0.55)
 		"concrete", "distant", "promenade", "terrain", "seawall", "roof", "awning", "tarp", "corrugated":
 			return make_city_material(0, CONCRETE)
 		_:
@@ -989,9 +1068,13 @@ func make_city_material(finish: int, texture: Texture2D) -> ShaderMaterial:
 	material.shader = CITY_SHADER
 	material.set_shader_parameter("finish", finish)
 	material.set_shader_parameter("albedo_map", texture)
+	material.set_shader_parameter("daylight_factor", 0.18)
+	material.set_shader_parameter("wind_strength", 0.55)
 	if finish < 2:
 		material.set_shader_parameter("relief_map", ASPHALT_NORMAL if finish == 1 else CONCRETE_NORMAL)
 		material.set_shader_parameter("roughness_map", ASPHALT_ROUGHNESS if finish == 1 else CONCRETE_ROUGHNESS)
+	if finish >= 2:
+		city_surface_materials.append(material)
 	return material
 
 
@@ -1003,13 +1086,14 @@ func make_foliage_material() -> ShaderMaterial:
 	material.set_shader_parameter("simulation_time", 0.0)
 	material.set_shader_parameter("wetness", 0.0)
 	material.set_shader_parameter("wind_strength", 0.55)
+	material.set_shader_parameter("gust_turbulence", 0.35)
 	material.set_shader_parameter("wind_dir", Vector2(0.0, 1.0))
 	material.set_shader_parameter("tsunami_active", 0.0)
 	material.set_shader_parameter("wave_advance", -3000.0)
 	return material
 
 
-func make_city_lights_material(boost: float, beacon: bool, interior: bool = false) -> ShaderMaterial:
+func make_city_lights_material(boost: float, beacon: bool, interior: bool = false, day_min: float = 0.05) -> ShaderMaterial:
 	if city_lights_shader == null:
 		city_lights_shader = Shader.new()
 		city_lights_shader.code = CITY_LIGHTS_SHADER_CODE
@@ -1018,6 +1102,8 @@ func make_city_lights_material(boost: float, beacon: bool, interior: bool = fals
 	material.set_shader_parameter("emission_boost", boost)
 	material.set_shader_parameter("is_beacon", 1.0 if beacon else 0.0)
 	material.set_shader_parameter("interior_mapping", 1.0 if interior else 0.0)
+	material.set_shader_parameter("daylight_factor", 0.18)
+	material.set_shader_parameter("day_min_emission", day_min)
 	material.set_shader_parameter("tsunami_active", 0.0)
 	material.set_shader_parameter("wave_advance", -3000.0)
 	material.set_shader_parameter("wave_dir", Vector2(0.0, 1.0))
@@ -1025,11 +1111,22 @@ func make_city_lights_material(boost: float, beacon: bool, interior: bool = fals
 	return material
 
 
+func _read_daylight_factor() -> float:
+	if traffic_state == null:
+		return 0.18
+	var val: Variant = traffic_state.get("daylight_factor")
+	return clampf(float(val), 0.0, 1.0) if val != null else 0.18
+
+
 func update_city_surfaces(seconds: float) -> void:
 	var active: bool = traffic_state != null and traffic_state.tsunami.active
 	var wave_dir := Vector2(0.0, 1.0)
 	var wave_advance := -3000.0
-	var wind_val: float = traffic_state.wind if traffic_state != null else 0.55
+	var daylight: float = _read_daylight_factor()
+	var wind_params: Vector2 = districts.effective_wind_params(traffic_state, seconds) if districts != null \
+		else Vector2(traffic_state.wind if traffic_state != null else 0.55, 0.35)
+	var wind_val: float = wind_params.x
+	var gust_turb: float = wind_params.y
 	if active:
 		wave_dir = traffic_state.tsunami.direction()
 		wave_advance = traffic_state.tsunami.speed * (seconds - traffic_state.tsunami.start_time) \
@@ -1037,15 +1134,23 @@ func update_city_surfaces(seconds: float) -> void:
 	if canopy_material != null:
 		canopy_material.set_shader_parameter("simulation_time", seconds)
 		canopy_material.set_shader_parameter("wetness", rain)
-		canopy_material.set_shader_parameter("wind_strength", maxf(0.25, wind_val))
+		canopy_material.set_shader_parameter("wind_strength", maxf(0.14, wind_val))
+		canopy_material.set_shader_parameter("gust_turbulence", gust_turb)
 		canopy_material.set_shader_parameter("wind_dir", wave_dir)
 		canopy_material.set_shader_parameter("tsunami_active", 1.0 if active else 0.0)
 		canopy_material.set_shader_parameter("wave_advance", wave_advance)
 	for mat: ShaderMaterial in city_light_materials:
 		mat.set_shader_parameter("sim_time", seconds)
+		mat.set_shader_parameter("daylight_factor", daylight)
 		mat.set_shader_parameter("tsunami_active", 1.0 if active else 0.0)
 		mat.set_shader_parameter("wave_advance", wave_advance)
 		mat.set_shader_parameter("wave_dir", wave_dir)
+	for mat: ShaderMaterial in city_surface_materials:
+		mat.set_shader_parameter("daylight_factor", daylight)
+		mat.set_shader_parameter("wind_strength", maxf(0.14, wind_val))
+	if vehicle_headlight_material != null:
+		var night_w: float = 1.0 - smoothstep(0.26, 0.68, daylight)
+		vehicle_headlight_material.emission_energy_multiplier = lerpf(0.35, 4.4, night_w)
 	if not active or not flood_latched:
 		wetness = 0.0
 	else:
@@ -1061,6 +1166,7 @@ func update_city_surfaces(seconds: float) -> void:
 		asphalt.set_shader_parameter("wetness", effective_wet)
 	if headlight_glow_material != null:
 		headlight_glow_material.set_shader_parameter("wet_boost", effective_wet)
+		headlight_glow_material.set_shader_parameter("daylight_factor", daylight)
 
 
 func make_instance_material() -> StandardMaterial3D:
@@ -1343,7 +1449,8 @@ func build_traffic() -> void:
 		vehicle_wheels.set_instance_color(index, Color("#2a2d2e"))
 
 	var head_mesh := BoxMesh.new()
-	head_mesh.material = make_emissive_material(Color("#ffefc8"), 4.4)
+	vehicle_headlight_material = make_emissive_material(Color("#ffefc8"), 4.4)
+	head_mesh.material = vehicle_headlight_material
 	vehicle_headlights = make_instances(2 * total, "VehicleHeadlights", head_mesh)
 
 	var tail_mesh := BoxMesh.new()
@@ -1586,4 +1693,4 @@ func update_traffic(seconds: float) -> void:
 	vehicle_taillights.visible_instance_count = 2 * slot
 	vehicle_glows.visible_instance_count = slot
 	if districts != null:
-		districts.finalize_traffic_panic(slot, maxf(wetness, rain * 0.92))
+		districts.finalize_traffic_panic(slot, maxf(wetness, rain * 0.92), _read_daylight_factor())
