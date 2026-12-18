@@ -4,9 +4,16 @@ extends Node3D
 const ROAD_CENTER := CoastalLayout.HIGHWAY_X
 const ROAD_HEIGHT := CoastalLayout.ROAD_HEIGHT
 const TRAFFIC_STEP := 0.25
-const BATCH_CELL_SIZE := 192.0
-const TRAFFIC_PALETTE := [Color("#aa7863"), Color("#536877"), Color("#b2aca0"), Color("#696e56"), Color("#9a8a69")]
-const WARM_WINDOW_PALETTE := [Color("#f5ca82"), Color("#e8aa5e"), Color("#dfd2b0"), Color("#f0b86e"), Color("#d6c49a")]
+const BATCH_CELL_SIZE := 384.0
+const TRAFFIC_PALETTE := [
+	Color("#b8c0c4"), Color("#3e4c59"), Color("#c4b9a6"), Color("#8e3430"),
+	Color("#4b5a4e"), Color("#2c343c"), Color("#9e8b6a"), Color("#566f80"),
+]
+const BUS_PALETTE := [Color("#b8332a"), Color("#2d6e52"), Color("#2c5882"), Color("#c48a2b")]
+const WARM_WINDOW_PALETTE := [
+	Color("#f5ca82"), Color("#e8aa5e"), Color("#dfd2b0"), Color("#f0b86e"),
+	Color("#e6e2d0"), Color("#cde0ee"), Color("#f7d996"),
+]
 const DISTRICTS := preload("res://the_waves/city/living_districts.gd")
 const CITY_SHADER := preload("res://the_waves/shaders/city_surface.gdshader")
 const ASPHALT := preload("res://the_waves/assets/city_surfaces/Asphalt012_Color.jpg")
@@ -235,11 +242,16 @@ void fragment() {
 var batches: Dictionary[String, Array] = {}
 var vehicle_bodies: MultiMesh
 var vehicle_roofs: MultiMesh
+var vehicle_vans: MultiMesh
+var vehicle_van_glass: MultiMesh
+var vehicle_buses: MultiMesh
+var vehicle_bus_glass: MultiMesh
 var vehicle_wheels: MultiMesh
 var vehicle_headlights: MultiMesh
 var vehicle_taillights: MultiMesh
 var vehicle_glows: MultiMesh
 var vehicle_origins: Array[Vector4] = []
+var vehicle_routes: Array[Dictionary] = []
 var vehicle_stops := PackedFloat32Array()
 var vehicle_travel := PackedFloat32Array()
 var vehicle_removed := PackedByteArray()
@@ -313,13 +325,225 @@ func build_highway() -> void:
 
 
 func build_residential() -> void:
-	modern_tower(Vector2(45, -13), Vector2(15, 17), 17, 0)
-	modern_tower(Vector2(46, 10), Vector2(13, 15), 8, 1)
-	modern_tower(Vector2(65, 39), Vector2(14, 16), 23, 2)
-	modern_tower(Vector2(62, -61), Vector2(15, 16), 13, 1)
-	modern_tower(Vector2(94, -7), Vector2(17, 17), 25, 0)
-	modern_tower(Vector2(52, 62), Vector2(16, 18), 11, 1)
-	modern_tower(Vector2(97, 61), Vector2(14, 17), 19, 2)
+	# Foreground & midground HK/SG glass-and-concrete CBD skyline flanking the highway and avenues.
+	# Carefully keeps the coastal tsunami approach corridor and Rooftop north sightline readable.
+	# Two iconic mid-rise foreground towers with glowing rooftop helipads visible slightly below our 34m apartment window (Image 1!)
+	hk_skyscraper(Vector2(-32, -88), Vector2(18, 20), 7, 0, -0.05, true, "CENTRAL PLAZA")
+	hk_skyscraper(Vector2(54, -46), Vector2(19, 21), 8, 1, 0.05, true, "GLOBAL FINANCIAL")
+	# East foreground across the highway (x = 46..69, between green x=34 and Financial Blvd x=79)
+	hk_skyscraper(Vector2(54, -14), Vector2(18, 20), 22, 0, 0.05, true, "PACIFIC CENTRE")
+	hk_skyscraper(Vector2(55, 16), Vector2(17, 18), 9, 1, -0.04, true, "")
+	hk_skyscraper(Vector2(56, 48), Vector2(18, 20), 26, 2, 0.07, true, "")
+	hk_skyscraper(Vector2(56, -92), Vector2(18, 22), 34, 1, 0.04, false, "HARBOUR TOWER")
+	hk_skyscraper(Vector2(55, -138), Vector2(19, 20), 24, 2, -0.08, true, "")
+	hk_skyscraper(Vector2(57, -186), Vector2(20, 22), 38, 0, 0.05, false, "VICTORIA GATE")
+	hk_skyscraper(Vector2(56, -238), Vector2(18, 20), 30, 1, -0.05, true, "")
+	hk_skyscraper(Vector2(58, -296), Vector2(20, 22), 42, 2, 0.06, false, "")
+	hk_skyscraper(Vector2(56, 86), Vector2(17, 19), 20, 1, -0.05, false, "")
+	hk_skyscraper(Vector2(57, 126), Vector2(18, 20), 24, 0, 0.04, false, "")
+
+	# East second tier (x = 95..112, east of Financial Blvd x=79; stays west of rooftop sightline x=113..141)
+	hk_skyscraper(Vector2(98, -8), Vector2(19, 20), 32, 2, -0.06, true, "OCEAN EXCHANGE")
+	hk_skyscraper(Vector2(99, 28), Vector2(18, 19), 24, 0, 0.05, false, "")
+	hk_skyscraper(Vector2(97, -48), Vector2(20, 22), 40, 1, 0.08, false, "")
+	hk_skyscraper(Vector2(100, -96), Vector2(19, 21), 36, 0, -0.05, true, "")
+	hk_skyscraper(Vector2(98, -148), Vector2(20, 22), 46, 2, 0.06, false, "")
+	hk_skyscraper(Vector2(101, -206), Vector2(19, 20), 34, 1, -0.07, false, "")
+	hk_skyscraper(Vector2(99, -268), Vector2(21, 22), 48, 0, 0.04, false, "")
+	hk_skyscraper(Vector2(100, -326), Vector2(18, 20), 38, 2, -0.05, false, "")
+
+	# Far-east high-rise backdrop (x = 178..240, east of Kowloon East Arterial x=159)
+	hk_skyscraper(Vector2(184, -36), Vector2(22, 24), 44, 0, 0.09, false, "")
+	hk_skyscraper(Vector2(188, -104), Vector2(20, 22), 52, 2, -0.07, false, "")
+	hk_skyscraper(Vector2(182, -176), Vector2(22, 22), 40, 1, 0.06, false, "")
+	hk_skyscraper(Vector2(190, -248), Vector2(22, 24), 56, 0, -0.08, false, "")
+	hk_skyscraper(Vector2(186, -314), Vector2(20, 22), 44, 2, 0.05, false, "")
+	hk_skyscraper(Vector2(228, -72), Vector2(24, 24), 48, 1, -0.10, false, "")
+	hk_skyscraper(Vector2(232, -162), Vector2(22, 24), 54, 0, 0.08, false, "")
+	hk_skyscraper(Vector2(226, -264), Vector2(24, 22), 46, 2, -0.06, false, "")
+
+	# West CBD skyline flanking West Central Ave (x=-54) and West Harbour Arterial (x=-113)
+	# Creates the dramatic Image 1 canyon framing both sides of the coastward view!
+	hk_skyscraper(Vector2(-76, -18), Vector2(19, 20), 26, 1, -0.06, true, "WEST HARBOUR")
+	hk_skyscraper(Vector2(-78, 24), Vector2(18, 20), 22, 0, 0.05, false, "")
+	hk_skyscraper(Vector2(-76, -62), Vector2(20, 22), 36, 2, 0.07, true, "MARINA TOWER")
+	hk_skyscraper(Vector2(-79, -112), Vector2(19, 21), 42, 0, -0.05, false, "")
+	hk_skyscraper(Vector2(-75, -164), Vector2(20, 22), 32, 1, 0.08, true, "")
+	hk_skyscraper(Vector2(-78, -218), Vector2(21, 22), 48, 2, -0.06, false, "")
+	hk_skyscraper(Vector2(-76, -276), Vector2(19, 21), 38, 0, 0.04, false, "")
+	hk_skyscraper(Vector2(-79, -328), Vector2(20, 22), 44, 1, -0.07, false, "")
+	hk_skyscraper(Vector2(-136, -34), Vector2(21, 22), 40, 2, 0.08, false, "")
+	hk_skyscraper(Vector2(-140, -96), Vector2(22, 24), 52, 0, -0.09, false, "")
+	hk_skyscraper(Vector2(-135, -168), Vector2(20, 22), 44, 1, 0.06, false, "")
+	hk_skyscraper(Vector2(-142, -242), Vector2(22, 24), 56, 2, -0.05, false, "")
+	hk_skyscraper(Vector2(-138, -312), Vector2(21, 22), 46, 0, 0.07, false, "")
+	hk_skyscraper(Vector2(-186, -124), Vector2(22, 24), 48, 1, -0.11, false, "")
+	hk_skyscraper(Vector2(-190, -220), Vector2(24, 24), 54, 0, 0.09, false, "")
+
+
+func cube_local(origin: Vector3, rot: Basis, group: String, local_pos: Vector3,
+		size: Vector3, color: Color, extra_rot: Basis = Basis.IDENTITY) -> void:
+	cube(group, origin + rot * local_pos, size, color, rot * extra_rot)
+
+
+func hk_skyscraper(site: Vector2, size: Vector2, floors: int, style: int, yaw: float = 0.0,
+		has_helipad: bool = false, crown_name: String = "") -> void:
+	var rot := Basis(Vector3.UP, yaw)
+	var base: float = CoastalLayout.GROUND_Y
+	var origin := Vector3(site.x, base, site.y)
+	var floor_h: float = 3.28
+	var total_h: float = float(floors) * floor_h
+	var podium_h: float = minf(11.5, total_h * 0.22)
+	var setback_y: float = total_h * (0.68 if style == 0 else (0.76 if style == 1 else 0.62))
+	var upper_h: float = maxf(6.0, total_h - setback_y)
+
+	var body_tones := [Color("#42505c"), Color("#5a6368"), Color("#394854")]
+	var trim_tones := [Color("#98a4ac"), Color("#b8b4a8"), Color("#7c8c96")]
+	var crown_colors := [Color("#ffe3a8"), Color("#d6ecff"), Color("#ffcf82")]
+	var body_col: Color = body_tones[style % 3]
+	var trim_col: Color = trim_tones[style % 3]
+	var crown_col: Color = crown_colors[style % 3]
+
+	# Wide architectural podium with warm lit street-level lobby
+	cube_local(origin, rot, "concrete", Vector3(0.0, podium_h * 0.5, 0.0),
+		Vector3(size.x + 2.8, podium_h, size.y + 2.8), trim_col.darkened(0.22))
+	for face_idx: int in range(4):
+		var f_rot := Basis(Vector3.UP, face_idx * PI * 0.5)
+		var f_dist: float = (size.x if face_idx % 2 == 1 else size.y) * 0.5 + 1.44
+		var f_span: float = (size.y if face_idx % 2 == 1 else size.x) + 1.2
+		cube_local(origin, rot * f_rot, "lit_window", Vector3(0.0, podium_h * 0.42, f_dist),
+			Vector3(f_span * 0.84, podium_h * 0.62, 0.12), Color("#f4c982"))
+
+	# Lower shaft + stepped upper setback shaft
+	cube_local(origin, rot, "concrete", Vector3(0.0, setback_y * 0.5, 0.0),
+		Vector3(size.x, setback_y, size.y), body_col)
+	var up_x: float = size.x * (0.80 if style != 2 else 0.72)
+	var up_y: float = size.y * (0.82 if style != 1 else 0.74)
+	var up_off := Vector3(size.x * 0.06 if style == 0 else 0.0, setback_y + upper_h * 0.5,
+		-size.y * 0.05 if style == 2 else 0.0)
+	cube_local(origin, rot, "concrete", up_off, Vector3(up_x, upper_h, up_y), body_col.lightened(0.06))
+
+	# Vertical structural fins / corner curtain-wall mullions
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			cube_local(origin, rot, "concrete", Vector3(sx * size.x * 0.5, setback_y * 0.5, sz * size.y * 0.5),
+				Vector3(0.65, setback_y, 0.65), trim_col)
+			cube_local(origin, rot, "concrete", Vector3(up_off.x + sx * up_x * 0.5, setback_y + upper_h * 0.5, up_off.z + sz * up_y * 0.5),
+				Vector3(0.52, upper_h, 0.52), trim_col.lightened(0.08))
+
+	# Illuminated curtain-wall window bands on all 4 sides (dense HK/SG glitter + 3D interior mapping)
+	var seed_base: int = int(absf(site.x * 3.1 + site.y * 1.7))
+	var step_floors: int = 1 if floors <= 28 else 2
+	for f: int in range(3, floors, step_floors):
+		var y: float = float(f) * floor_h
+		var is_upper: bool = y >= setback_y - 0.5
+		var cur_x: float = up_x if is_upper else size.x
+		var cur_y: float = up_y if is_upper else size.y
+		var cx: float = up_off.x if is_upper else 0.0
+		var cz: float = up_off.z if is_upper else 0.0
+		var win_h: float = 2.15 if step_floors == 1 else 3.85
+
+		# Horizontal spandrel ledge every 4 floors
+		if f % 4 == 0:
+			cube_local(origin, rot, "concrete", Vector3(cx, y - floor_h * 0.45, cz),
+				Vector3(cur_x + 0.36, 0.28, cur_y + 0.36), trim_col.darkened(0.10))
+
+		# X-facing facades (-X and +X)
+		var bays_z: int = maxi(3, int(cur_y / 3.8))
+		for side: float in [-1.0, 1.0]:
+			var wx: float = cx + side * (cur_x * 0.5 + 0.05)
+			for b: int in range(bays_z):
+				var wz: float = cz + (float(b) - (bays_z - 1) * 0.5) * (cur_y * 0.86 / float(bays_z))
+				var h_key: int = (b * 11 + f * 7 + seed_base + int(side + 2.0)) % 100
+				var is_lit: bool = h_key < 46
+				var w_col: Color = WARM_WINDOW_PALETTE[(b + f * 3 + seed_base) % WARM_WINDOW_PALETTE.size()] if is_lit \
+					else Color("#2d3e48").lerp(Color("#4c6470"), float(h_key % 13) / 13.0)
+				cube_local(origin, rot, "lit_window" if is_lit else "window",
+					Vector3(wx, y, wz), Vector3(0.10, win_h, cur_y * 0.72 / float(bays_z)), w_col)
+
+		# Z-facing facades (-Z and +Z)
+		var bays_x: int = maxi(3, int(cur_x / 3.8))
+		for side: float in [-1.0, 1.0]:
+			var wz: float = cz + side * (cur_y * 0.5 + 0.05)
+			for b: int in range(bays_x):
+				var wx: float = cx + (float(b) - (bays_x - 1) * 0.5) * (cur_x * 0.86 / float(bays_x))
+				var h_key: int = (b * 13 + f * 5 + seed_base + int(side + 3.0)) % 100
+				var is_lit: bool = h_key < 44
+				var w_col: Color = WARM_WINDOW_PALETTE[(b * 2 + f + seed_base) % WARM_WINDOW_PALETTE.size()] if is_lit \
+					else Color("#2c3c46").lerp(Color("#506874"), float(h_key % 11) / 11.0)
+				cube_local(origin, rot, "lit_window" if is_lit else "window",
+					Vector3(wx, y, wz), Vector3(cur_x * 0.72 / float(bays_x), win_h, 0.10), w_col)
+
+	# Crown parapet + glowing architectural crown accent strips (participates in power outage!)
+	var roof_center := Vector3(up_off.x, total_h, up_off.z)
+	cube_local(origin, rot, "concrete", roof_center + Vector3(0.0, 0.5, 0.0),
+		Vector3(up_x + 0.55, 1.0, up_y + 0.55), trim_col.darkened(0.08))
+	for s: float in [-1.0, 1.0]:
+		cube_local(origin, rot, "crown_glow", roof_center + Vector3(0.0, 0.96, s * (up_y * 0.5 + 0.28)),
+			Vector3(up_x + 0.58, 0.34, 0.18), crown_col)
+		cube_local(origin, rot, "crown_glow", roof_center + Vector3(s * (up_x * 0.5 + 0.28), 0.96, 0.0),
+			Vector3(0.18, 0.34, up_y + 0.58), crown_col)
+
+	# Glowing rooftop helipad OR sculpted spire/mechanical crown
+	if has_helipad:
+		rooftop_helipad(origin, rot, roof_center + Vector3(0.0, 1.05, 0.0), minf(up_x, up_y) * 0.40)
+	else:
+		# Stepped mechanical penthouse + twin spire/antenna with red aviation beacon
+		var pent_h: float = 3.8 + float(style) * 1.4
+		cube_local(origin, rot, "concrete", roof_center + Vector3(0.0, pent_h * 0.5 + 0.8, 0.0),
+			Vector3(up_x * 0.56, pent_h, up_y * 0.56), trim_col.darkened(0.16))
+		if style == 2:
+			# Architectural angled crown fin
+			cube_local(origin, rot, "concrete", roof_center + Vector3(0.0, pent_h + 4.2, 0.0),
+				Vector3(up_x * 0.48, 8.2, 1.2), trim_col, Basis(Vector3.RIGHT, 0.18))
+		var spire_h: float = 12.0 if floors >= 36 else 7.5
+		var spire_base: float = total_h + pent_h + 0.8
+		cube_local(origin, rot, "rail", Vector3(up_off.x, spire_base + spire_h * 0.5, up_off.z),
+			Vector3(0.28, spire_h, 0.28), Color("#8c969c"))
+		cube_local(origin, rot, "beacon", Vector3(up_off.x, spire_base + spire_h + 0.35, up_off.z),
+			Vector3(0.46, 0.46, 0.46), Color("#ff3426"))
+
+	# Illuminated crown corporate nameplate facing the apartment (-X or +Z)
+	if not crown_name.is_empty():
+		var label := Label3D.new()
+		var face_offset := Vector3(-up_x * 0.5 - 0.42, total_h - 1.9, 0.0) if site.x > 0.0 else Vector3(up_x * 0.5 + 0.42, total_h - 1.9, 0.0)
+		label.position = origin + rot * (Vector3(up_off.x, 0.0, up_off.z) + face_offset)
+		label.rotation.y = yaw + (-PI * 0.5 if site.x > 0.0 else PI * 0.5)
+		label.text = crown_name
+		label.font_size = 44
+		label.pixel_size = 0.042
+		label.modulate = Color("#fff4dc")
+		label.outline_size = 4
+		label.outline_modulate = Color("#1e262c")
+		label.shaded = false
+		add_child(label)
+
+
+func rooftop_helipad(origin: Vector3, rot: Basis, center: Vector3, radius: float) -> void:
+	var r: float = clampf(radius, 4.2, 7.4)
+	# Dark elevated landing pad deck
+	cube_local(origin, rot, "dark", center + Vector3(0.0, 0.16, 0.0),
+		Vector3(r * 2.1, 0.32, r * 2.1), Color("#262d32"))
+	# Octagonal glowing yellow-gold perimeter ring
+	var ring_col := Color("#ffd966")
+	for seg: int in range(8):
+		var ang: float = float(seg) * TAU / 8.0
+		var pos := center + Vector3(cos(ang) * r * 0.82, 0.35, sin(ang) * r * 0.82)
+		cube_local(origin, rot, "helipad_glow", pos,
+			Vector3(0.32, 0.08, r * 0.66), ring_col, Basis(Vector3.UP, -ang))
+	# Glowing center "H"
+	var h_col := Color("#fff0b5")
+	cube_local(origin, rot, "helipad_glow", center + Vector3(-r * 0.24, 0.36, 0.0),
+		Vector3(0.34, 0.08, r * 0.72), h_col)
+	cube_local(origin, rot, "helipad_glow", center + Vector3(r * 0.24, 0.36, 0.0),
+		Vector3(0.34, 0.08, r * 0.72), h_col)
+	cube_local(origin, rot, "helipad_glow", center + Vector3(0.0, 0.36, 0.0),
+		Vector3(r * 0.52, 0.08, 0.34), h_col)
+	# 4 corner green perimeter deck lights
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			cube_local(origin, rot, "helipad_glow", center + Vector3(sx * r * 0.96, 0.42, sz * r * 0.96),
+				Vector3(0.28, 0.22, 0.28), Color("#62f09c"))
 
 
 func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
@@ -448,80 +672,88 @@ func modern_tower(site: Vector2, size: Vector2, floors: int, kind: int) -> void:
 
 
 func tree_at(root_position: Vector3, size: float) -> void:
+	var s: float = size * 1.24
 	var phase: float = fposmod(root_position.x * 0.177 + root_position.z * 0.241, TAU)
-	var species: int = int(absf(root_position.x * 13.7 + root_position.z * 7.3)) % 3
+	var species: int = int(absf(root_position.x * 13.7 + root_position.z * 7.3)) % 4
 	var rotate := Basis(Vector3.UP, phase)
-	var slender: float = 0.80 + 0.34 * absf(sin(phase * 2.1))
-	var rise: float = 0.82 + 0.30 * absf(cos(phase * 1.6))
-	var bark := Color("#5c4e3d").lerp(Color("#6d5f4b"), fposmod(phase * 0.37, 1.0))
+	var slender: float = 0.86 + 0.32 * absf(sin(phase * 2.1))
+	var rise: float = 0.88 + 0.30 * absf(cos(phase * 1.6))
+	var bark := Color("#544535").lerp(Color("#6b5c47"), fposmod(phase * 0.37, 1.0))
 
-	if species == 2 and size < 1.35:
-		# Coastal ornamental / palm-like slender multi-segment trunk + radiating layered crown
-		var lean := Vector3(cos(phase) * 0.28, 0.0, sin(phase) * 0.28) * size
-		var mid: Vector3 = root_position + Vector3.UP * size * 1.75 * rise + lean * 0.45
-		var top: Vector3 = root_position + Vector3.UP * size * 3.35 * rise + lean
+	if species == 2 and s < 2.0:
+		# Tall coastal royal / coconut palm with curved ringed trunk + 8 radiating arching fronds
+		var lean := Vector3(cos(phase) * 0.42, 0.0, sin(phase) * 0.42) * s
+		var mid: Vector3 = root_position + Vector3.UP * s * 2.20 * rise + lean * 0.45
+		var top: Vector3 = root_position + Vector3.UP * s * 4.30 * rise + lean
 		var d1: Vector3 = mid - root_position
 		var d2: Vector3 = top - mid
-		cube("branches", (root_position + mid) * 0.5, Vector3(0.24, d1.length(), 0.24) * size,
+		cube("branches", (root_position + mid) * 0.5, Vector3(0.28, d1.length(), 0.28) * s,
 			bark, Basis(Quaternion(Vector3.UP, d1.normalized())))
-		cube("branches", (mid + top) * 0.5, Vector3(0.18, d2.length(), 0.18) * size,
+		cube("branches", (mid + top) * 0.5, Vector3(0.20, d2.length(), 0.20) * s,
 			bark.lightened(0.06), Basis(Quaternion(Vector3.UP, d2.normalized())))
-		for frond: int in range(6):
-			var ang: float = phase + frond * TAU / 6.0
-			var dir := Vector3(cos(ang), 0.18 - float(frond % 2) * 0.16, sin(ang))
-			var f_pos: Vector3 = top + dir * size * 1.15
-			var f_rot := Basis(Vector3.UP, -ang) * Basis(Vector3.FORWARD, 0.28)
-			var f_col: Color = Color("#3c5534").lerp(Color("#6b804e"), float(frond % 3) * 0.35)
-			cube("canopy", f_pos, Vector3(1.85, 0.62, 1.15) * size, f_col, f_rot)
-		cube("canopy", top + Vector3.UP * size * 0.35, Vector3(1.45, 0.85, 1.45) * size, Color("#567044"), rotate)
+		for frond: int in range(8):
+			var ang: float = phase + frond * TAU / 8.0
+			var dir := Vector3(cos(ang), 0.16 - float(frond % 2) * 0.18, sin(ang))
+			var f_pos: Vector3 = top + dir * s * 1.35
+			var f_rot := Basis(Vector3.UP, -ang) * Basis(Vector3.FORWARD, 0.32)
+			var f_col: Color = Color("#2e4f2c").lerp(Color("#668548"), float(frond % 3) * 0.36)
+			cube("canopy", f_pos, Vector3(2.25, 0.68, 1.25) * s, f_col, f_rot)
+		cube("canopy", top + Vector3.UP * s * 0.42, Vector3(1.65, 0.95, 1.65) * s, Color("#4c6f3e"), rotate)
 		return
 
-	# Main tapered trunk
-	var trunk_h: float = (2.65 if species == 0 else 3.10) * rise
-	var trunk_w: float = (0.36 if species == 0 else 0.28) * size
-	cube("branches", root_position + Vector3.UP * trunk_h * 0.5 * size,
-		Vector3(trunk_w, trunk_h * size, trunk_w), bark)
+	# Main tapered trunk (wider flared base for mature banyans)
+	var trunk_h: float = (2.85 if species == 0 else (3.35 if species == 1 else 2.45)) * rise
+	var trunk_w: float = (0.44 if species == 0 else 0.34) * s
+	cube("branches", root_position + Vector3.UP * trunk_h * 0.5 * s,
+		Vector3(trunk_w, trunk_h * s, trunk_w), bark)
 
-	# Multi-layered organic leaf clusters (lower shade tier + mid spreading tier + sunlit upper crown)
+	# Rich multi-layered lush leaf crowns
 	var lumps: Array[Vector3]
 	if species == 0:
-		# Broad Banyan / Rain Tree spreading umbrella crown
+		# Broad mature Banyan / Rain Tree umbrella crown
 		lumps = [
-			Vector3(-1.35, 2.75, -0.30), Vector3(1.25, 2.90, 0.45),
-			Vector3(0.20, 2.85, -1.25), Vector3(-0.35, 2.95, 1.20),
-			Vector3(-1.05, 3.55, 0.70), Vector3(1.00, 3.60, -0.75),
-			Vector3(0.05, 4.15, 0.10), Vector3(-0.65, 3.85, -0.60),
-			Vector3(0.75, 3.75, 0.55),
+			Vector3(-1.65, 2.95, -0.35), Vector3(1.55, 3.10, 0.50),
+			Vector3(0.22, 3.05, -1.55), Vector3(-0.40, 3.15, 1.48),
+			Vector3(-1.30, 3.85, 0.88), Vector3(1.25, 3.90, -0.92),
+			Vector3(-0.85, 4.15, -0.78), Vector3(0.95, 4.05, 0.72),
+			Vector3(0.06, 4.55, 0.10), Vector3(-0.35, 3.55, -0.15),
+		]
+	elif species == 1:
+		# Tall lush tropical boulevard tree
+		lumps = [
+			Vector3(-1.12, 3.20, -0.22), Vector3(1.05, 3.55, 0.48),
+			Vector3(0.28, 3.40, -1.04), Vector3(-0.56, 3.95, 0.95),
+			Vector3(0.88, 4.15, -0.55), Vector3(-0.22, 4.85, 0.18),
+			Vector3(0.48, 4.50, 0.58), Vector3(-0.85, 4.30, -0.52),
 		]
 	else:
-		# Tall tiered tropical urban tree
+		# Dense multi-stem tropical fig with full lower & upper foliage
 		lumps = [
-			Vector3(-0.92, 2.95, -0.18), Vector3(0.85, 3.30, 0.42),
-			Vector3(0.22, 3.15, -0.84), Vector3(-0.48, 3.65, 0.78),
-			Vector3(0.76, 3.85, -0.45), Vector3(-0.18, 4.40, 0.16),
-			Vector3(0.40, 4.15, 0.48), Vector3(-0.72, 3.95, -0.42),
+			Vector3(-1.25, 2.45, 0.42), Vector3(1.20, 2.55, -0.38),
+			Vector3(0.15, 2.65, 1.18), Vector3(-0.28, 2.60, -1.15),
+			Vector3(-0.88, 3.45, -0.52), Vector3(0.92, 3.55, 0.60),
+			Vector3(0.0, 4.05, 0.05),
 		]
 
 	for index: int in range(lumps.size()):
 		var local_lump: Vector3 = lumps[index]
-		var offset: Vector3 = rotate * (local_lump * Vector3(slender, rise, slender)) * size
-		var height_norm: float = clampf((local_lump.y - 2.6) / 1.9, 0.0, 1.0)
-		var spread: float = (1.12 if species == 0 else 0.92) * (0.72 + (index % 3) * 0.14)
-		var shape := Vector3(1.95 * slender * spread, 1.18 * rise * (0.78 + height_norm * 0.24), 1.82 * slender * spread) * size
-		# Darker shade greens underneath, warmer sunlit olive-greens near top
-		var shade_green := Color("#2f422c")
-		var sun_green := Color("#6a7d50") if species == 0 else Color("#5e7648")
+		var offset: Vector3 = rotate * (local_lump * Vector3(slender, rise, slender)) * s
+		var height_norm: float = clampf((local_lump.y - 2.4) / 2.4, 0.0, 1.0)
+		var spread: float = (1.26 if species == 0 else 1.06) * (0.76 + (index % 3) * 0.14)
+		var shape := Vector3(2.20 * slender * spread, 1.32 * rise * (0.80 + height_norm * 0.24), 2.05 * slender * spread) * s
+		var shade_green := Color("#233b24")
+		var sun_green := Color("#5f8246") if species == 0 else (Color("#4f7842") if species == 1 else Color("#68884c"))
 		var tint: float = clampf(height_norm * 0.72 + fposmod(index * 0.23 + phase * 0.14, 0.28), 0.0, 1.0)
 		var cluster_rot := rotate * Basis(Vector3.UP, index * 1.17)
 		cube("canopy", root_position + offset, shape, shade_green.lerp(sun_green, tint), cluster_rot)
-		# Forked primary limbs connecting trunk to lower/mid foliage tiers
-		if index < 5 and size > 0.85:
-			var start: Vector3 = root_position + Vector3.UP * size * (1.55 + 0.16 * index) * rise
+		# Spreading forked branches connecting trunk to foliage tiers
+		if index < 5 and s > 0.90:
+			var start: Vector3 = root_position + Vector3.UP * s * (1.65 + 0.18 * index) * rise
 			var tip: Vector3 = root_position + offset * Vector3(0.84, 0.90, 0.84)
 			var delta: Vector3 = tip - start
 			if delta.length_squared() > 0.04:
 				var frame := Basis(Quaternion(Vector3.UP, delta.normalized()))
-				var width: float = size * (0.15 - index * 0.014)
+				var width: float = s * (0.17 - index * 0.015)
 				cube("branches", (start + tip) * 0.5, Vector3(width, delta.length(), width), bark, frame)
 
 
@@ -652,8 +884,8 @@ func make_foliage_mesh() -> ArrayMesh:
 		var center: Vector3 = tuft[0]
 		var radii: Vector3 = tuft[1]
 		var twist: float = tuft[2]
-		var rings: int = 3
-		var segs: int = 7
+		var rings: int = 2
+		var segs: int = 5
 		for r: int in range(rings):
 			var v0: float = float(r) / float(rings) * PI
 			var v1: float = float(r + 1) / float(rings) * PI
@@ -706,7 +938,7 @@ func flush_batches() -> void:
 			if not cells.has(cell):
 				cells[cell] = []
 			cells[cell].append(record)
-		var casts_shadow: bool = group in ["concrete", "roof", "canopy"]
+		var casts_shadow: bool = group in ["concrete", "roof"]
 		for cell: Vector2i in cells:
 			var visible_batch: Array = cells[cell]
 			var label: String = group.capitalize()
@@ -735,14 +967,18 @@ func configure_finish(group: String) -> Material:
 		"signage":
 			return make_city_material(4, CONCRETE)
 		"lit_window":
-			return make_city_lights_material(1.85, false, true)
+			return make_city_lights_material(2.05, false, true)
 		"streetlamp_glow":
 			return make_city_lights_material(4.2, false, false)
+		"helipad_glow":
+			return make_city_lights_material(3.6, false, false)
+		"crown_glow":
+			return make_city_lights_material(3.1, false, false)
 		"traffic_light":
 			return make_city_lights_material(3.8, false, false)
 		"beacon":
 			return make_city_lights_material(4.5, true, false)
-		"concrete", "distant", "promenade", "terrain", "seawall", "roof", "awning":
+		"concrete", "distant", "promenade", "terrain", "seawall", "roof", "awning", "tarp", "corrugated":
 			return make_city_material(0, CONCRETE)
 		_:
 			return make_instance_material()
@@ -869,21 +1105,242 @@ func make_instances(count: int, label: String, shape: Mesh = null,
 	return instances
 
 
+func _add_prism_box(st: SurfaceTool, center: Vector3, size: Vector3, top_inset_x: float = 0.0,
+		front_inset_z: float = 0.0, rear_inset_z: float = 0.0) -> void:
+	var hx: float = size.x * 0.5
+	var hy: float = size.y * 0.5
+	var hz: float = size.z * 0.5
+	var thx: float = maxf(0.05, hx - top_inset_x)
+	var b0 := center + Vector3(-hx, -hy, -hz)
+	var b1 := center + Vector3(hx, -hy, -hz)
+	var b2 := center + Vector3(hx, -hy, hz)
+	var b3 := center + Vector3(-hx, -hy, hz)
+	var t0 := center + Vector3(-thx, hy, -hz + rear_inset_z)
+	var t1 := center + Vector3(thx, hy, -hz + rear_inset_z)
+	var t2 := center + Vector3(thx, hy, hz - front_inset_z)
+	var t3 := center + Vector3(-thx, hy, hz - front_inset_z)
+	var quads := [
+		[t0, t1, t2, t3], # top
+		[b3, b2, b1, b0], # bottom
+		[b3, t3, t2, b2], # front (+Z)
+		[b1, t1, t0, b0], # rear (-Z)
+		[b0, t0, t3, b3], # left (-X)
+		[b2, t2, t1, b1], # right (+X)
+	]
+	for q: Array in quads:
+		var a: Vector3 = q[0]
+		var b: Vector3 = q[1]
+		var c: Vector3 = q[2]
+		var d: Vector3 = q[3]
+		var n: Vector3 = (b - a).cross(c - a).normalized()
+		if n.length_squared() < 0.01:
+			n = Vector3.UP
+		for v: Vector3 in [a, b, c, a, c, d]:
+			st.set_normal(n)
+			st.add_vertex(v)
+
+
+func make_vehicle_paint_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.metallic = 0.35
+	mat.roughness = 0.28
+	return mat
+
+
+func make_vehicle_glass_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.metallic = 0.18
+	mat.roughness = 0.14
+	return mat
+
+
+func make_sedan_body_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Lower sculpted chassis with tapered front hood & rear deck
+	_add_prism_box(st, Vector3(0.0, 0.50, 0.0), Vector3(1.82, 0.56, 4.46), 0.06, 0.16, 0.10)
+	# Front & rear bumpers
+	_add_prism_box(st, Vector3(0.0, 0.34, 2.22), Vector3(1.76, 0.24, 0.16), 0.04, 0.04, 0.0)
+	_add_prism_box(st, Vector3(0.0, 0.36, -2.22), Vector3(1.78, 0.26, 0.16), 0.04, 0.0, 0.04)
+	# Roof cap over greenhouse
+	_add_prism_box(st, Vector3(0.0, 1.24, -0.14), Vector3(1.42, 0.10, 1.88), 0.06, 0.08, 0.08)
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, make_vehicle_paint_material())
+	return mesh
+
+
+func make_sedan_glass_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Sloped windshield, side windows & rear window greenhouse
+	_add_prism_box(st, Vector3(0.0, 1.00, -0.14), Vector3(1.58, 0.46, 2.48), 0.12, 0.46, 0.42)
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, make_vehicle_glass_material())
+	return mesh
+
+
+func make_van_body_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Lower van / SUV body
+	_add_prism_box(st, Vector3(0.0, 0.62, 0.0), Vector3(1.98, 0.76, 5.20), 0.05, 0.18, 0.06)
+	# Upper cargo / roof shell
+	_add_prism_box(st, Vector3(0.0, 1.66, -0.26), Vector3(1.80, 0.16, 3.68), 0.08, 0.10, 0.06)
+	# Bumpers
+	_add_prism_box(st, Vector3(0.0, 0.36, 2.58), Vector3(1.92, 0.28, 0.18), 0.04, 0.04, 0.0)
+	_add_prism_box(st, Vector3(0.0, 0.38, -2.58), Vector3(1.92, 0.28, 0.16), 0.04, 0.0, 0.04)
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, make_vehicle_paint_material())
+	return mesh
+
+
+func make_van_glass_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Tall sloped windshield & wraparound cabin windows
+	_add_prism_box(st, Vector3(0.0, 1.30, -0.18), Vector3(1.86, 0.62, 4.18), 0.09, 0.48, 0.16)
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, make_vehicle_glass_material())
+	return mesh
+
+
+func make_bus_body_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Lower bus skirt & chassis
+	_add_prism_box(st, Vector3(0.0, 0.72, 0.0), Vector3(2.38, 0.92, 9.40), 0.03, 0.08, 0.04)
+	# Mid belt rail between lower & upper decks (HK/SG double-decker silhouette)
+	_add_prism_box(st, Vector3(0.0, 1.96, 0.0), Vector3(2.36, 0.34, 9.28), 0.02, 0.06, 0.04)
+	# Roof deck & rooftop AC pod
+	_add_prism_box(st, Vector3(0.0, 3.16, 0.0), Vector3(2.30, 0.22, 9.10), 0.08, 0.12, 0.08)
+	_add_prism_box(st, Vector3(0.0, 3.42, -0.45), Vector3(1.62, 0.30, 3.80), 0.10, 0.18, 0.18)
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, make_vehicle_paint_material())
+	return mesh
+
+
+func make_bus_glass_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Lower deck panoramic glass
+	_add_prism_box(st, Vector3(0.0, 1.48, 0.02), Vector3(2.30, 0.68, 9.18), 0.02, 0.08, 0.04)
+	# Upper deck panoramic glass
+	_add_prism_box(st, Vector3(0.0, 2.58, 0.02), Vector3(2.26, 0.92, 9.02), 0.04, 0.12, 0.05)
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, make_vehicle_glass_material())
+	return mesh
+
+
+func _append_arterial_lane(axis: int, lane_coord: float, start_pos: float, span: float,
+		road_y: float, speed: float, count: int, seed_offset: int, force_sedan_first_two: bool = false) -> void:
+	for i: int in range(count):
+		var offset: float = fposmod(float(i) * span / maxf(1.0, float(count)) + float(seed_offset) * 11.0, span)
+		var kind: int = 0
+		if not (force_sedan_first_two and i < 2):
+			var roll: int = (i * 5 + seed_offset * 3) % 10
+			if roll == 0:
+				kind = 2 # City bus
+			elif roll <= 3:
+				kind = 1 # Van / SUV
+			else:
+				kind = 0 # Sedan
+		var length: float = 9.4 if kind == 2 else (5.2 if kind == 1 else 4.46)
+		var width: float = 2.38 if kind == 2 else (1.98 if kind == 1 else 1.82)
+		var col: Color = BUS_PALETTE[(i + seed_offset) % BUS_PALETTE.size()] if kind == 2 \
+			else TRAFFIC_PALETTE[(i * 3 + seed_offset) % TRAFFIC_PALETTE.size()]
+		vehicle_origins.append(Vector4(offset, lane_coord, speed, length))
+		vehicle_routes.append({
+			"axis": axis,
+			"lane_coord": lane_coord,
+			"start_pos": start_pos,
+			"span": span,
+			"road_y": road_y,
+			"speed": speed,
+			"kind": kind,
+			"length": length,
+			"width": width,
+			"color": col,
+		})
+
+
 func build_traffic() -> void:
-	var lane_count: int = 6
+	vehicle_origins.clear()
+	vehicle_routes.clear()
+
+	# 1. Primary 6-lane elevated coastal highway (indices 0..29; index 1 is guaranteed Sedan on HIGHWAY_X)
 	var per_lane: int = vehicles_per_lane
-	var total: int = lane_count * per_lane
-	vehicle_bodies = make_instances(total, "Vehicles")
-	vehicle_roofs = make_instances(total, "VehicleCabins")
+	for lane: int in range(6):
+		var side: float = -1.0 if lane < 3 else 1.0
+		var x: float = ROAD_CENTER + (2.05 + float(lane % 3) * 3.35) * side
+		var speed: float = side * (13.0 + float(lane % 3) * 2.3)
+		_append_arterial_lane(0, x, CoastalLayout.HIGHWAY_START, CoastalLayout.HIGHWAY_LENGTH,
+			ROAD_HEIGHT, speed, per_lane, lane, lane == 0)
+
+	# 2. All major N-S connected arterial avenues (live traffic on every avenue!)
+	var ns_arterials := [
+		[-54.0, -830.0, 1290.0, 6],
+		[-113.0, -830.0, 1290.0, 5],
+		[79.0, -830.0, 1290.0, 6],
+		[159.0, -830.0, 1290.0, 5],
+	]
+	for a_idx: int in range(ns_arterials.size()):
+		var spec: Array = ns_arterials[a_idx]
+		var ax: float = spec[0]
+		var z0: float = spec[1]
+		var span: float = spec[2]
+		var cnt: int = spec[3]
+		for dir_i: int in range(2):
+			var side: float = -1.0 if dir_i == 0 else 1.0
+			_append_arterial_lane(0, ax + side * 2.45, z0, span, CoastalLayout.STREET_Y,
+				side * (10.5 + float(a_idx % 2) * 1.6), cnt, 10 + a_idx * 4 + dir_i)
+
+	# 3. All major E-W connected arterial boulevards & river bridge!
+	var ew_arterials := [
+		[-370.0, -232.0, 580.0, 6],   # Midtown Ring Blvd
+		[-515.0, -432.0, 780.0, 5],   # Lower River Bridge Arterial (traffic crossing the curved river!)
+		[-842.0, -232.0, 580.0, 4],   # Waterfront Corniche
+	]
+	for e_idx: int in range(ew_arterials.size()):
+		var spec: Array = ew_arterials[e_idx]
+		var az: float = spec[0]
+		var x0: float = spec[1]
+		var span: float = spec[2]
+		var cnt: int = spec[3]
+		for dir_i: int in range(2):
+			var side: float = -1.0 if dir_i == 0 else 1.0
+			_append_arterial_lane(1, az + side * 2.45, x0, span, CoastalLayout.STREET_Y,
+				side * (10.2 + float(e_idx % 2) * 1.4), cnt, 40 + e_idx * 4 + dir_i)
+
+	var total: int = vehicle_origins.size()
+	var sedan_count: int = 0
+	var van_count: int = 0
+	var bus_count: int = 0
+	for route: Dictionary in vehicle_routes:
+		match int(route.kind):
+			0: sedan_count += 1
+			1: van_count += 1
+			2: bus_count += 1
+
+	vehicle_bodies = make_instances(maxi(1, sedan_count), "Vehicles", make_sedan_body_mesh())
+	vehicle_roofs = make_instances(maxi(1, sedan_count), "VehicleCabins", make_sedan_glass_mesh())
+	vehicle_vans = make_instances(maxi(1, van_count), "VehicleVans", make_van_body_mesh())
+	vehicle_van_glass = make_instances(maxi(1, van_count), "VehicleVanGlass", make_van_glass_mesh())
+	vehicle_buses = make_instances(maxi(1, bus_count), "VehicleBuses", make_bus_body_mesh())
+	vehicle_bus_glass = make_instances(maxi(1, bus_count), "VehicleBusGlass", make_bus_glass_mesh())
+
 	var wheel_shape := CylinderMesh.new()
-	wheel_shape.top_radius = 0.35
-	wheel_shape.bottom_radius = 0.35
+	wheel_shape.top_radius = 0.36
+	wheel_shape.bottom_radius = 0.36
 	wheel_shape.height = 0.28
 	wheel_shape.radial_segments = 10
 	wheel_shape.rings = 1
 	vehicle_wheels = make_instances(4 * total, "VehicleWheels", wheel_shape)
 	for index: int in range(vehicle_wheels.instance_count):
-		vehicle_wheels.set_instance_color(index, Color("#343736"))
+		vehicle_wheels.set_instance_color(index, Color("#2a2d2e"))
 
 	var head_mesh := BoxMesh.new()
 	head_mesh.material = make_emissive_material(Color("#ffefc8"), 4.4)
@@ -903,16 +1360,6 @@ func build_traffic() -> void:
 	vehicle_glows = make_instances(total, "VehicleHeadlightGlows", glow_mesh)
 	districts.build_traffic_panic(total, glow_shader)
 
-	for lane: int in range(lane_count):
-		var side: float = -1.0 if lane < 3 else 1.0
-		var x: float = ROAD_CENTER + (2.05 + lane % 3 * 3.35) * side
-		for index: int in range(per_lane):
-			var speed: float = side * (13.0 + lane % 3 * 2.3 + index * 0.18)
-			vehicle_origins.append(Vector4(fposmod(index * CoastalLayout.HIGHWAY_LENGTH / maxf(1.0, per_lane) + lane * 11.0, CoastalLayout.HIGHWAY_LENGTH), x, speed, 4.4 + 3.3 * float((index + lane) % 7 == 0)))
-			var slot: int = lane * per_lane + index
-			vehicle_bodies.set_instance_color(slot, TRAFFIC_PALETTE[(index * 3 + lane) % TRAFFIC_PALETTE.size()])
-			vehicle_roofs.set_instance_color(slot, Color("#4c5558"))
-			vehicle_glows.set_instance_color(slot, Color("#ffdf9e"))
 	reset_traffic()
 	update_traffic(0.0)
 
@@ -960,16 +1407,19 @@ func vehicle_z(config: Vector4, seconds: float) -> float:
 	return CoastalLayout.HIGHWAY_START + fposmod(config.x + config.z * seconds, CoastalLayout.HIGHWAY_LENGTH)
 
 
-func vehicle_z_current(index: int, config: Vector4, seconds: float) -> float:
+func vehicle_coord_current(index: int, config: Vector4, route: Dictionary, seconds: float) -> float:
+	var start_pos: float = route.start_pos
+	var span: float = route.span
 	if traffic_state == null or not traffic_state.tsunami.active:
-		return vehicle_z(config, seconds)
+		return start_pos + fposmod(config.x + config.z * seconds, span)
 	var base_offset: float = config.x + config.z * traffic_state.tsunami.start_time + vehicle_travel[index]
 	if vehicle_stops[index] < 0.0 and seconds > traffic_sample_time:
 		var rem: float = seconds - traffic_sample_time
-		var est_z: float = CoastalLayout.HIGHWAY_START + fposmod(base_offset, CoastalLayout.HIGHWAY_LENGTH)
-		var panic: float = districts.panic_factor_at(traffic_state, Vector2(config.y, est_z), seconds)
+		var est_coord: float = start_pos + fposmod(base_offset, span)
+		var est_xz := Vector2(route.lane_coord, est_coord) if int(route.axis) == 0 else Vector2(est_coord, route.lane_coord)
+		var panic: float = districts.panic_factor_at(traffic_state, est_xz, seconds)
 		base_offset += config.z * lerpf(1.0, 0.08, panic * panic) * rem
-	return CoastalLayout.HIGHWAY_START + fposmod(base_offset, CoastalLayout.HIGHWAY_LENGTH)
+	return start_pos + fposmod(base_offset, span)
 
 
 func accumulate_inundation(seconds: float) -> void:
@@ -984,21 +1434,31 @@ func accumulate_inundation(seconds: float) -> void:
 			if vehicle_removed[index] != 0:
 				continue
 			var config: Vector4 = vehicle_origins[index]
+			var route: Dictionary = vehicle_routes[index]
+			var start_pos: float = route.start_pos
+			var span: float = route.span
+			var axis: int = route.axis
+			var lane_coord: float = route.lane_coord
+			var road_y: float = route.road_y
 			var parked: bool = vehicle_stops[index] >= 0.0
 			var base_offset: float = config.x + config.z * traffic_state.tsunami.start_time + vehicle_travel[index]
-			var at_z: float = CoastalLayout.HIGHWAY_START + fposmod(base_offset, CoastalLayout.HIGHWAY_LENGTH)
+			var coord: float = start_pos + fposmod(base_offset, span)
+			var at_xz := Vector2(lane_coord, coord) if axis == 0 else Vector2(coord, lane_coord)
 			if not parked:
-				var panic: float = districts.panic_factor_at(traffic_state, Vector2(config.y, at_z), traffic_sample_time)
+				var panic: float = districts.panic_factor_at(traffic_state, at_xz, traffic_sample_time)
 				vehicle_travel[index] += config.z * lerpf(1.0, 0.08, panic * panic) * TRAFFIC_STEP
-				at_z = CoastalLayout.HIGHWAY_START + fposmod(
+				coord = start_pos + fposmod(
 					config.x + config.z * traffic_state.tsunami.start_time + vehicle_travel[index],
-					CoastalLayout.HIGHWAY_LENGTH)
-			var depth: float = traffic_state.elevation_at(Vector2(config.y, at_z), traffic_sample_time) - ROAD_HEIGHT
+					span)
+				at_xz = Vector2(lane_coord, coord) if axis == 0 else Vector2(coord, lane_coord)
+			var depth: float = traffic_state.elevation_at(at_xz, traffic_sample_time) - road_y
 			if depth > 0.22:
 				flood_latched = true
 				if not parked:
 					vehicle_stops[index] = traffic_sample_time
-			if depth > (1.90 if config.w > 5.0 else 1.44):
+			var kind: int = route.kind
+			var submerge_depth: float = 2.25 if kind == 2 else (1.90 if kind == 1 else 1.44)
+			if depth > submerge_depth:
 				vehicle_removed[index] = 1
 				visible_vehicle_count -= 1
 
@@ -1015,6 +1475,10 @@ func update_traffic(seconds: float) -> void:
 	if visible_vehicle_count == 0:
 		vehicle_bodies.visible_instance_count = 0
 		vehicle_roofs.visible_instance_count = 0
+		vehicle_vans.visible_instance_count = 0
+		vehicle_van_glass.visible_instance_count = 0
+		vehicle_buses.visible_instance_count = 0
+		vehicle_bus_glass.visible_instance_count = 0
 		vehicle_wheels.visible_instance_count = 0
 		vehicle_headlights.visible_instance_count = 0
 		vehicle_taillights.visible_instance_count = 0
@@ -1023,58 +1487,100 @@ func update_traffic(seconds: float) -> void:
 			districts.clear_traffic_panic()
 		return
 	var slot: int = 0
+	var sedan_slot: int = 0
+	var van_slot: int = 0
+	var bus_slot: int = 0
 	for index: int in range(vehicle_origins.size()):
 		if vehicle_removed[index] != 0:
 			continue
 		var config: Vector4 = vehicle_origins[index]
+		var route: Dictionary = vehicle_routes[index]
+		var axis: int = route.axis
+		var lane_coord: float = route.lane_coord
+		var road_y: float = route.road_y
+		var kind: int = route.kind
+		var v_len: float = route.length
+		var v_wid: float = route.width
+		var paint: Color = route.color
 		var stopped: bool = vehicle_stops[index] >= 0.0
-		var z: float = vehicle_z_current(index, config, seconds)
-		var panic: float = districts.panic_factor_at(traffic_state, Vector2(config.y, z), seconds) if districts != null else 0.0
-		var braking: bool = stopped or panic > 0.08
+		var coord: float = vehicle_coord_current(index, config, route, seconds)
+		var pos_xz := Vector2(lane_coord, coord) if axis == 0 else Vector2(coord, lane_coord)
 		var dir: float = signf(config.z)
-		var van: bool = config.w > 5.0
-		var ride_height: float = 0.85 if van else 0.58
-		vehicle_bodies.set_instance_transform(slot, Transform3D(
-			Basis.from_scale(Vector3(1.78, ride_height, config.w)),
-			Vector3(config.y, ROAD_HEIGHT + ride_height * 0.54, z)))
-		vehicle_bodies.set_instance_color(slot, TRAFFIC_PALETTE[(index * 3 + index / maxi(1, vehicles_per_lane)) % TRAFFIC_PALETTE.size()])
-		vehicle_roofs.set_instance_transform(slot, Transform3D(
-			Basis.from_scale(Vector3(1.55, 0.46 if van else 0.33, config.w * 0.60)),
-			Vector3(config.y, ROAD_HEIGHT + ride_height + 0.14, z + dir * 0.18)))
+		var forward_xz := Vector2(0.0, dir) if axis == 0 else Vector2(dir, 0.0)
+		var right_xz := Vector2(forward_xz.y, -forward_xz.x)
+		var yaw: float = atan2(forward_xz.x, forward_xz.y)
+		var rot := Basis(Vector3.UP, yaw)
+		var panic: float = districts.panic_factor_at(traffic_state, pos_xz, seconds) if districts != null else 0.0
+		var braking: bool = stopped or panic > 0.08
+
+		var base_pos := Vector3(pos_xz.x, road_y, pos_xz.y)
+		var glass_col := Color("#232d34") if kind != 2 else Color("#28363e")
+		if kind == 0:
+			vehicle_bodies.set_instance_transform(sedan_slot, Transform3D(rot, base_pos))
+			vehicle_bodies.set_instance_color(sedan_slot, paint)
+			vehicle_roofs.set_instance_transform(sedan_slot, Transform3D(rot, base_pos))
+			vehicle_roofs.set_instance_color(sedan_slot, glass_col)
+			sedan_slot += 1
+		elif kind == 1:
+			vehicle_vans.set_instance_transform(van_slot, Transform3D(rot, base_pos))
+			vehicle_vans.set_instance_color(van_slot, paint)
+			vehicle_van_glass.set_instance_transform(van_slot, Transform3D(rot, base_pos))
+			vehicle_van_glass.set_instance_color(van_slot, glass_col)
+			van_slot += 1
+		else:
+			vehicle_buses.set_instance_transform(bus_slot, Transform3D(rot, base_pos))
+			vehicle_buses.set_instance_color(bus_slot, paint)
+			vehicle_bus_glass.set_instance_transform(bus_slot, Transform3D(rot, base_pos))
+			vehicle_bus_glass.set_instance_color(bus_slot, glass_col)
+			bus_slot += 1
+
+		var wheel_basis := rot * Basis(Vector3.FORWARD, PI * 0.5)
+		var wheel_lat: float = v_wid * 0.45
+		var wheel_long: float = v_len * 0.30
 		for axle: int in range(2):
 			for side: int in range(2):
-				var wheel_x: float = config.y + (side * 2.0 - 1.0) * 0.81
-				var wheel_z: float = z + (axle * 2.0 - 1.0) * config.w * 0.30
+				var w_xz: Vector2 = pos_xz + right_xz * ((side * 2.0 - 1.0) * wheel_lat) + forward_xz * ((axle * 2.0 - 1.0) * wheel_long)
 				vehicle_wheels.set_instance_transform(slot * 4 + axle * 2 + side, Transform3D(
-					Basis(Vector3.FORWARD, PI / 2.0), Vector3(wheel_x, ROAD_HEIGHT + 0.31, wheel_z)))
+					wheel_basis, Vector3(w_xz.x, road_y + 0.35, w_xz.y)))
+
 		# Headlights (front) and taillights/brake lights (rear)
-		var front_z: float = z + dir * (config.w * 0.50 + 0.03)
-		var rear_z: float = z - dir * (config.w * 0.50 + 0.03)
-		var light_y: float = ROAD_HEIGHT + (0.58 if van else 0.44)
+		var front_xz: Vector2 = pos_xz + forward_xz * (v_len * 0.50 + 0.04)
+		var rear_xz: Vector2 = pos_xz - forward_xz * (v_len * 0.50 + 0.04)
+		var light_y: float = road_y + (0.72 if kind == 2 else (0.58 if kind == 1 else 0.46))
+		var light_lat: float = v_wid * 0.36
 		var brake_boost: float = 1.0 if stopped else clampf(panic * 1.4, 0.0, 1.0)
 		var tail_col: Color = Color(0.52, 0.07, 0.05).lerp(Color(1.65, 0.16, 0.09), brake_boost)
 		var tail_scale := Vector3(0.50 if braking else 0.34, 0.22 if braking else 0.15, 0.12 if braking else 0.08)
 		for side: int in range(2):
-			var lx: float = config.y + (side * 2.0 - 1.0) * 0.64
+			var lat_off: Vector2 = right_xz * ((side * 2.0 - 1.0) * light_lat)
+			var h_xz: Vector2 = front_xz + lat_off
+			var t_xz: Vector2 = rear_xz + lat_off
 			vehicle_headlights.set_instance_transform(slot * 2 + side, Transform3D(
-				Basis.from_scale(Vector3(0.32, 0.16, 0.08)),
-				Vector3(lx, light_y, front_z)))
+				rot.scaled_local(Vector3(0.34, 0.16, 0.08)),
+				Vector3(h_xz.x, light_y, h_xz.y)))
 			vehicle_headlights.set_instance_color(slot * 2 + side, Color("#ffefc8"))
 			vehicle_taillights.set_instance_transform(slot * 2 + side, Transform3D(
-				Basis.from_scale(tail_scale),
-				Vector3(lx, light_y + 0.04, rear_z)))
+				rot.scaled_local(tail_scale),
+				Vector3(t_xz.x, light_y + 0.04, t_xz.y)))
 			vehicle_taillights.set_instance_color(slot * 2 + side, tail_col)
+
 		if districts != null:
-			districts.update_traffic_panic_vehicle(slot, index, config.y, z, dir, config.w,
-				light_y, ROAD_HEIGHT, panic, stopped, seconds)
+			districts.update_traffic_panic_vehicle_oriented(slot, index, pos_xz, forward_xz, right_xz, yaw,
+				v_len, v_wid, light_y, road_y, panic, stopped, seconds)
+
 		# Forward headlight road sheen pool
-		var glow_basis := Basis(Vector3.UP, 0.0 if dir > 0.0 else PI)
+		var glow_xz: Vector2 = front_xz + forward_xz * 3.2
 		vehicle_glows.set_instance_transform(slot, Transform3D(
-			glow_basis, Vector3(config.y, ROAD_HEIGHT + 0.035, front_z + dir * 3.1)))
+			rot, Vector3(glow_xz.x, road_y + 0.035, glow_xz.y)))
 		vehicle_glows.set_instance_color(slot, Color("#403424") if stopped else Color("#ffdf9e"))
 		slot += 1
-	vehicle_bodies.visible_instance_count = slot
-	vehicle_roofs.visible_instance_count = slot
+
+	vehicle_bodies.visible_instance_count = sedan_slot
+	vehicle_roofs.visible_instance_count = sedan_slot
+	vehicle_vans.visible_instance_count = van_slot
+	vehicle_van_glass.visible_instance_count = van_slot
+	vehicle_buses.visible_instance_count = bus_slot
+	vehicle_bus_glass.visible_instance_count = bus_slot
 	vehicle_wheels.visible_instance_count = 4 * slot
 	vehicle_headlights.visible_instance_count = 2 * slot
 	vehicle_taillights.visible_instance_count = 2 * slot

@@ -50,8 +50,8 @@ func test_room(apartment: Node3D) -> void:
 		var blocked: Dictionary = space.intersect_ray(ray)
 		check(not blocked.is_empty() and absf(from.distance_to(blocked.position) - 3.0) < 0.065,
 			"%s window has a full-height collider on the expected bearing" % ApartmentLayout.WINDOW_NAMES[index])
-	check(apartment.studio.windows.size() == 3 and apartment.coast.vehicle_origins.size() == 30,
-		"three glass walls and six populated traffic lanes")
+	check(apartment.studio.windows.size() == 3 and apartment.coast.vehicle_origins.size() >= 30,
+		"three glass walls and populated arterial traffic lanes")
 	check(not apartment.hud_visible and not apartment.panel.visible,
 		"apartment launches with the HUD and controls hidden")
 	check(has_above_water_environment(apartment), "dry interior starts without underwater fog")
@@ -91,11 +91,11 @@ func test_city_layout(apartment: Node3D) -> void:
 		and CoastalLayout.COAST_Z <= -800.0 and not covers(coast.land_footprints, Vector2(0, -920)),
 		"continuous mainland keeps the apartment and nearby streets above ordinary water")
 	var connected: bool = true
-	for x: float in [-183.0, -113.0, -54.0, 79.0, 114.0, 159.0]:
-		for z: int in range(-360, 460, 2):
+	for x: float in [-113.0, -54.0, 79.0, 159.0]:
+		for z: int in range(-840, 468, 2):
 			connected = connected and covers(coast.street_footprints, Vector2(x, z))
 	for x: int in range(-240, 355, 2):
-		for z: float in [-370.0, 470.0]:
+		for z: float in [-842.0, -515.0, -370.0, 470.0]:
 			connected = connected and covers(coast.street_footprints, Vector2(x, z))
 	var replaced: bool = true
 	for x: float in CoastalLayout.RESIDENTIAL_GREENS:
