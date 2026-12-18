@@ -13,8 +13,67 @@ const CROSS_AXES := [-370.0, -287.0, -196.0, -102.0, -36.0, 23.0, 82.0, 144.0, 2
 const EAST_CROSS_AXES := [-370.0, -278.0, -176.0, -84.0, -36.0, 23.0, 82.0, 144.0, 233.0, 354.0, 470.0]
 const WATERFRONT_AXES := [-842.0, -761.0, -674.0, -594.0, -515.0, -438.0, -370.0]
 const WARM_WINDOWS := [Color("#f5ca82"), Color("#e8aa5e"), Color("#dfd2b0"), Color("#f0b86e"), Color("#d6c49a")]
+const BIRD_COUNT := 44
+const DEBRIS_COUNT := 54
+const PANIC_WARN_DIST := 820.0
+const PANIC_STOP_DIST := 180.0
+
+const SEABIRD_SHADER_CODE := """
+shader_type spatial;
+render_mode cull_disabled;
+
+uniform float sim_time = 0.0;
+
+varying float wing_span;
+varying float upper_side;
+
+void vertex() {
+	float phase = INSTANCE_CUSTOM.r;
+	float flap_rate = INSTANCE_CUSTOM.g;
+	float flap_amp = INSTANCE_CUSTOM.b;
+	float span = abs(VERTEX.x);
+	wing_span = span;
+	upper_side = NORMAL.y;
+	float stroke = sin(sim_time * flap_rate + phase);
+	float wing_bend = pow(max(span - 0.08, 0.0), 1.30) * flap_amp;
+	VERTEX.y += stroke * wing_bend - stroke * 0.035;
+}
+
+void fragment() {
+	vec3 body_col = pow(clamp(COLOR.rgb, 0.0, 1.0), vec3(2.2));
+	vec3 dark_plumage = vec3(0.035, 0.042, 0.052);
+	float tip_mask = smoothstep(0.24, 0.68, wing_span);
+	vec3 col = mix(body_col * 0.65, dark_plumage, clamp(tip_mask * 0.78 + clamp(upper_side, 0.0, 1.0) * 0.45, 0.0, 0.92));
+	ALBEDO = col;
+	ROUGHNESS = 0.82;
+	SPECULAR = 0.10;
+}
+"""
+
+const VEHICLE_SIGNAL_SHADER_CODE := """
+shader_type spatial;
+render_mode cull_back;
+
+uniform float emission_scale = 4.0;
+
+void fragment() {
+	vec3 c = COLOR.rgb;
+	ALBEDO = clamp(c, 0.0, 1.0);
+	EMISSION = c * emission_scale;
+	ROUGHNESS = 0.18;
+	SPECULAR = 0.35;
+}
+"""
 
 var city: Node3D
+var vehicle_hazards: MultiMesh
+var vehicle_brake_glows: MultiMesh
+var brake_glow_material: ShaderMaterial
+var seabird_mesh: MultiMesh
+var seabird_material: ShaderMaterial
+var seabird_specs: Array[Dictionary] = []
+var debris_mesh: MultiMesh
+var debris_specs: Array[Dictionary] = []
 
 
 func build(blockout: Node3D) -> void:
@@ -26,6 +85,8 @@ func build(blockout: Node3D) -> void:
 	build_berth_waterfront()
 	build_blocks()
 	build_rooftop_host()
+	build_seabirds()
+	build_flood_debris()
 
 
 func build_mainland() -> void:
@@ -720,3 +781,409 @@ func streetlight(base: Vector3, height: float, outward: float) -> void:
 		Vector3(0.38, 0.07, 0.25), Color("#424a48"))
 	city.cube("streetlamp_glow", base + Vector3(outward * 1.04, height - 0.082, 0.0),
 		Vector3(0.32, 0.09, 0.21), Color("#ffd898"))
+
+
+func make_vehicle_signal_material(scale: float) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = VEHICLE_SIGNAL_SHADER_CODE
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("emission_scale", scale)
+	return mat
+
+
+func build_traffic_panic(total: int, glow_shader: Shader) -> void:
+	var hazard_mesh := BoxMesh.new()
+	hazard_mesh.material = make_vehicle_signal_material(6.8)
+	vehicle_hazards = city.make_instances(4 * total, "VehicleHazards", hazard_mesh)
+	vehicle_hazards.visible_instance_count = 0
+
+	brake_glow_material = ShaderMaterial.new()
+	brake_glow_material.shader = glow_shader
+	brake_glow_material.set_shader_parameter("wet_boost", 0.65)
+	var brake_mesh := PlaneMesh.new()
+	brake_mesh.size = Vector2(4.4, 9.2)
+	brake_mesh.material = brake_glow_material
+	vehicle_brake_glows = city.make_instances(total, "VehicleBrakeGlows", brake_mesh)
+	vehicle_brake_glows.visible_instance_count = 0
+
+
+func panic_factor_at(state: OceanState, pos_xz: Vector2, seconds: float) -> float:
+	if state == null or not state.tsunami.active:
+		return 0.0
+	var dist: float = state.tsunami.signed_distance(pos_xz, seconds)
+	return clampf((PANIC_WARN_DIST - dist) / (PANIC_WARN_DIST - PANIC_STOP_DIST), 0.0, 1.0)
+
+
+func clear_traffic_panic() -> void:
+	if vehicle_hazards != null:
+		vehicle_hazards.visible_instance_count = 0
+	if vehicle_brake_glows != null:
+		vehicle_brake_glows.visible_instance_count = 0
+
+
+func update_traffic_panic_vehicle(slot: int, index: int, x: float, z: float, dir: float,
+		length: float, light_y: float, road_y: float, panic: float, stopped: bool, seconds: float) -> void:
+	if vehicle_hazards == null or vehicle_brake_glows == null:
+		return
+	var braking: bool = stopped or panic > 0.08
+	var blink_on: bool = braking and sin(seconds * TAU * 2.15 + float(index) * 1.37) > 0.0
+	var front_z: float = z + dir * (length * 0.50 + 0.035)
+	var rear_z: float = z - dir * (length * 0.50 + 0.035)
+	var amber_col: Color = Color(1.35, 0.72, 0.06) if blink_on else Color(0.06, 0.03, 0.01)
+	var hazard_scale := Vector3(0.36, 0.22, 0.14) if blink_on else Vector3(0.001, 0.001, 0.001)
+	for end_idx: int in range(2):
+		var hz: float = front_z if end_idx == 0 else rear_z
+		for side: int in range(2):
+			var hx: float = x + (side * 2.0 - 1.0) * 0.90
+			vehicle_hazards.set_instance_transform(slot * 4 + end_idx * 2 + side, Transform3D(
+				Basis.from_scale(hazard_scale), Vector3(hx, light_y + 0.06, hz)))
+			vehicle_hazards.set_instance_color(slot * 4 + end_idx * 2 + side, amber_col)
+
+	var rear_basis := Basis(Vector3.UP, PI if dir > 0.0 else 0.0)
+	var brake_strength: float = 1.0 if stopped else clampf(panic * 1.45, 0.0, 1.0)
+	if brake_strength > 0.05:
+		var glow_col: Color = Color(1.85, 0.22, 0.10) * (0.55 + 0.45 * brake_strength)
+		if blink_on:
+			glow_col = glow_col.lerp(Color(1.95, 1.05, 0.12), 0.42)
+		vehicle_brake_glows.set_instance_transform(slot, Transform3D(
+			rear_basis, Vector3(x, road_y + 0.042, rear_z - dir * 3.4)))
+		vehicle_brake_glows.set_instance_color(slot, glow_col)
+	else:
+		vehicle_brake_glows.set_instance_transform(slot, Transform3D(
+			Basis.from_scale(Vector3(0.001, 0.001, 0.001)), Vector3(x, road_y - 2.0, rear_z)))
+		vehicle_brake_glows.set_instance_color(slot, Color(0.0, 0.0, 0.0))
+
+
+func finalize_traffic_panic(slot: int, effective_wet: float) -> void:
+	if vehicle_hazards != null:
+		vehicle_hazards.visible_instance_count = 4 * slot
+	if vehicle_brake_glows != null:
+		vehicle_brake_glows.visible_instance_count = slot
+	if brake_glow_material != null:
+		brake_glow_material.set_shader_parameter("wet_boost", maxf(effective_wet, 0.42))
+
+
+func make_seabird_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nose := Vector3(0.0, 0.0, -0.46)
+	var chest := Vector3(0.0, -0.05, -0.08)
+	var back := Vector3(0.0, 0.07, -0.02)
+	var tail_c := Vector3(0.0, 0.02, 0.44)
+	var tail_l := Vector3(-0.14, 0.03, 0.46)
+	var tail_r := Vector3(0.14, 0.03, 0.46)
+	var root_l := Vector3(-0.08, 0.02, -0.06)
+	var root_r := Vector3(0.08, 0.02, -0.06)
+	var mid_l := Vector3(-0.42, 0.08, -0.02)
+	var mid_r := Vector3(0.42, 0.08, -0.02)
+	var tip_l := Vector3(-0.84, 0.03, 0.16)
+	var tip_r := Vector3(0.84, 0.03, 0.16)
+	var trail_l := Vector3(-0.36, 0.01, 0.18)
+	var trail_r := Vector3(0.36, 0.01, 0.18)
+	var tris := [
+		# Slim body
+		[nose, back, root_l], [nose, root_r, back],
+		[nose, root_l, chest], [nose, chest, root_r],
+		[back, tail_c, root_l], [back, root_r, tail_c],
+		[chest, root_l, tail_c], [chest, tail_c, root_r],
+		# Tail fan
+		[back, tail_l, tail_c], [back, tail_c, tail_r],
+		# Left wing (inner + outer swept)
+		[root_l, mid_l, trail_l], [root_l, trail_l, tail_c],
+		[mid_l, tip_l, trail_l],
+		# Right wing (inner + outer swept)
+		[root_r, trail_r, mid_r], [root_r, tail_c, trail_r],
+		[mid_r, trail_r, tip_r],
+	]
+	for tri: Array in tris:
+		var a: Vector3 = tri[0]
+		var b: Vector3 = tri[1]
+		var c: Vector3 = tri[2]
+		var n: Vector3 = (b - a).cross(c - a).normalized()
+		if n.length_squared() < 0.01:
+			n = Vector3.UP
+		st.set_normal(n)
+		st.add_vertex(a)
+		st.set_normal(n)
+		st.add_vertex(b)
+		st.set_normal(n)
+		st.add_vertex(c)
+	return st.commit()
+
+
+func build_seabirds() -> void:
+	var shader := Shader.new()
+	shader.code = SEABIRD_SHADER_CODE
+	seabird_material = ShaderMaterial.new()
+	seabird_material.shader = shader
+	seabird_material.set_shader_parameter("sim_time", 0.0)
+
+	var mesh: ArrayMesh = make_seabird_mesh()
+	mesh.surface_set_material(0, seabird_material)
+
+	seabird_mesh = MultiMesh.new()
+	seabird_mesh.transform_format = MultiMesh.TRANSFORM_3D
+	seabird_mesh.use_colors = true
+	seabird_mesh.use_custom_data = true
+	seabird_mesh.mesh = mesh
+	seabird_mesh.instance_count = BIRD_COUNT
+
+	var renderer := MultiMeshInstance3D.new()
+	renderer.name = "SeabirdFlock"
+	renderer.multimesh = seabird_mesh
+	renderer.extra_cull_margin = 240.0
+	renderer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	city.add_child(renderer)
+
+	seabird_specs.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41109
+	for i: int in range(BIRD_COUNT):
+		var center_x: float
+		var center_z: float
+		var base_y: float
+		var warn_dist: float
+		if i < 16:
+			# Primary coastal approach flock visible from apartment & rooftop during 02-approach
+			center_x = rng.randf_range(-52.0, 52.0)
+			center_z = rng.randf_range(-340.0, -145.0)
+			base_y = rng.randf_range(38.0, 56.0)
+			warn_dist = rng.randf_range(620.0, 800.0)
+		elif i < 28:
+			# Mid-city & residential tower flock
+			center_x = rng.randf_range(-85.0, 115.0)
+			center_z = rng.randf_range(-120.0, 75.0)
+			base_y = rng.randf_range(42.0, 66.0)
+			warn_dist = rng.randf_range(760.0, 960.0)
+		else:
+			# River mouth & harbour flock visible from ship
+			center_x = rng.randf_range(-445.0, -305.0)
+			center_z = rng.randf_range(-850.0, -640.0)
+			base_y = rng.randf_range(14.0, 32.0)
+			warn_dist = rng.randf_range(700.0, 920.0)
+		var radius_x: float = rng.randf_range(16.0, 38.0)
+		var radius_z: float = rng.randf_range(14.0, 34.0)
+		var angular_speed: float = rng.randf_range(0.20, 0.36) * (1.0 if i % 2 == 0 else -1.0)
+		var phase: float = rng.randf_range(0.0, TAU)
+		var scale_f: float = rng.randf_range(1.25, 1.85)
+		var tone: Color = Color("#cfd5d9").lerp(Color("#8c969e"), rng.randf() * 0.65)
+		seabird_mesh.set_instance_color(i, tone)
+		seabird_specs.append({
+			"cx": center_x, "cz": center_z, "y": base_y,
+			"rx": radius_x, "rz": radius_z,
+			"omega": angular_speed, "phase": phase,
+			"scale": scale_f,
+			"flee_speed": rng.randf_range(22.0, 32.0),
+			"flee_climb": rng.randf_range(8.0, 18.0),
+			"weave_amp": rng.randf_range(6.0, 16.0),
+			"weave_freq": rng.randf_range(0.75, 1.45),
+			"warn_dist": warn_dist,
+		})
+	update_seabirds(null, 0.0)
+
+
+func update_seabirds(state: OceanState, seconds: float) -> void:
+	if seabird_mesh == null:
+		return
+	if seabird_material != null:
+		seabird_material.set_shader_parameter("sim_time", seconds)
+	var active: bool = state != null and state.tsunami.active
+	var wave_dir := Vector2(0.0, 1.0)
+	var wave_speed: float = 25.0
+	var start_time: float = 0.0
+	var start_dist: float = 2000.0
+	if active:
+		wave_dir = state.tsunami.direction()
+		wave_speed = maxf(state.tsunami.speed, 1.0)
+		start_time = state.tsunami.start_time
+		start_dist = state.tsunami.start_distance
+
+	for i: int in range(seabird_specs.size()):
+		var spec: Dictionary = seabird_specs[i]
+		var cx: float = spec.cx
+		var cz: float = spec.cz
+		var base_y: float = spec.y
+		var rx: float = spec.rx
+		var rz: float = spec.rz
+		var omega: float = spec.omega
+		var phase: float = spec.phase
+		var scale_f: float = spec.scale
+
+		var theta: float = phase + seconds * omega
+		var orbit_pos := Vector3(
+			cx + cos(theta) * rx,
+			base_y + sin(theta * 2.0 + phase) * 2.4,
+			cz + sin(theta) * rz)
+		var orbit_vel := Vector3(
+			-sin(theta) * rx * omega,
+			cos(theta * 2.0 + phase) * 4.8 * omega,
+			cos(theta) * rz * omega)
+
+		var pos: Vector3 = orbit_pos
+		var vel: Vector3 = orbit_vel
+		var panic: float = 0.0
+		if active:
+			var warn_dist: float = spec.warn_dist
+			var flee_start: float = start_time + (cz + start_dist - warn_dist) / wave_speed
+			var flee_age: float = maxf(0.0, seconds - flee_start)
+			if flee_age > 0.0:
+				panic = clampf(flee_age / 5.5, 0.0, 1.0)
+				var smooth_p: float = panic * panic * (3.0 - 2.0 * panic)
+				var flee_spd: float = spec.flee_speed
+				var flee_dist: float = flee_spd * (flee_age - 2.2 * (1.0 - exp(-flee_age / 2.2)))
+				var weave_amp: float = spec.weave_amp
+				var weave_freq: float = spec.weave_freq
+				var lateral_dir := Vector2(wave_dir.y, -wave_dir.x)
+				var weave: float = sin(flee_age * weave_freq + phase) * weave_amp * smooth_p
+				var weave_v: float = cos(flee_age * weave_freq + phase) * weave_amp * weave_freq * smooth_p
+				var climb: float = spec.flee_climb * (1.0 - exp(-flee_age * 0.16))
+				var climb_v: float = spec.flee_climb * 0.16 * exp(-flee_age * 0.16)
+				pos = orbit_pos.lerp(Vector3(cx, base_y, cz), smooth_p * 0.55) \
+					+ Vector3(wave_dir.x * flee_dist + lateral_dir.x * weave,
+						climb + sin(flee_age * 2.3 + phase) * 1.4,
+						wave_dir.y * flee_dist + lateral_dir.y * weave)
+				var cur_spd: float = flee_spd * (1.0 - exp(-flee_age / 2.2))
+				vel = orbit_vel * (1.0 - smooth_p * 0.75) \
+					+ Vector3(wave_dir.x * cur_spd + lateral_dir.x * weave_v,
+						climb_v,
+						wave_dir.y * cur_spd + lateral_dir.y * weave_v)
+
+		if vel.length_squared() < 0.01:
+			vel = Vector3(0.0, 0.0, 1.0)
+		var heading: Vector3 = vel.normalized()
+		var basis := Basis.looking_at(heading, Vector3.UP)
+		var bank: float = clampf(-omega * 1.35 * (1.0 - panic * 0.7) + sin(seconds * 1.7 + phase) * 0.24 * panic, -0.55, 0.55)
+		basis = basis.rotated(basis.z, bank).scaled_local(Vector3.ONE * scale_f)
+		seabird_mesh.set_instance_transform(i, Transform3D(basis, pos))
+
+		var flap_rate: float = lerpf(5.2 + fposmod(phase, 1.8), 12.8 + fposmod(phase * 1.7, 3.2), panic)
+		var flap_amp: float = lerpf(0.28, 0.54, panic)
+		seabird_mesh.set_instance_custom_data(i, Color(phase * 3.1, flap_rate, flap_amp, panic))
+
+
+func build_flood_debris() -> void:
+	var box := BoxMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.76
+	box.material = mat
+
+	debris_mesh = city.make_instances(DEBRIS_COUNT, "FloodDebris", box, false, 220.0)
+	debris_mesh.visible_instance_count = 0
+
+	debris_specs.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 88321
+	var plank_colors := [Color("#6e5943"), Color("#5b4938"), Color("#7a664e"), Color("#4f4337")]
+	var crate_colors := [Color("#8b6e49"), Color("#516670"), Color("#7d5740"), Color("#6c7258")]
+	var barrier_colors := [Color("#c85c2a"), Color("#d2ccc0"), Color("#b86b2d")]
+
+	for i: int in range(DEBRIS_COUNT):
+		var in_river: bool = i < 22
+		var anchor := Vector2.ZERO
+		if in_river:
+			var rz: float = rng.randf_range(-790.0, -520.0)
+			var section: Vector2 = CoastalLayout.river_section(rz)
+			var lateral: float = rng.randf_range(-section.y * 0.72, section.y * 0.72)
+			anchor = Vector2(section.x + lateral, rz)
+			if anchor.distance_to(CoastalLayout.SHIP_CENTER) < 44.0:
+				anchor.y -= 56.0
+		elif i < 40:
+			# Foreground apartment / highway flood zone (drifts right outside the -Z/+X windows during surge)
+			anchor = Vector2(rng.randf_range(-42.0, 48.0), rng.randf_range(-165.0, -72.0))
+		else:
+			anchor = Vector2(rng.randf_range(-105.0, 145.0), rng.randf_range(-245.0, 95.0))
+			if absf(anchor.x) < 12.0 and absf(anchor.y) < 14.0:
+				anchor.x += 22.0 if anchor.x >= 0.0 else -22.0
+
+		var kind: int = i % 3
+		var dims := Vector3.ONE
+		var tint := Color.WHITE
+		if kind == 0:
+			# Weathered timber plank
+			dims = Vector3(rng.randf_range(0.55, 0.82), rng.randf_range(0.24, 0.34), rng.randf_range(3.6, 5.4))
+			tint = plank_colors[i % plank_colors.size()]
+		elif kind == 1:
+			# Shipping crate
+			dims = Vector3(rng.randf_range(1.65, 2.50), rng.randf_range(1.20, 1.65), rng.randf_range(2.10, 3.05))
+			tint = crate_colors[i % crate_colors.size()]
+		else:
+			# Street barrier / sign board
+			dims = Vector3(rng.randf_range(2.20, 2.95), rng.randf_range(0.95, 1.22), rng.randf_range(0.45, 0.62))
+			tint = barrier_colors[i % barrier_colors.size()]
+
+		debris_specs.append({
+			"anchor": anchor,
+			"in_river": in_river,
+			"dims": dims,
+			"color": tint,
+			"seed": rng.randf_range(0.0, 1.0),
+			"yaw": rng.randf_range(0.0, TAU),
+			"spin": rng.randf_range(-0.32, 0.32),
+			"drift_rate": rng.randf_range(1.8, 3.8),
+			"max_drift": rng.randf_range(42.0, 95.0),
+		})
+
+
+func update_flood_debris(state: OceanState, seconds: float) -> void:
+	if debris_mesh == null:
+		return
+	if state == null or not state.tsunami.active:
+		debris_mesh.visible_instance_count = 0
+		return
+
+	var tsunami: TsunamiEvent = state.tsunami
+	var speed: float = maxf(tsunami.speed, 1.0)
+	var surge_end: float = tsunami.surge_duration + 18.0
+	var slot: int = 0
+
+	for i: int in range(debris_specs.size()):
+		var spec: Dictionary = debris_specs[i]
+		var anchor: Vector2 = spec.anchor
+		var in_river: bool = spec.in_river
+		var t_arrive: float = tsunami.start_time + (tsunami.signed_distance(anchor, tsunami.start_time) - 85.0) / speed
+		if seconds < t_arrive:
+			continue
+		var age: float = seconds - t_arrive
+		var dir: Vector2 = tsunami.local_direction(anchor, seconds)
+		var flow: Vector2 = state.horizontal_flow_at(anchor, seconds)
+		var drift_rate: float = spec.drift_rate
+		var max_drift: float = spec.max_drift
+		var advance_age: float = minf(age, surge_end)
+		var recede_age: float = maxf(0.0, age - surge_end)
+		var drift_dist: float = minf(advance_age * drift_rate, max_drift) - minf(recede_age * drift_rate * 0.45, max_drift * 0.65)
+		var pos_xz: Vector2 = anchor + dir * drift_dist + flow.limit_length(6.0) * 0.35
+
+		# Keep clear of apartment interior and ship hull
+		if absf(pos_xz.x) < 6.5 and absf(pos_xz.y) < 6.5:
+			continue
+		if pos_xz.distance_to(CoastalLayout.SHIP_CENTER) < 38.0:
+			continue
+
+		var surface: Vector3 = state.surface_at(pos_xz, seconds)
+		var water_y: float = surface.x
+		var floor_y: float = 0.0 if in_river else CoastalLayout.GROUND_Y
+		if water_y < floor_y + 0.50:
+			continue
+
+		var seed_v: float = spec.seed
+		var dims: Vector3 = spec.dims
+		var bob: float = sin(seconds * (1.7 + seed_v * 1.2) + seed_v * 23.0) * 0.11
+		var submerge_offset: float = dims.y * 0.10
+		var pos := Vector3(pos_xz.x, water_y + bob - submerge_offset, pos_xz.y)
+
+		var wave_normal := Vector3(-surface.y, 1.0, -surface.z).normalized()
+		var yaw: float = spec.yaw + age * spec.spin
+		var rock_x: float = sin(seconds * (1.4 + seed_v * 0.9) + seed_v * 11.0) * 0.14
+		var rock_z: float = cos(seconds * (1.2 + seed_v * 0.8) + seed_v * 17.0) * 0.16
+		var tilt_q := Quaternion(Vector3.UP, wave_normal)
+		var basis := Basis(tilt_q) * Basis.from_euler(Vector3(rock_x, yaw, rock_z))
+		basis = basis.scaled_local(dims)
+
+		debris_mesh.set_instance_transform(slot, Transform3D(basis, pos))
+		debris_mesh.set_instance_color(slot, spec.color)
+		slot += 1
+
+	debris_mesh.visible_instance_count = slot

@@ -26,8 +26,12 @@ uniform float wave_advance = -3000.0;
 uniform vec2 wave_dir = vec2(0.0, 1.0);
 uniform float emission_boost = 2.0;
 uniform float is_beacon = 0.0;
+uniform float interior_mapping = 0.0;
 
 varying vec3 world_pos;
+varying vec3 world_norm;
+varying vec2 room_uv;
+varying vec3 room_seed_pos;
 
 float grid_hash(vec2 cell) {
 	vec3 key = fract(vec3(cell.xyx) * 0.1031);
@@ -37,6 +41,14 @@ float grid_hash(vec2 cell) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_norm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	room_seed_pos = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	room_uv.y = clamp(VERTEX.y + 0.5, 0.0, 1.0);
+	if (abs(NORMAL.x) > 0.5) {
+		room_uv.x = clamp(-VERTEX.z * sign(NORMAL.x) + 0.5, 0.0, 1.0);
+	} else {
+		room_uv.x = clamp(VERTEX.x * sign(NORMAL.z) + 0.5, 0.0, 1.0);
+	}
 }
 
 void fragment() {
@@ -63,12 +75,85 @@ void fragment() {
 		float blink = 0.18 + 0.82 * smoothstep(-0.15, 0.45, sin(sim_time * 2.5 + world_pos.x * 0.13));
 		power *= blink;
 	}
+
+	vec3 lit_rgb = base;
+	if (interior_mapping > 0.5 && power > 0.01 && abs(world_norm.y) < 0.5) {
+		float cam_dist = distance(CAMERA_POSITION_WORLD, world_pos);
+		float im_blend = 1.0 - smoothstep(160.0, 290.0, cam_dist);
+		if (im_blend > 0.01) {
+			vec3 N = normalize(world_norm);
+			vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N));
+			vec3 B = vec3(0.0, 1.0, 0.0);
+			vec3 ray_world = normalize(world_pos - CAMERA_POSITION_WORLD);
+			vec3 rd = vec3(dot(ray_world, T), dot(ray_world, B), max(dot(ray_world, -N), 0.12));
+
+			float s1 = grid_hash(room_seed_pos.xz * 0.37 + vec2(room_seed_pos.y * 0.53, 1.7));
+			float s2 = grid_hash(room_seed_pos.zy * 0.41 + vec2(room_seed_pos.x * 0.29, 7.3));
+			float s3 = grid_hash(room_seed_pos.xy * 0.61 + vec2(room_seed_pos.z * 0.19, 13.1));
+			float depth = 0.72 + s1 * 0.45;
+			vec3 ro = vec3(clamp(room_uv, 0.002, 0.998), 0.0);
+
+			float tx = (rd.x >= 0.0) ? (1.0 - ro.x) / max(rd.x, 1e-4) : -ro.x / min(rd.x, -1e-4);
+			float ty = (rd.y >= 0.0) ? (1.0 - ro.y) / max(rd.y, 1e-4) : -ro.y / min(rd.y, -1e-4);
+			float tz = depth / rd.z;
+			float t_hit = min(min(tx, ty), tz);
+			vec3 hit = ro + rd * t_hit;
+			float depth_norm = clamp(hit.z / depth, 0.0, 1.0);
+
+			vec3 wall_tint = mix(vec3(0.96, 0.85, 0.68), vec3(0.84, 0.90, 0.88), s2 * 0.30) * base;
+			vec3 interior_col;
+			if (ty <= tx && ty <= tz) {
+				if (rd.y > 0.0) {
+					float lamp_d = length(vec2(hit.x - (0.5 + (s2 - 0.5) * 0.24), depth_norm - 0.48));
+					float lamp_glow = smoothstep(0.34, 0.05, lamp_d);
+					interior_col = wall_tint * (0.80 - 0.18 * depth_norm) + base * lamp_glow * 1.55;
+				} else {
+					float pool = exp(-pow(hit.x - 0.5, 2.0) * 3.5) * (0.55 + 0.45 * (1.0 - depth_norm));
+					interior_col = wall_tint * (0.26 + 0.34 * pool);
+				}
+			} else if (tz <= tx && tz <= ty) {
+				float lamp_x = 0.5 + (s2 - 0.5) * 0.32;
+				float wall_grad = 0.44 + 0.56 * smoothstep(0.0, 0.95, hit.y) * exp(-pow(hit.x - lamp_x, 2.0) * 2.2);
+				float furn_h = 0.25 + s3 * 0.17;
+				float furn_mask = step(hit.y, furn_h) * step(0.14 + s1 * 0.18, hit.x) * step(hit.x, 0.72 + s2 * 0.16);
+				float frame_mask = step(0.45, s3) * step(0.32, hit.x) * step(hit.x, 0.68) * step(0.50, hit.y) * step(hit.y, 0.76);
+				float edge_ao = smoothstep(0.0, 0.14, hit.x) * smoothstep(1.0, 0.86, hit.x) * smoothstep(0.0, 0.12, hit.y);
+				interior_col = wall_tint * wall_grad * (0.68 + 0.32 * edge_ao);
+				interior_col *= mix(1.0, 0.36, furn_mask);
+				interior_col *= mix(1.0, 0.70, frame_mask);
+			} else {
+				float side_grad = 0.38 + 0.50 * smoothstep(0.0, 0.95, hit.y) * (1.0 - 0.30 * depth_norm);
+				float side_edge = smoothstep(0.0, 0.14, hit.y) * smoothstep(1.0, 0.86, hit.y);
+				interior_col = wall_tint * side_grad * (0.72 + 0.28 * side_edge);
+			}
+
+			// Venetian blinds or side curtains on the window plane
+			float blind_bottom = mix(0.86, 0.46, s2);
+			float in_blind = step(0.35, s1) * smoothstep(blind_bottom - 0.02, blind_bottom + 0.02, room_uv.y);
+			float slats = 0.56 + 0.44 * sin(room_uv.y * 78.0);
+			interior_col *= mix(1.0, 0.34 + 0.36 * slats, in_blind);
+
+			float curtain_w = 0.13 + s2 * 0.08;
+			float in_curtain = step(s1, 0.35) * step(0.30, s3) * max(
+				smoothstep(curtain_w + 0.03, curtain_w - 0.02, room_uv.x),
+				smoothstep(1.0 - curtain_w - 0.03, 1.0 - curtain_w + 0.02, room_uv.x));
+			float folds = 0.76 + 0.24 * sin(room_uv.x * 95.0);
+			interior_col *= mix(1.0, 0.40 * folds, in_curtain);
+
+			float frame_ao = smoothstep(0.0, 0.05, room_uv.y) * smoothstep(1.0, 0.95, room_uv.y)
+				* smoothstep(0.0, 0.04, room_uv.x) * smoothstep(1.0, 0.96, room_uv.x);
+			interior_col *= (0.70 + 0.30 * frame_ao);
+
+			lit_rgb = mix(base, interior_col * 1.48, im_blend);
+		}
+	}
+
 	float facing = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.5);
 	vec3 dark_glass = mix(base * 0.14, vec3(0.26, 0.33, 0.36), 0.12 + facing * 0.35);
-	ALBEDO = mix(dark_glass, base * 0.85, clamp(power, 0.0, 1.0));
-	EMISSION = base * emission_boost * power;
-	ROUGHNESS = mix(0.28, 0.45, clamp(power, 0.0, 1.0));
-	SPECULAR = 0.25;
+	ALBEDO = mix(dark_glass, mix(lit_rgb * 0.85, dark_glass, facing * 0.30), clamp(power, 0.0, 1.0));
+	EMISSION = lit_rgb * emission_boost * power;
+	ROUGHNESS = mix(0.22, 0.42, clamp(power, 0.0, 1.0));
+	SPECULAR = 0.28;
 }
 """
 
@@ -156,7 +241,9 @@ var vehicle_taillights: MultiMesh
 var vehicle_glows: MultiMesh
 var vehicle_origins: Array[Vector4] = []
 var vehicle_stops := PackedFloat32Array()
+var vehicle_travel := PackedFloat32Array()
 var vehicle_removed := PackedByteArray()
+var districts: RefCounted
 var traffic_sample_time: float = 0.0
 var flood_latched: bool = false
 var visible_vehicle_count: int = 0
@@ -178,7 +265,8 @@ func _ready() -> void:
 	build_apartment_host()
 	build_highway()
 	build_residential()
-	DISTRICTS.new().build(self)
+	districts = DISTRICTS.new()
+	districts.build(self)
 	flush_batches()
 	build_traffic()
 
@@ -647,13 +735,13 @@ func configure_finish(group: String) -> Material:
 		"signage":
 			return make_city_material(4, CONCRETE)
 		"lit_window":
-			return make_city_lights_material(1.85, false)
+			return make_city_lights_material(1.85, false, true)
 		"streetlamp_glow":
-			return make_city_lights_material(4.2, false)
+			return make_city_lights_material(4.2, false, false)
 		"traffic_light":
-			return make_city_lights_material(3.8, false)
+			return make_city_lights_material(3.8, false, false)
 		"beacon":
-			return make_city_lights_material(4.5, true)
+			return make_city_lights_material(4.5, true, false)
 		"concrete", "distant", "promenade", "terrain", "seawall", "roof", "awning":
 			return make_city_material(0, CONCRETE)
 		_:
@@ -685,7 +773,7 @@ func make_foliage_material() -> ShaderMaterial:
 	return material
 
 
-func make_city_lights_material(boost: float, beacon: bool) -> ShaderMaterial:
+func make_city_lights_material(boost: float, beacon: bool, interior: bool = false) -> ShaderMaterial:
 	if city_lights_shader == null:
 		city_lights_shader = Shader.new()
 		city_lights_shader.code = CITY_LIGHTS_SHADER_CODE
@@ -693,6 +781,7 @@ func make_city_lights_material(boost: float, beacon: bool) -> ShaderMaterial:
 	material.shader = city_lights_shader
 	material.set_shader_parameter("emission_boost", boost)
 	material.set_shader_parameter("is_beacon", 1.0 if beacon else 0.0)
+	material.set_shader_parameter("interior_mapping", 1.0 if interior else 0.0)
 	material.set_shader_parameter("tsunami_active", 0.0)
 	material.set_shader_parameter("wave_advance", -3000.0)
 	material.set_shader_parameter("wave_dir", Vector2(0.0, 1.0))
@@ -801,7 +890,7 @@ func build_traffic() -> void:
 	vehicle_headlights = make_instances(2 * total, "VehicleHeadlights", head_mesh)
 
 	var tail_mesh := BoxMesh.new()
-	tail_mesh.material = make_emissive_material(Color("#ff2a1e"), 3.8)
+	tail_mesh.material = districts.make_vehicle_signal_material(5.6)
 	vehicle_taillights = make_instances(2 * total, "VehicleTaillights", tail_mesh)
 
 	var glow_shader := Shader.new()
@@ -812,6 +901,7 @@ func build_traffic() -> void:
 	glow_mesh.size = Vector2(2.8, 7.2)
 	glow_mesh.material = headlight_glow_material
 	vehicle_glows = make_instances(total, "VehicleHeadlightGlows", glow_mesh)
+	districts.build_traffic_panic(total, glow_shader)
 
 	for lane: int in range(lane_count):
 		var side: float = -1.0 if lane < 3 else 1.0
@@ -854,16 +944,32 @@ func on_event_changed() -> void:
 func reset_traffic() -> void:
 	vehicle_stops.resize(vehicle_origins.size())
 	vehicle_stops.fill(-1.0)
+	vehicle_travel.resize(vehicle_origins.size())
+	vehicle_travel.fill(0.0)
 	vehicle_removed.resize(vehicle_origins.size())
 	vehicle_removed.fill(0)
 	visible_vehicle_count = vehicle_origins.size()
 	traffic_sample_time = 0.0
 	traffic_render_time = -1.0
 	flood_latched = false
+	if districts != null:
+		districts.clear_traffic_panic()
 
 
 func vehicle_z(config: Vector4, seconds: float) -> float:
 	return CoastalLayout.HIGHWAY_START + fposmod(config.x + config.z * seconds, CoastalLayout.HIGHWAY_LENGTH)
+
+
+func vehicle_z_current(index: int, config: Vector4, seconds: float) -> float:
+	if traffic_state == null or not traffic_state.tsunami.active:
+		return vehicle_z(config, seconds)
+	var base_offset: float = config.x + config.z * traffic_state.tsunami.start_time + vehicle_travel[index]
+	if vehicle_stops[index] < 0.0 and seconds > traffic_sample_time:
+		var rem: float = seconds - traffic_sample_time
+		var est_z: float = CoastalLayout.HIGHWAY_START + fposmod(base_offset, CoastalLayout.HIGHWAY_LENGTH)
+		var panic: float = districts.panic_factor_at(traffic_state, Vector2(config.y, est_z), seconds)
+		base_offset += config.z * lerpf(1.0, 0.08, panic * panic) * rem
+	return CoastalLayout.HIGHWAY_START + fposmod(base_offset, CoastalLayout.HIGHWAY_LENGTH)
 
 
 func accumulate_inundation(seconds: float) -> void:
@@ -879,7 +985,14 @@ func accumulate_inundation(seconds: float) -> void:
 				continue
 			var config: Vector4 = vehicle_origins[index]
 			var parked: bool = vehicle_stops[index] >= 0.0
-			var at_z: float = vehicle_z(config, vehicle_stops[index] if parked else traffic_sample_time)
+			var base_offset: float = config.x + config.z * traffic_state.tsunami.start_time + vehicle_travel[index]
+			var at_z: float = CoastalLayout.HIGHWAY_START + fposmod(base_offset, CoastalLayout.HIGHWAY_LENGTH)
+			if not parked:
+				var panic: float = districts.panic_factor_at(traffic_state, Vector2(config.y, at_z), traffic_sample_time)
+				vehicle_travel[index] += config.z * lerpf(1.0, 0.08, panic * panic) * TRAFFIC_STEP
+				at_z = CoastalLayout.HIGHWAY_START + fposmod(
+					config.x + config.z * traffic_state.tsunami.start_time + vehicle_travel[index],
+					CoastalLayout.HIGHWAY_LENGTH)
 			var depth: float = traffic_state.elevation_at(Vector2(config.y, at_z), traffic_sample_time) - ROAD_HEIGHT
 			if depth > 0.22:
 				flood_latched = true
@@ -896,6 +1009,9 @@ func update_traffic(seconds: float) -> void:
 	accumulate_inundation(seconds)
 	traffic_render_time = seconds
 	update_city_surfaces(seconds)
+	if districts != null:
+		districts.update_seabirds(traffic_state, seconds)
+		districts.update_flood_debris(traffic_state, seconds)
 	if visible_vehicle_count == 0:
 		vehicle_bodies.visible_instance_count = 0
 		vehicle_roofs.visible_instance_count = 0
@@ -903,6 +1019,8 @@ func update_traffic(seconds: float) -> void:
 		vehicle_headlights.visible_instance_count = 0
 		vehicle_taillights.visible_instance_count = 0
 		vehicle_glows.visible_instance_count = 0
+		if districts != null:
+			districts.clear_traffic_panic()
 		return
 	var slot: int = 0
 	for index: int in range(vehicle_origins.size()):
@@ -910,7 +1028,9 @@ func update_traffic(seconds: float) -> void:
 			continue
 		var config: Vector4 = vehicle_origins[index]
 		var stopped: bool = vehicle_stops[index] >= 0.0
-		var z: float = vehicle_z(config, vehicle_stops[index] if stopped else seconds)
+		var z: float = vehicle_z_current(index, config, seconds)
+		var panic: float = districts.panic_factor_at(traffic_state, Vector2(config.y, z), seconds) if districts != null else 0.0
+		var braking: bool = stopped or panic > 0.08
 		var dir: float = signf(config.z)
 		var van: bool = config.w > 5.0
 		var ride_height: float = 0.85 if van else 0.58
@@ -927,10 +1047,13 @@ func update_traffic(seconds: float) -> void:
 				var wheel_z: float = z + (axle * 2.0 - 1.0) * config.w * 0.30
 				vehicle_wheels.set_instance_transform(slot * 4 + axle * 2 + side, Transform3D(
 					Basis(Vector3.FORWARD, PI / 2.0), Vector3(wheel_x, ROAD_HEIGHT + 0.31, wheel_z)))
-		# Headlights (front) and taillights (rear)
+		# Headlights (front) and taillights/brake lights (rear)
 		var front_z: float = z + dir * (config.w * 0.50 + 0.03)
 		var rear_z: float = z - dir * (config.w * 0.50 + 0.03)
 		var light_y: float = ROAD_HEIGHT + (0.58 if van else 0.44)
+		var brake_boost: float = 1.0 if stopped else clampf(panic * 1.4, 0.0, 1.0)
+		var tail_col: Color = Color(0.52, 0.07, 0.05).lerp(Color(1.65, 0.16, 0.09), brake_boost)
+		var tail_scale := Vector3(0.50 if braking else 0.34, 0.22 if braking else 0.15, 0.12 if braking else 0.08)
 		for side: int in range(2):
 			var lx: float = config.y + (side * 2.0 - 1.0) * 0.64
 			vehicle_headlights.set_instance_transform(slot * 2 + side, Transform3D(
@@ -938,9 +1061,12 @@ func update_traffic(seconds: float) -> void:
 				Vector3(lx, light_y, front_z)))
 			vehicle_headlights.set_instance_color(slot * 2 + side, Color("#ffefc8"))
 			vehicle_taillights.set_instance_transform(slot * 2 + side, Transform3D(
-				Basis.from_scale(Vector3(0.34, 0.15, 0.08)),
+				Basis.from_scale(tail_scale),
 				Vector3(lx, light_y + 0.04, rear_z)))
-			vehicle_taillights.set_instance_color(slot * 2 + side, Color("#ff3a2c") if stopped else Color("#d92018"))
+			vehicle_taillights.set_instance_color(slot * 2 + side, tail_col)
+		if districts != null:
+			districts.update_traffic_panic_vehicle(slot, index, config.y, z, dir, config.w,
+				light_y, ROAD_HEIGHT, panic, stopped, seconds)
 		# Forward headlight road sheen pool
 		var glow_basis := Basis(Vector3.UP, 0.0 if dir > 0.0 else PI)
 		vehicle_glows.set_instance_transform(slot, Transform3D(
@@ -953,3 +1079,5 @@ func update_traffic(seconds: float) -> void:
 	vehicle_headlights.visible_instance_count = 2 * slot
 	vehicle_taillights.visible_instance_count = 2 * slot
 	vehicle_glows.visible_instance_count = slot
+	if districts != null:
+		districts.finalize_traffic_panic(slot, maxf(wetness, rain * 0.92))
