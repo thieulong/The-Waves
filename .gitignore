@@ -1,0 +1,21 @@
+# Unreal Engine 5 generated/local directories & heavy assets
+Binaries/
+Builds/
+Content/
+DerivedDataCache/
+Intermediate/
+RawAssets/
+Saved/
+Build/Mac/FileOpenOrder/
+*.PackageVersionCounter
+
+# IDE & macOS metadata
+.DS_Store
+*.xcworkspace/
+*.xcodeproj/
+.vscode/
+.idea/
+*.log
+*.tmp
+__pycache__/
+*.pyc
