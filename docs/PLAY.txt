@@ -1,0 +1,27 @@
+THE WAVES    •    Apple silicon Mac edition
+Open TheWaves.app on a Mac with Apple silicon and Metal. No Unreal Editor is needed.
+This is a locally signed, unnotarized development build. macOS may block it.
+Only use downloads from https://github.com/thieulong/The-Waves/releases.
+
+Choose Start, a viewpoint and Enter world. Use WASD to walk and the mouse to look.
+Press T to start the wave, R to reset and 1, 2 or 3 to switch viewpoints.
+Esc opens settings. Quit there returns to the title, where Quit closes the game.
+Use F to recapture the mouse. Press H for statistics or P to pause.
+For a first run try 1600 × 900, Balanced, 17:00, Clear and a 40 m wave.
+
+This fictional experience includes flashing lightning and simulated submersion.
+The simulation is for entertainment only.
+
+Terms of play
+You may download and run this build for personal play. The game and incorporated
+engine technology are supplied as is. To the extent permitted by applicable law,
+all warranties, representations, conditions and liability relating to the Unreal
+Engine technology are expressly disclaimed. No separate rights to extract or
+redistribute the engine are granted. Applicable statutory rights are unaffected.
+
+The Waves uses Unreal Engine. Unreal Engine is a trademark or registered trademark
+of Epic Games, Inc. in the United States of America and elsewhere.
+Unreal Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
+Environment assets include CC0 models and materials by Poly Haven.
+Caveat Brush and Alegreya Sans are distributed under the SIL Open Font License.
+See the included font licenses and TheWaves.app/Contents/UE/NOTICES.txt.

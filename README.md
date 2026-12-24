@@ -1,89 +1,57 @@
 # The Waves
 
-The Waves is a first-person coastal experience about watching an enormous wave from a protected place. Choose The Apartment, The Rooftop or The Ship from the title menu. All three share a rainy coastal city inspired by Singapore and Hong Kong, with dynamic 24-hour time-of-day lighting (real Sun, Moon and stars), four weather modes (`Clear`, `Rainy`, `Windy`, `Severe`), and a configurable coastal warning siren.
+A tsunami crosses a coastal city in real time. Watch it reach the streets from an apartment, step onto the rooftop, or ride out the surge on a ship. Switch viewpoints while the same wave continues across the city.
 
-## Screenshots
+![A breaking wave overtakes the city in late afternoon](docs/screenshots/sunset.jpg)
 
-| Level 11 Apartment Studio (PBR Interior & Skyline) | Approaching Wave at Dusk (Random Skyline Lights) |
-| :---: | :---: |
-| ![The Apartment interior looking out over the coastal skyline](docs/screenshots/01-apartment-interior.jpg) | ![Approaching tsunami wave rolling down the glowing skyscraper boulevard](docs/screenshots/02-apartment-approach-dusk.jpg) |
+## Play on Mac
 
-| Breaking Wave Crest & Refracting Glass | Kowloon Rooftop Observation Deck |
-| :---: | :---: |
-| ![Backlit emerald-teal breaking wave crest against the apartment glazing](docs/screenshots/03-apartment-crest.jpg) | ![Kowloon rooftop deck with water tank, chain-link fence and dense skyline](docs/screenshots/04-rooftop-kowloon.jpg) |
+**[Download The Waves for Apple silicon](https://github.com/thieulong/The-Waves/releases/download/v2.0.0/The-Waves-Mac-arm64.zip)** · [Release notes and checksum](https://github.com/thieulong/The-Waves/releases/tag/v2.0.0)
 
-| Clear High Noon (Dynamic 24-Hour Sun & Sky) | Historic Three-Masted Tall Sailing Ship |
-| :---: | :---: |
-| ![Clear High Noon rooftop view with real Sun disc and sunlit skyline](docs/screenshots/05-rooftop-clear-noon.jpg) | ![Three-masted wooden tall sailing ship deck with billowing square sails and rigging](docs/screenshots/06-tall-ship.jpg) |
+The ZIP is about 1.37 GB. Use a Mac with Apple silicon and Metal. The app targets macOS 14 or later and was tested on macOS 27.2.1. Allow at least 4 GB of free space for the ZIP and extracted app. No editor, Terminal commands or additional launcher are required.
 
-## Play on Apple Silicon
+1. Download the Mac ZIP under **Releases**. GitHub’s source archives contain development files only.
+2. Double-click the ZIP in Finder. Read [PLAY.txt](docs/PLAY.txt) and move **TheWaves.app** to Applications.
+3. Open the app and choose **Start**. Pick **Apartment**, **Rooftop** or **Ship**.
+4. Choose your settings and select **Enter world**. Press **T** when you are ready, or set a delay before entering.
 
-Open [The Waves.app](exports/The%20Waves.app) in Finder. Choose **Enter** and select a location. The local build is ad-hoc signed and is intended for this Mac. Distribution of downloaded copies requires separate Developer ID signing and notarization. [Godot macOS running guide](https://docs.godotengine.org/en/4.8/tutorials/export/running_on_macos.html)
+This is a locally signed development build. It has no Apple Developer ID signature or notarization. macOS may block first launch. If that happens, check the publisher and checksum before deciding whether to proceed. See [Apple’s guidance for downloaded apps](https://support.apple.com/en-us/102445).
 
-For the source build, double-click **Launch The Waves.command** or run:
+**First run** · Try Rooftop at 17:00 with clear skies, Balanced graphics and a 40 m crest. Press T, then switch to Ship with 3 to see the surge reach the river. Use 2 to return to the rooftop. Severe weather includes flashing lightning. Some viewpoints briefly go underwater.
 
-```sh
-./'Launch The Waves.command'
-```
+## Controls
 
-A fresh Apple Silicon checkout needs `./tools/setup.sh` once to install the verified, project-local Godot 4.8.
-
-| Input | Action |
+| Action | Input |
 | --- | --- |
-| Click inside the game | Capture the mouse |
-| Mouse or arrow keys | Look while the pointer is captured |
-| WASD | Walk while the pointer is captured |
-| V | Cycle The Apartment → The Rooftop → The Ship on the same timeline |
-| Escape | Close advanced controls or release the mouse. Press again to open Pause |
-| C | Toggle cinematic view |
-| T | Trigger the tsunami |
-| P | Pause or resume the water and clouds |
-| R | Restore the selected location’s spawn, clock and default settings |
-| Tab | Show or hide the Ocean and Tsunami development controls |
-| H | Show or hide the status HUD |
-| F1 | Open the control guide |
-| Command-Q | Quit |
+| Walk and look | WASD or arrows, mouse or IJKL |
+| Recapture the mouse | F |
+| Apartment, Rooftop, Ship | 1, 2, 3 |
+| Deck or exterior camera | V |
+| Trigger or reset the wave | T or R |
+| Pause or resume | P |
+| Slow down or speed up | [ or ] |
+| Toggle the warning siren or statistics | M or H |
+| Cycle weather, time or graphics | F1, F2, G |
+| Open settings or resume | Esc or Tab |
 
-From the spawn beside the bed, the front windows face the residential blocks. The highway runs between the host building and the opposite towers and continues inland to the right. Turn left for the layered harbour skyline, bridge and incoming wave. The western river runs through the older shophouse district into the harbour. The default crest reaches the reference point roughly 80 simulation seconds after triggering. Use the Tsunami tab's **8×** setting to preview the approach and **1×** for glass or rooftop contact. **Reset event** keeps your parameters. **R** restores the shared defaults and respawns at the selected location.
+**Quit** in settings returns to the title. **Quit** on the title closes the game. Reset an active event before adjusting its height, speed or breaking force.
 
-The rooftop is a 33.89 m residential deck. The tall ship is moored to the west bank around the bend in the western river. Press **V**, use the Pause menu or select **Observation point** under **Tab** to switch during the event. The Settings menu keeps graphics, audio and interface preferences between launches. Use **Start the wave** to select an automatic delay if desired. Manual triggering is the default.
+## In the game
 
-To bypass the title menu in the source build, use:
+| Apartment | Rooftop |
+| --- | --- |
+| ![City through the apartment window](docs/screenshots/apartment.jpg) | ![The wave seen from the roof](docs/screenshots/rooftop.jpg) |
+| **Ship** | **Street detail** |
+| ![The ship at its berth](docs/screenshots/ship.jpg) | ![Overhead wires and shops](docs/screenshots/street.jpg) |
 
-```sh
-./'Launch The Waves.command' --apartment
-./'Launch The Waves.command' --rooftop
-./'Launch The Waves.command' --ship
-```
+[See the in-game controls](docs/screenshots/controls.jpg)
 
-Use `./tools/test_ship.sh --graphical` to check the moving deck and all three perspectives, and `./tools/test_rooftop.sh --graphical` to check the protected roof and access shaft.
+## About this build
 
-## Development laboratories
+The wave uses a moving surface with local responses around buildings, buoyancy and debris transport. It is a fictional experience for entertainment. Water opacity adjusts apparent murkiness. No physical flood predictions are intended.
 
-The near-water and elevated platforms are development viewpoints for the shared ocean and event.
+The Mac build averaged 51.98 FPS in the scripted Balanced run at 1600 × 900 and 80% internal resolution. Performance varies with the Mac, scene and settings.
 
-```sh
-./'Launch The Waves.command' --tsunami
-./'Launch The Waves.command' --ocean
-./'Launch The Waves.command' --foundation
-```
+This branch contains the Unreal Engine 5.9 C++ implementation, configuration, interface assets and development tools. The large editor content and raw asset library are kept separately. A source checkout alone cannot rebuild the full map. The playable ZIP includes its cooked assets. [Development notes](docs/README_UE5_SETUP.md) · [Earlier Godot project](https://github.com/thieulong/The-Waves/tree/3488572a4384d77b0908f0b2f54c978240290eb2)
 
-The positional Godot scene launch remains available, including `res://laboratories/ocean/ocean_lab.tscn` and `res://laboratories/foundation/foundation.tscn`. Use `./tools/test_apartment.sh --graphical` for The Apartment. The separate `test_tsunami.sh`, `test_ocean.sh` and `test_foundation.sh` runners retain their graphical and headless suites.
-
-## Build or remove the local release
-
-```sh
-./tools/setup.sh --with-export-template
-./tools/export_macos.sh
-./tools/disk_usage.sh
-./tools/clean.sh
-./tools/uninstall.sh --include-runtime-data
-```
-
-Use `./tools/export_macos.sh --replace` to rebuild an existing local app. Clean and uninstall default to previews. Apply explicitly after closing the game and keeping any desired local captures. The source launcher and exported application use the same project-specific preference directory.
-
-For the tested M3 Pro, start with High, 1920 × 1080, V-Sync enabled and FPS limit Unlimited. On macOS, a fixed FPS limit controls pacing by itself. [Display and performance details](docs/PERFORMANCE.md)
-
-[M09 final release report](docs/reports/M09_FINAL_RELEASE_REPORT.md) · [M08 realism and matched renders](docs/reports/M08_REALISM_REPORT.md) · [Shared world layout](docs/WORLD_LAYOUT.md) · [Game design](docs/GAME_DESIGN.md) · [Dependency register](docs/DEPENDENCIES.md)
-
-[M10 project handover](docs/handover/START_HERE.md) · [M10 performance and validation](docs/handover/PERFORMANCE_AND_VALIDATION.md)
+The Waves uses Unreal Engine by Epic Games. Environment assets include [Poly Haven](https://polyhaven.com/) models and materials. The interface uses [Caveat Brush](Content/Slate/caveatbrush-OFL.txt) and [Alegreya Sans](Content/Slate/alegreyasans-OFL.txt). See [play terms and credits](docs/PLAY.txt).

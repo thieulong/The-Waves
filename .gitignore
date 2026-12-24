@@ -1,16 +1,30 @@
-/.godot/
-/exports/
-/build/
-/tmp/
-.DS_Store
-._*
-*.tmp
-*.log
-*.app/
-*.dmg
-*.pck
-.env
-.env.*
+# Unreal Engine 5 generated/local directories & heavy assets
+Binaries/
+Builds/
+Content/*
+!Content/Slate/
+Content/Slate/*
+!Content/Slate/Breaker.png
+DerivedDataCache/
+Intermediate/
+RawAssets/
+Saved/
+Build/Mac/FileOpenOrder/
+*.PackageVersionCounter
 
-/.local/
-/reports-local/
+# IDE & macOS metadata
+.DS_Store
+*.xcworkspace/
+*.xcodeproj/
+.vscode/
+.idea/
+*.log
+*.tmp
+__pycache__/
+*.pyc
+
+!Content/Slate/*.ttf
+!Content/Slate/*-OFL.txt
+
+# Original icon artwork stays with the local source library.
+/Icons/The-Waves.png
